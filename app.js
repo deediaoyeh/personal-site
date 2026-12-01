@@ -1347,8 +1347,17 @@
   }
 
   function buildShareUrlForItem(item) {
-    const baseDir = window.location.origin + window.location.pathname.replace(/\/index\.html$/i, "/").replace(/\/?$/, "/");
-    return `${baseDir}s/${encodeURIComponent(item.slug)}.html`;
+    const cfgUrl = String(CONFIG?.brand?.siteUrl || CONFIG?.siteUrl || "").trim().replace(/\/+$/, "");
+    let publicBase = cfgUrl;
+    if (!publicBase) {
+      if (IS_LOCAL_HOST && GITHUB_REPO && GITHUB_REPO.includes("/")) {
+        const [owner, repo] = GITHUB_REPO.split("/");
+        publicBase = `https://${owner}.github.io/${repo}`;
+      } else {
+        publicBase = (window.location.origin + window.location.pathname.replace(/\/index\.html$/i, "/")).replace(/\/+$/, "");
+      }
+    }
+    return `${publicBase}/s/${encodeURIComponent(item.slug)}.html`;
   }
 
   function resolveArticleResources(meta, item) {
@@ -1418,12 +1427,38 @@
       }, 3600);
     };
 
-    container.querySelector("#btn-copy-share-link")?.addEventListener("click", async () => {
+    container.querySelector("#btn-copy-share-link")?.addEventListener("click", async (e) => {
+      const btn = e.currentTarget;
+      let copied = false;
       try {
-        await navigator.clipboard.writeText(shareUrl);
-        showToast("✓ 已複製專屬預覽連結（貼至 LINE / FB 自動顯示文章卡片）");
-      } catch (_) {
-        window.prompt("請複製以下專屬分享連結：", shareUrl);
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(shareUrl);
+          copied = true;
+        }
+      } catch (_) {}
+      if (!copied) {
+        try {
+          const ta = document.createElement("textarea");
+          ta.value = shareUrl;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          ta.setSelectionRange(0, shareUrl.length);
+          copied = document.execCommand("copy");
+          ta.remove();
+        } catch (_) {}
+      }
+      if (copied) {
+        const origText = btn.textContent;
+        btn.textContent = "✓ 已複製分享連結";
+        setTimeout(() => {
+          btn.textContent = origText;
+        }, 2400);
+        showToast(`✓ 已複製公開預覽連結（貼至 LINE / FB 自動顯示文章預覽卡）：${shareUrl}`);
+      } else {
+        window.prompt("請複製以下公開分享連結：", shareUrl);
       }
     });
 

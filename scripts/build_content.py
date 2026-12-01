@@ -436,6 +436,23 @@ def build_share_pages_and_sitemap(
         desc_text = (it.get("takeaway") or it.get("summary") or it.get("searchText", "")[:140] or studio_desc).strip()
         meta_desc = f"{desc_text}（{type_labels.get(it['type'], '文章')} · {it.get('readingTime', '')}）"
         body_raw = raw_bodies.get(slug, "")
+        # 優先取文章內第一張公開圖片作為 LINE / FB 預覽圖，否則使用 1200x630 書齋封面圖
+        item_og_img = og_img_url
+        item_og_w, item_og_h, item_og_type = "1200", "630", "image/png"
+        m_img = re.search(r'!\[[^\]]*\]\((https?://[^)\s]+|\./assets/[^)\s]+)\)|<img[^>]+src=["\'](https?://[^"\'\s]+|\./assets/[^"\'\s]+)["\']', body_raw, flags=re.I)
+        if m_img:
+            found_img = (m_img.group(1) or m_img.group(2) or "").strip()
+            if found_img.startswith("./"):
+                found_img = f"{site_url}/{found_img[2:]}"
+            if found_img.startswith("https://") or found_img.startswith("http://"):
+                item_og_img = found_img
+                item_og_w, item_og_h = "", ""
+                low_img = found_img.lower()
+                item_og_type = "image/jpeg" if (".jpg" in low_img or ".jpeg" in low_img) else (".webp" in low_img and "image/webp" or "image/png")
+        og_img_dims = (
+            f'\n  <meta property="og:image:width" content="{item_og_w}" />\n  <meta property="og:image:height" content="{item_og_h}" />'
+            if item_og_w and item_og_h else ""
+        )
         article_html = render_static_article_html(body_raw, it.get("format", "markdown"), slug_titles)
         word_count = len(it.get("searchText", ""))
 
@@ -567,17 +584,22 @@ def build_share_pages_and_sitemap(
   <link rel="canonical" href="{escape(share_page_url)}" />
   <link rel="alternate" type="application/rss+xml" title="RSS Feed" href="../rss.xml" />
   <link rel="alternate" type="text/plain" title="LLMs.txt" href="../llms.txt" />
+  <meta property="og:locale" content="zh_TW" />
   <meta property="og:site_name" content="{escape(studio_title)}" />
   <meta property="og:type" content="article" />
   <meta property="og:title" content="{escape(it['title'])}" />
   <meta property="og:description" content="{escape(meta_desc)}" />
   <meta property="og:url" content="{escape(share_page_url)}" />
-  <meta property="og:image" content="{escape(og_img_url)}" />
+  <meta property="og:image" content="{escape(item_og_img)}" />
+  <meta property="og:image:secure_url" content="{escape(item_og_img)}" />
+  <meta property="og:image:type" content="{item_og_type}" />{og_img_dims}
+  <meta property="og:image:alt" content="{escape(it['title'])}" />
   <meta property="article:published_time" content="{escape(it.get('date', ''))}" />
+  <meta property="article:author" content="{escape(brand_name)}" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="{escape(it['title'])}" />
   <meta name="twitter:description" content="{escape(meta_desc)}" />
-  <meta name="twitter:image" content="{escape(og_img_url)}" />
+  <meta name="twitter:image" content="{escape(item_og_img)}" />
   {ld_html}
   <style>
     body {{ font-family: "Noto Serif TC", Georgia, serif; background: #f5f2eb; color: #1d1c19; margin: 0; line-height: 1.9; }}

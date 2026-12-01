@@ -6,6 +6,7 @@ window.SITE_CONFIG = {
   "brand": {
     "name": "低調走過",
     "latinName": "Deediao",
+    "siteUrl": "https://deediaoyeh.github.io/personal-site",
     "studioTitle": "低調走過 · Field Notes & Essays",
     "tagline": "這是一座持續成長的個人知識庫。",
     "role": "獨立研究者・數位應用思考者",
