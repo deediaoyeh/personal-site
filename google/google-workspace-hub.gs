@@ -150,7 +150,7 @@ function onOpen() {
     .createMenu("書齋控制台")
     .addItem("1. 初始化試算表結構", "setupSheets")
     .addSeparator()
-    .addItem("✨ 自動彙整最新「1 篇長文＋3 則筆記」產生本期草稿", "autoCompileBiweeklyDraft")
+    .addItem("✨ 自動彙整上次發報後至昨日全部未發內容", "autoCompileBiweeklyDraft")
     .addItem("📨 寄送最新一期電子報草稿給所有已確認 (active) 訂戶", "sendLatestNewsletter")
     .addSeparator()
     .addItem("🔄 立即同步 Google Drive 內容至 GitHub 主站", "triggerGitHubSync")
@@ -567,37 +567,66 @@ function autoCompileBiweeklyDraft() {
 
   const manifest = JSON.parse(manifestRes.getContentText());
   const items = manifest.items || [];
-  const latestEssay = items.find((i) => i.type === "essay");
-  const recentNotes = items.filter((i) => i.type === "note").slice(0, 3);
-
   const existingRows = draftSheet.getDataRange().getValues();
-  const nextIssueNum = String(existingRows.length).padStart(2, "0");
+  const sentSlugs = {};
+  let lastSentDate = "";
+  for (let r = 1; r < existingRows.length; r++) {
+    const st = String(existingRows[r][3] || "").replace(/^'/, "").trim();
+    const sentAt = String(existingRows[r][4] || "").replace(/^'/, "").slice(0, 10);
+    const bodyTxt = String(existingRows[r][2] || "");
+    if (st === "sent" && sentAt && sentAt > lastSentDate) lastSentDate = sentAt;
+    const re = /\[\[([^\]|#]+)(?:\|[^\]]+)?\]\]|#\/(?:essays|notes)\/([a-zA-Z0-9_-]+)|\/s\/([a-zA-Z0-9_-]+)\.html/g;
+    let m;
+    while ((m = re.exec(bodyTxt)) !== null) {
+      const s = (m[1] || m[2] || m[3] || "").trim();
+      if (s) sentSlugs[s] = true;
+    }
+  }
+  const yest = new Date(Date.now() - 86400000);
+  const cutoffDate = Utilities.formatDate(yest, "Asia/Taipei", "yyyy-MM-dd");
+  const periodEssays = items.filter(
+    (i) => i.type === "essay" && !sentSlugs[i.slug] && (!lastSentDate || i.date >= lastSentDate) && i.date <= cutoffDate
+  );
+  const periodNotes = items.filter(
+    (i) => i.type === "note" && !sentSlugs[i.slug] && (!lastSentDate || i.date >= lastSentDate) && i.date <= cutoffDate
+  );
 
-  const subject = latestEssay
-    ? `${HUB_CONFIG.NEWSLETTER_TITLE} № ${nextIssueNum}：${latestEssay.title}`
-    : `${HUB_CONFIG.NEWSLETTER_TITLE} № ${nextIssueNum}：近期研究與讀書筆記整理`;
+  const nextIssueNum = String(existingRows.length).padStart(2, "0");
+  const rangeLabel = lastSentDate ? `${lastSentDate} 後 ～ ${cutoffDate}` : `截至 ${cutoffDate}`;
+  const leadEssay = periodEssays[0];
+
+  const subject = leadEssay
+    ? `${HUB_CONFIG.NEWSLETTER_TITLE} № ${nextIssueNum}：${leadEssay.title}`
+    : `${HUB_CONFIG.NEWSLETTER_TITLE} № ${nextIssueNum}：${rangeLabel} 新內容整理`;
 
   const lines = [];
   lines.push("週日早安，");
   lines.push("");
-  lines.push("這過去兩週，我整理了近期的思考與閱讀筆記，與你分享：");
+  lines.push(`這封信完整彙整了上期發報後至本期發報前一日（${rangeLabel}）的所有新長文與筆記，與你分享：`);
   lines.push("");
 
-  if (latestEssay) {
-    lines.push("【一、本期核心長文導讀】");
-    lines.push(`▸ ${latestEssay.title}`);
-    if (latestEssay.summary) lines.push(latestEssay.summary);
-    lines.push(`閱讀全文：${HUB_CONFIG.SITE_URL}/#/essays/${latestEssay.slug}`);
+  if (periodEssays.length > 0) {
+    lines.push(`【一、本期深度長文（共 ${periodEssays.length} 篇）】`);
+    periodEssays.forEach((es, idx) => {
+      lines.push(`${idx + 1}. ▸ ${es.title}（${es.date || ""}）`);
+      if (es.summary) lines.push(`   ${es.summary}`);
+      lines.push(`   閱讀全文：${HUB_CONFIG.SITE_URL}/s/${es.slug}.html`);
+      lines.push("");
+    });
+  }
+
+  if (periodNotes.length > 0) {
+    lines.push(`【二、本期知識卡片與筆記（共 ${periodNotes.length} 則）】`);
+    periodNotes.forEach((n, idx) => {
+      lines.push(`${idx + 1}. ${n.title}（${n.date || ""}）`);
+      if (n.summary) lines.push(`   ${n.summary}`);
+      lines.push(`   → ${HUB_CONFIG.SITE_URL}/s/${n.slug}.html`);
+    });
     lines.push("");
   }
 
-  if (recentNotes.length > 0) {
-    lines.push("【二、近期知識卡片摘錄】");
-    recentNotes.forEach((n, idx) => {
-      lines.push(`${idx + 1}. ${n.title}`);
-      if (n.summary) lines.push(`   ${n.summary}`);
-      lines.push(`   → ${HUB_CONFIG.SITE_URL}/#/notes/${n.slug}`);
-    });
+  if (periodEssays.length === 0 && periodNotes.length === 0) {
+    lines.push("（系統檢查：本期時間區間內尚無未發送過的新文章。）");
     lines.push("");
   }
 

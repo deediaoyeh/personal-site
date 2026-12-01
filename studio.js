@@ -1394,53 +1394,207 @@
     }
   }
 
+  function dateOffsetStr(daysOffset) {
+    const d = new Date();
+    d.setDate(d.getDate() + daysOffset);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function extractArticleSlugsFromText(text) {
+    const slugs = new Set();
+    const raw = String(text || "");
+    const patterns = [
+      /\[\[([^\]|#]+)(?:\|[^\]]+)?\]\]/g,
+      /#\/(?:essays|notes|letters)\/([a-zA-Z0-9_-]+)/g,
+      /\/s\/([a-zA-Z0-9_-]+)\.html/g
+    ];
+    patterns.forEach((re) => {
+      let m;
+      while ((m = re.exec(raw)) !== null) {
+        if (m[1]) slugs.add(m[1].trim());
+      }
+    });
+    return [...slugs];
+  }
+
+  async function collectPreviouslySentNewsletterHistory(excludeSlug) {
+    const sentSlugMap = new Map(); // slug -> issueLabel
+    const sentSubjects = new Map(); // subject -> issueLabel
+    const sentLineSets = []; // { label, lines: Set<string> }
+    let lastSentDate = "";
+
+    const letters = (state.manifest?.items || []).filter((i) => i.type === "letter" && i.slug !== excludeSlug);
+    for (const ltr of letters) {
+      const lbl = `№ ${String(ltr.issue || "").padStart(2, "0") || ltr.slug}`;
+      if (ltr.date && ltr.date > lastSentDate) lastSentDate = ltr.date;
+      if (ltr.title) sentSubjects.set(ltr.title.trim(), lbl);
+      (ltr.links || []).forEach((s) => {
+        if (s && !sentSlugMap.has(s)) sentSlugMap.set(s, lbl);
+      });
+      try {
+        const res = await fetch(`/api/studio/item?type=letter&slug=${encodeURIComponent(ltr.slug)}`);
+        if (res.ok) {
+          const d = await res.json();
+          const body = String(d.body || "");
+          extractArticleSlugsFromText(body).forEach((s) => {
+            if (!sentSlugMap.has(s)) sentSlugMap.set(s, lbl);
+          });
+          const lines = new Set(
+            body
+              .split(/\r?\n/)
+              .map((x) => x.trim())
+              .filter((x) => x.length >= 16 && !x.startsWith("---") && !x.startsWith("週日早安") && !x.startsWith("祝你有個"))
+          );
+          if (lines.size > 0) sentLineSets.push({ label: lbl, lines });
+        }
+      } catch (_) {}
+    }
+
+    (state.nlRecords || []).forEach((rec) => {
+      if (rec.status !== "sent" && rec.status !== "scheduled") return;
+      const lbl = `№ ${String(rec.issue || "").padStart(2, "0")}`;
+      const dStr = String(rec.sentAt || rec.scheduledAt || "").slice(0, 10);
+      if (rec.status === "sent" && dStr && dStr > lastSentDate) lastSentDate = dStr;
+      if (rec.subject) sentSubjects.set(String(rec.subject).trim(), lbl);
+    });
+
+    return { sentSlugMap, sentSubjects, sentLineSets, lastSentDate };
+  }
+
+  async function checkNewsletterDuplicates(subject, body, excludeSlug) {
+    const hist = await collectPreviouslySentNewsletterHistory(excludeSlug);
+    const itemsMap = new Map((state.manifest?.items || []).map((i) => [i.slug, i]));
+    const dupArticles = [];
+    const currentSlugs = extractArticleSlugsFromText(body);
+    currentSlugs.forEach((s) => {
+      if (hist.sentSlugMap.has(s)) {
+        const it = itemsMap.get(s);
+        dupArticles.push({
+          slug: s,
+          title: it ? it.title : s,
+          prevIssue: hist.sentSlugMap.get(s)
+        });
+      }
+    });
+
+    const dupSubjectIssue = hist.sentSubjects.get(String(subject || "").trim()) || "";
+    const curLines = String(body || "")
+      .split(/\r?\n/)
+      .map((x) => x.trim())
+      .filter((x) => x.length >= 16 && !x.startsWith("---") && !x.startsWith("週日早安") && !x.startsWith("祝你有個"));
+    let highOverlapIssue = "";
+    let highOverlapPct = 0;
+    if (curLines.length >= 3) {
+      hist.sentLineSets.forEach((prev) => {
+        let hit = 0;
+        curLines.forEach((ln) => {
+          if (prev.lines.has(ln)) hit++;
+        });
+        const pct = Math.round((hit / curLines.length) * 100);
+        if (pct >= 55 && pct > highOverlapPct) {
+          highOverlapPct = pct;
+          highOverlapIssue = prev.label;
+        }
+      });
+    }
+
+    return {
+      hasDuplicate: dupArticles.length > 0 || Boolean(dupSubjectIssue) || Boolean(highOverlapIssue),
+      dupArticles,
+      dupSubjectIssue,
+      highOverlapIssue,
+      highOverlapPct
+    };
+  }
+
   async function autoCompileNewsletterIssue() {
     // 切換回「內容寫作」分頁並自動組裝新一期電子報
     document.querySelector('[data-tab="content"]')?.click();
     startNewDoc("letter");
+    setStatus("正在比對過往電子報紀錄並彙整期間內所有未發送文章⋯");
 
     const items = state.manifest?.items || [];
-    const latestEssay = items.find((i) => i.type === "essay");
-    const recentNotes = items.filter((i) => i.type === "note").slice(0, 3);
+    const hist = await collectPreviouslySentNewsletterHistory("");
+    const lastSentDate = hist.lastSentDate; // 上次發報日期 (YYYY-MM-DD)
+    const cutoffDate = dateOffsetStr(-1);   // 發報前一天 (YYYY-MM-DD)
+
+    // 收錄「上次發報之後（且從未收錄於過往電子報）至發報前一天」之所有長文與筆記，不受篇幅限制
+    const inWindow = (it) => {
+      if (it.type !== "essay" && it.type !== "note") return false;
+      if (hist.sentSlugMap.has(it.slug)) return false;
+      const d = String(it.date || "");
+      if (!d) return false;
+      if (lastSentDate && d < lastSentDate) return false;
+      if (d > cutoffDate) return false;
+      return true;
+    };
+
+    let periodEssays = items.filter((i) => i.type === "essay" && inWindow(i));
+    let periodNotes = items.filter((i) => i.type === "note" && inWindow(i));
+    let usedFallback = false;
+
+    // 若截至昨天都無新文章，檢查是否全為尚未收錄之最新文章（含今日剛完成）並明確提醒
+    if (periodEssays.length === 0 && periodNotes.length === 0) {
+      const unsentAll = items.filter((i) => (i.type === "essay" || i.type === "note") && !hist.sentSlugMap.has(i.slug));
+      periodEssays = unsentAll.filter((i) => i.type === "essay");
+      periodNotes = unsentAll.filter((i) => i.type === "note");
+      usedFallback = true;
+    }
+
     const issueCount = items.filter((i) => i.type === "letter").length + 1;
     const issuePad = String(issueCount).padStart(2, "0");
     const nlTitle = state.config?.newsletter?.title || "《低調走過》雙週電子報";
+    const rangeLabel = lastSentDate ? `${lastSentDate} 後 ～ ${cutoffDate}` : `截至 ${cutoffDate}`;
+    const leadEssay = periodEssays[0];
 
     document.getElementById("doc-issue").value = String(issueCount);
-    document.getElementById("doc-title").value = latestEssay
-      ? `${nlTitle} № ${issuePad}：${latestEssay.title}`
-      : `${nlTitle} № ${issuePad}：近期研究與思考卡片整理`;
+    document.getElementById("doc-title").value = leadEssay
+      ? `${nlTitle} № ${issuePad}：${leadEssay.title}`
+      : `${nlTitle} № ${issuePad}：${rangeLabel} 全部新內容彙整`;
     document.getElementById("doc-tags").value = "雙週電子報, 研究整理";
-    document.getElementById("doc-summary").value = latestEssay
-      ? `本期導讀核心長文〈${latestEssay.title}〉，並精選 ${recentNotes.length} 則近期知識卡片與一個留給你反覆推敲的問題。`
-      : `精選近期完成的 ${recentNotes.length} 則知識筆記卡片與研究觀察。`;
+    document.getElementById("doc-summary").value =
+      periodEssays.length + periodNotes.length > 0
+        ? `完整彙整 ${rangeLabel} 期間所有新發佈內容（共 ${periodEssays.length} 篇深度長文、${periodNotes.length} 則知識筆記），不限篇幅、已排除過往重複內容。`
+        : `目前 ${rangeLabel} 期間尚無未發送過的新文章，可自行補充近況後發報。`;
 
     const mdLines = [];
     mdLines.push("週日早安，");
     mdLines.push("");
-    mdLines.push("這過去兩週，我將近期持續追蹤的議題與閱讀思考整理成這封信，陪你安靜開啟新的一週。");
+    mdLines.push(
+      `這封信完整彙整了自上期電子報發報後至本期發報前一日（${rangeLabel}）之間的所有新文章與筆記，陪你安靜開啟新的一週。`
+    );
     mdLines.push("");
 
-    if (latestEssay) {
-      mdLines.push("## 一、本期核心長文導讀");
+    if (periodEssays.length > 0) {
+      mdLines.push(`## 一、本期深度長文（共 ${periodEssays.length} 篇）`);
       mdLines.push("");
-      mdLines.push(`### [[${latestEssay.slug}|${latestEssay.title}]]`);
-      if (latestEssay.summary) {
+      periodEssays.forEach((es, idx) => {
+        mdLines.push(`### ${idx + 1}. [[${es.slug}|${es.title}]]（${es.date || ""}）`);
+        if (es.takeaway || es.summary) {
+          mdLines.push("");
+          mdLines.push(`> ${es.takeaway || es.summary}`);
+        }
         mdLines.push("");
-        mdLines.push(`> ${latestEssay.summary}`);
-      }
+        mdLines.push(`→ 點擊閱讀完整推論：[[${es.slug}|前往閱讀全文]]`);
+        mdLines.push("");
+      });
+    }
+
+    if (periodNotes.length > 0) {
+      mdLines.push(`## 二、本期知識卡片與筆記（共 ${periodNotes.length} 則）`);
       mdLines.push("");
-      mdLines.push(`→ 點擊閱讀完整推論：[[${latestEssay.slug}|前往閱讀全文]]`);
+      periodNotes.forEach((n, idx) => {
+        const summaryPart = n.takeaway || n.summary ? ` — ${n.takeaway || n.summary}` : "";
+        mdLines.push(`${idx + 1}. **[[${n.slug}|${n.title}]]**（${n.date || ""}）${summaryPart}`);
+      });
       mdLines.push("");
     }
 
-    if (recentNotes.length > 0) {
-      mdLines.push("## 二、近期三則讀書與思考卡片");
-      mdLines.push("");
-      recentNotes.forEach((n, idx) => {
-        const summaryPart = n.summary ? ` — ${n.summary}` : "";
-        mdLines.push(`${idx + 1}. **[[${n.slug}|${n.title}]]**${summaryPart}`);
-      });
+    if (periodEssays.length === 0 && periodNotes.length === 0) {
+      mdLines.push("> ⚠️ 系統檢查：所有已發佈的長文與筆記皆已於過往電子報寄送過，本期目前無未發送之新文章。");
       mdLines.push("");
     }
 
@@ -1459,7 +1613,13 @@
     state.docFormat = "markdown";
     markDirty("content");
     renderLiveContentPreview();
-    setStatus(`✨ 已自動彙整產生第 ${issuePad} 期電子報草稿！確認或微調後按「儲存 ⌘S」即可發佈歸檔`, "is-saved");
+    const totalPicked = periodEssays.length + periodNotes.length;
+    setStatus(
+      totalPicked > 0
+        ? `✨ 已彙整第 ${issuePad} 期（${rangeLabel}${usedFallback ? "，含未發送最新篇" : ""}）：長文 ${periodEssays.length} 篇＋筆記 ${periodNotes.length} 則，已排除過往重複內容 ${hist.sentSlugMap.size} 篇`
+        : `⚠️ 截至 ${cutoffDate} 尚無未發送過的新內容（已排除過往電子報收錄之 ${hist.sentSlugMap.size} 篇）`,
+      totalPicked > 0 ? "is-saved" : "is-dirty"
+    );
   }
 
   async function pushCurrentLetterToGoogleSheets() {
@@ -1533,10 +1693,35 @@
     }
 
     if (isLive) {
-      const ok = window.confirm(
-        `確定要立即將本期電子報：\n「${title || `第 ${issue} 期`}」\n正式寄發給所有已確認訂閱 (active) 的讀者嗎？`
-      );
-      if (!ok) return;
+      setStatus("正在執行發報前重複內容檢查⋯");
+      const dupCheck = await checkNewsletterDuplicates(title, body, state.currentDoc?.originalSlug || "");
+      if (dupCheck.hasDuplicate) {
+        const warns = [];
+        if (dupCheck.dupSubjectIssue) {
+          warns.push(`• 主旨與 ${dupCheck.dupSubjectIssue} 完全相同`);
+        }
+        if (dupCheck.dupArticles.length > 0) {
+          warns.push(
+            `• 包含 ${dupCheck.dupArticles.length} 篇已發送過的文章：\n  ` +
+              dupCheck.dupArticles.map((a) => `「${a.title}」（已於 ${a.prevIssue} 發過）`).join("\n  ")
+          );
+        }
+        if (dupCheck.highOverlapIssue) {
+          warns.push(`• 正文與 ${dupCheck.highOverlapIssue} 高度重複（相似度 ${dupCheck.highOverlapPct}%）`);
+        }
+        const proceed = window.confirm(
+          `⚠️ 發報前重複內容警告！\n\n系統偵測到本期電子報與過往已發出的電子報有重複：\n${warns.join("\n")}\n\n建議先按「取消」移除重複內容後再發報。\n確定仍要照常寄給所有有效訂戶嗎？`
+        );
+        if (!proceed) {
+          setStatus("已取消發報：請先移除重複文章或調整內容後再送出", "is-dirty");
+          return;
+        }
+      } else {
+        const ok = window.confirm(
+          `✓ 已通過發報前重複內容檢查（與過往電子報無重複）。\n\n確定要立即將本期電子報：\n「${title || `第 ${issue} 期`}」\n正式寄發給所有已確認訂閱 (active) 的讀者嗎？`
+        );
+        if (!ok) return;
+      }
     }
 
     if (triggerBtn) triggerBtn.disabled = true;
@@ -2098,6 +2283,29 @@
       if (!content) {
         setStatus("電子報內容不可為空", "is-dirty");
         return;
+      }
+
+      setStatus("正在執行排程發報前重複內容檢查⋯");
+      const dupCheck = await checkNewsletterDuplicates(subject, content, slug);
+      if (dupCheck.hasDuplicate) {
+        const warns = [];
+        if (dupCheck.dupSubjectIssue) warns.push(`• 主旨與 ${dupCheck.dupSubjectIssue} 相同`);
+        if (dupCheck.dupArticles.length > 0) {
+          warns.push(
+            `• 包含 ${dupCheck.dupArticles.length} 篇已發送過的文章：\n  ` +
+              dupCheck.dupArticles.map((a) => `「${a.title}」（已於 ${a.prevIssue} 發過）`).join("\n  ")
+          );
+        }
+        if (dupCheck.highOverlapIssue) {
+          warns.push(`• 正文與 ${dupCheck.highOverlapIssue} 高度重複（相似度 ${dupCheck.highOverlapPct}%）`);
+        }
+        const proceed = window.confirm(
+          `⚠️ 排程前重複內容警告！\n\n系統偵測到這期電子報與過往期數有重複：\n${warns.join("\n")}\n\n建議先按「取消」移除重複文章。仍要設定排程嗎？`
+        );
+        if (!proceed) {
+          setStatus("已取消排程：請先修改重複內容", "is-dirty");
+          return;
+        }
       }
 
       const btn = document.getElementById("nl-set-schedule-btn");
