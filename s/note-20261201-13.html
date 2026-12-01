@@ -5,28 +5,203 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; object-src 'none'; base-uri 'self'" />
   <title>AI應用核心概念 · 低調走過</title>
-  <meta name="description" content="我跟AI整理出這些概念 需求 × 知識 × 架構 × 流程 × 驗證 對應五種人類需要培養的思維能力： 問題思維 ：知道要解決什麼。 知識思維 ：知道需要理⋯（筆記 · Note · 3 min）" />
+  <meta name="description" content="我跟AI整理出這些概念 需求 × 知識 × 架構 × 流程 × 驗證 對應五種人類需要培養的思維能力： 問題思維 ：知道要解決什麼。 知識思維 ：知道需要理⋯（知識筆記 · 3 min）" />
+  <meta name="author" content="低調走過" />
   <link rel="canonical" href="https://deediaoyeh.github.io/personal-site/s/note-20261201-13.html" />
+  <link rel="alternate" type="application/rss+xml" title="RSS Feed" href="../rss.xml" />
+  <link rel="alternate" type="text/plain" title="LLMs.txt" href="../llms.txt" />
   <meta property="og:site_name" content="低調走過 · Field Notes &amp; Essays" />
   <meta property="og:type" content="article" />
   <meta property="og:title" content="AI應用核心概念" />
-  <meta property="og:description" content="我跟AI整理出這些概念 需求 × 知識 × 架構 × 流程 × 驗證 對應五種人類需要培養的思維能力： 問題思維 ：知道要解決什麼。 知識思維 ：知道需要理⋯（筆記 · Note · 3 min）" />
+  <meta property="og:description" content="我跟AI整理出這些概念 需求 × 知識 × 架構 × 流程 × 驗證 對應五種人類需要培養的思維能力： 問題思維 ：知道要解決什麼。 知識思維 ：知道需要理⋯（知識筆記 · 3 min）" />
   <meta property="og:url" content="https://deediaoyeh.github.io/personal-site/s/note-20261201-13.html" />
   <meta property="og:image" content="https://deediaoyeh.github.io/personal-site/assets/og-card.png" />
+  <meta property="article:published_time" content="2026-12-01" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="AI應用核心概念" />
-  <meta name="twitter:description" content="我跟AI整理出這些概念 需求 × 知識 × 架構 × 流程 × 驗證 對應五種人類需要培養的思維能力： 問題思維 ：知道要解決什麼。 知識思維 ：知道需要理⋯（筆記 · Note · 3 min）" />
+  <meta name="twitter:description" content="我跟AI整理出這些概念 需求 × 知識 × 架構 × 流程 × 驗證 對應五種人類需要培養的思維能力： 問題思維 ：知道要解決什麼。 知識思維 ：知道需要理⋯（知識筆記 · 3 min）" />
   <meta name="twitter:image" content="https://deediaoyeh.github.io/personal-site/assets/og-card.png" />
-  <meta http-equiv="refresh" content="0; url=../#/notes/note-20261201-13" />
-  <script src="../share-redirect.js"></script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BlogPosting",
+      "@id": "https://deediaoyeh.github.io/personal-site/s/note-20261201-13.html#article",
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://deediaoyeh.github.io/personal-site/s/note-20261201-13.html"
+      },
+      "headline": "AI應用核心概念",
+      "description": "我跟AI整理出這些概念 需求 × 知識 × 架構 × 流程 × 驗證 對應五種人類需要培養的思維能力： 問題思維 ：知道要解決什麼。 知識思維 ：知道需要理⋯",
+      "url": "https://deediaoyeh.github.io/personal-site/s/note-20261201-13.html",
+      "datePublished": "2026-12-01",
+      "dateModified": "2026-12-01",
+      "inLanguage": "zh-Hant",
+      "wordCount": 356,
+      "articleSection": "知識筆記",
+      "keywords": "AI, 工具應用, 想法, 思維模型",
+      "image": "https://deediaoyeh.github.io/personal-site/assets/og-card.png",
+      "author": {
+        "@type": "Person",
+        "name": "低調走過",
+        "alternateName": "Deediao",
+        "url": "https://deediaoyeh.github.io/personal-site/"
+      },
+      "publisher": {
+        "@type": "Person",
+        "name": "低調走過",
+        "url": "https://deediaoyeh.github.io/personal-site/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "低調走過",
+          "item": "https://deediaoyeh.github.io/personal-site/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "知識筆記",
+          "item": "https://deediaoyeh.github.io/personal-site/#/notes"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "AI應用核心概念",
+          "item": "https://deediaoyeh.github.io/personal-site/s/note-20261201-13.html"
+        }
+      ]
+    }
+  ]
+}
+</script>
+  <style>
+    body { font-family: "Noto Serif TC", Georgia, serif; background: #f5f2eb; color: #1d1c19; margin: 0; line-height: 1.9; }
+    .wrap { max-width: 740px; margin: 0 auto; padding: 28px 22px 64px; }
+    .topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid rgba(29,28,25,0.12); margin-bottom: 28px; font-size: 0.88rem; }
+    .topbar a { color: #6e5039; text-decoration: none; }
+    .topbar .cta { background: #1d1c19; color: #f5f2eb; padding: 6px 14px; border-radius: 2px; }
+    .crumb { font-size: 0.82rem; color: #6e6a61; margin-bottom: 10px; }
+    .crumb a { color: #6e5039; text-decoration: none; }
+    h1 { font-weight: 500; font-size: 1.9rem; line-height: 1.38; margin: 8px 0 14px; }
+    .subtitle { color: #534f46; font-size: 1.02rem; margin: 0 0 14px; }
+    .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+    .tags span { font-size: 0.8rem; color: #6e5039; background: #ece7dd; padding: 2px 10px; border-radius: 2px; }
+    .aeo-takeaway { background: #fbf9f4; border: 1px solid rgba(110,80,57,0.28); border-left: 4px solid #6e5039; padding: 16px 20px; margin: 22px 0 28px; }
+    .aeo-kicker { font-family: ui-monospace, Menlo, monospace; font-size: 0.74rem; letter-spacing: 0.08em; color: #6e5039; margin-bottom: 8px; }
+    .aeo-takeaway p { margin: 0; font-size: 1.02rem; }
+    .prose h2 { font-size: 1.35rem; margin: 32px 0 12px; font-weight: 500; }
+    .prose h3 { font-size: 1.15rem; margin: 24px 0 10px; font-weight: 500; }
+    .prose blockquote { border-left: 3px solid #6e5039; margin: 18px 0; padding: 4px 16px; color: #534f46; background: rgba(110,80,57,0.04); }
+    .prose pre { background: #ece7dd; padding: 14px; overflow-x: auto; font-size: 0.88rem; }
+    .prose a { color: #6e5039; }
+    .aeo-faq, .static-box { margin-top: 32px; padding: 18px 20px; background: #fbf9f4; border: 1px solid rgba(29,28,25,0.12); }
+    .aeo-faq details { border-top: 1px solid rgba(29,28,25,0.08); padding: 10px 0; }
+    .aeo-faq details:first-of-type { border-top: none; }
+    .aeo-faq summary { cursor: pointer; font-weight: 600; color: #1d1c19; }
+    .aeo-faq p { margin: 8px 0 0; color: #3d3a33; }
+    .static-box ul { margin: 8px 0 0; padding-left: 20px; }
+    .static-box li { margin: 6px 0; }
+    .static-box a { color: #6e5039; }
+    .muted { color: #6e6a61; font-size: 0.84rem; }
+    footer { margin-top: 44px; padding-top: 18px; border-top: 1px solid rgba(29,28,25,0.12); font-size: 0.84rem; color: #6e6a61; }
+    footer a { color: #6e5039; }
+  </style>
 </head>
-<body style="font-family:Georgia,serif;background:#f5f2eb;color:#1d1c19;max-width:680px;margin:60px auto;padding:24px;line-height:1.8;">
-  <article>
-    <p style="font-size:0.85rem;color:#6e5039;">低調走過 · 2026-12-01 · 3 min</p>
-    <h1 style="font-weight:500;font-size:1.7rem;margin:8px 0 14px;">AI應用核心概念</h1>
-    <p style="color:#534f46;">我跟AI整理出這些概念 需求 × 知識 × 架構 × 流程 × 驗證 對應五種人類需要培養的思維能力： 問題思維 ：知道要解決什麼。 知識思維 ：知道需要理⋯</p>
-    <p style="font-size:0.92rem;color:#534f46;">我跟AI整理出這些概念 需求 × 知識 × 架構 × 流程 × 驗證 對應五種人類需要培養的思維能力： 問題思維 ：知道要解決什麼。 知識思維 ：知道需要理解什麼。 系統思維 ：知道如何組織與建立關係。 程序思維 ：知道如何有效執行。 批判思維 ：知道如何判斷與改善。 我一開始透過上課整理了八個字，在學習 AI 過程中扮演重要的，這八個字包括了 脈絡、流程、框架還有範例 在另外一篇文章中則看到中研院的李院士提出了另外的架構&amp;nbsp; 需求分析、領域知識、系統架構跟驗證 所以我就想著這兩個架構可不可以結合起來，後來看到 AI 給的答案其實我還蠻滿意的，基本上就是這樣的流程跟這樣的核心能力需求，如果能夠建立的話，那不管 AI 工具怎麼</p>
-    <p><a href="../#/notes/note-20261201-13" style="color:#6e5039;">進入完整閱讀頁面 →</a></p>
-  </article>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a href="../"><strong>低調走過</strong> · Deediao</a>
+      <a class="cta" href="../#/notes/note-20261201-13">在互動書齋版閱讀（目錄／夜讀／悄悄話）→</a>
+    </header>
+    <article>
+      <div class="crumb"><a href="../">首頁</a> / <a href="../#/notes">知識筆記</a> · 2026-12-01 · 3 min</div>
+      <h1>AI應用核心概念</h1>
+      <p class="subtitle">我跟AI整理出這些概念 需求 × 知識 × 架構 × 流程 × 驗證 對應五種人類需要培養的思維能力： 問題思維 ：知道要解決什麼。 知識思維 ：知道需要理⋯</p>
+      <div class="tags"><span>#AI</span><span>#工具應用</span><span>#想法</span><span>#思維模型</span></div>
+      
+      
+      <div class="prose">
+我跟AI整理出這些概念<div>
+<br>
+<div>
+<p>
+<strong>需求 × 知識 × 架構 × 流程 × 驗證</strong>
+</p>
+<p>對應五種人類需要培養的思維能力：</p>
+<ul>
+<li>
+<p>
+<strong>問題思維</strong>：知道要解決什麼。</p>
+</li>
+<li>
+<p>
+<strong>知識思維</strong>：知道需要理解什麼。</p>
+</li>
+<li>
+<p>
+<strong>系統思維</strong>：知道如何組織與建立關係。</p>
+</li>
+<li>
+<p>
+<strong>程序思維</strong>：知道如何有效執行。</p>
+</li>
+<li>
+<p>
+<strong>批判思維</strong>：知道如何判斷與改善。</p>
+</li>
+</ul>
+<div>
+<span style="font-size: 16.48px;">我一開始透過上課整理了八個字，在學習 AI 過程中扮演重要的，這八個字包括了<b>脈絡、流程、框架還有範例</b>
+</span>
+</div>
+</div>
+</div>
+<div>
+<span style="font-size: 16.48px;">
+<br>
+</span>
+</div>
+<div>
+<span style="font-size: 16.48px;">在另外一篇文章中則看到中研院的李院士提出了另外的架構&nbsp;</span>
+<span style="font-size: 1.03rem; letter-spacing: 0.012em;">
+<b>需求分析、領域知識、系統架構跟驗證</b>
+</span>
+</div>
+<div>
+<span style="font-size: 16.48px; letter-spacing: 0.19776px;">
+<br>
+</span>
+</div>
+<div>
+<span style="font-size: 16.48px; letter-spacing: 0.19776px;">所以我就想著這兩個架構可不可以結合起來，後來看到 AI 給的答案其實我還蠻滿意的，基本上就是這樣的流程跟這樣的核心能力需求，如果能夠建立的話，那不管 AI 工具怎麼去演變，我們都能夠幫自己加分，而不至於被 AI 剝奪了原本應該有的能力。</span>
+</div>
+<div>
+<span style="font-size: 16.48px;">
+<br>
+</span>
+</div>
+<div>
+<span style="font-size: 16.48px;">
+<br>
+</span>
+</div>
+      </div>
+      
+      
+    <nav class="static-box" aria-label="同主題延伸閱讀">
+      <div class="aeo-kicker">RELATED · 同主題延伸閱讀</div>
+      <ul><li><a href="./note-20261129-12.html">一個新計畫，把讀過的書打造成互動網頁</a> <span class="muted">(2026-11-29)</span></li><li><a href="./essay-20261126-4.html">自己的程式自己寫-用Antigravity打造個人媒體網頁</a> <span class="muted">(2026-11-26)</span></li><li><a href="./note-20261125-1.html">這次我把AI當作SA來協作</a> <span class="muted">(2026-11-25)</span></li><li><a href="./note-20261125-4.html">Gemini Notebook使用心得</a> <span class="muted">(2026-11-25)</span></li></ul>
+    </nav>
+    </article>
+    <footer>
+      作者：低調走過（低調走過 · Field Notes &amp; Essays）｜原始出處：<a href="https://deediaoyeh.github.io/personal-site/s/note-20261201-13.html">https://deediaoyeh.github.io/personal-site/s/note-20261201-13.html</a>｜<a href="../llms.txt">AI 知識索引 (llms.txt)</a>
+    </footer>
+  </div>
 </body>
 </html>

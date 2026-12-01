@@ -184,6 +184,8 @@
       resourceUrl: document.getElementById("doc-resource-url")?.value || "",
       attachedResources: state.attachedResources || [],
       summary: document.getElementById("doc-summary")?.value || "",
+      takeaway: document.getElementById("doc-takeaway")?.value || "",
+      faqs: state.docFaqs || [],
       body: bodyVal
     };
   }
@@ -268,6 +270,10 @@
         state.attachedResources = Array.isArray(snap.attachedResources) ? snap.attachedResources : [];
         renderAttachedResourcesList();
         document.getElementById("doc-summary").value = snap.summary || "";
+        const takeawayEl = document.getElementById("doc-takeaway");
+        if (takeawayEl) takeawayEl.value = snap.takeaway || "";
+        state.docFaqs = Array.isArray(snap.faqs) ? snap.faqs : [];
+        renderFaqEditorList();
         document.getElementById("doc-body").value = snap.body || "";
         document.getElementById("doc-wysiwyg").innerHTML =
           state.docFormat === "html" ? snap.body || "<p><br></p>" : simplePreviewMarkdown(snap.body || "");
@@ -528,13 +534,29 @@
     renderAttachedResourcesList();
 
     document.getElementById("doc-summary").value = meta.summary || "";
+    const takeawayEl = document.getElementById("doc-takeaway");
+    if (takeawayEl) takeawayEl.value = meta.takeaway || "";
+    let loadedFaqs = [];
+    if (meta.faqs) {
+      try {
+        const parsedF = JSON.parse(meta.faqs);
+        if (Array.isArray(parsedF)) {
+          loadedFaqs = parsedF
+            .filter((x) => x && (x.q || x.a))
+            .map((x) => ({ q: String(x.q || ""), a: String(x.a || "") }));
+        }
+      } catch (_) {}
+    }
+    state.docFaqs = loadedFaqs;
+    renderFaqEditorList();
     document.getElementById("doc-body").value = body || "";
     document.getElementById("doc-wysiwyg").innerHTML =
       state.docFormat === "html" ? body || "<p><br></p>" : simplePreviewMarkdown(body || "");
 
     const moreDetails = document.getElementById("doc-more-fields-details");
     if (moreDetails) {
-      moreDetails.open = state.attachedResources.length > 0;
+      moreDetails.open =
+        state.attachedResources.length > 0 || Boolean(meta.takeaway) || state.docFaqs.length > 0;
     }
 
     applyEditorModeUI(state.docFormat === "html" ? "wysiwyg" : "markdown", false);
@@ -565,6 +587,10 @@
     state.attachedResources = [];
     renderAttachedResourcesList();
     document.getElementById("doc-summary").value = "";
+    const takeawayEl = document.getElementById("doc-takeaway");
+    if (takeawayEl) takeawayEl.value = "";
+    state.docFaqs = [];
+    renderFaqEditorList();
     const moreDetails = document.getElementById("doc-more-fields-details");
     if (moreDetails) moreDetails.open = false;
 
@@ -809,12 +835,20 @@
       "doc-resource-label",
       "doc-resource-url",
       "doc-summary",
+      "doc-takeaway",
       "doc-body"
     ].forEach((id) => {
       document.getElementById(id)?.addEventListener("input", () => {
         markDirty();
         renderLiveContentPreview();
       });
+    });
+
+    document.getElementById("btn-add-faq")?.addEventListener("click", () => {
+      if (!Array.isArray(state.docFaqs)) state.docFaqs = [];
+      state.docFaqs.push({ q: "", a: "" });
+      renderFaqEditorList();
+      markDirty();
     });
 
     document.getElementById("doc-tags").addEventListener("input", renderTagSuggestions);
@@ -1004,11 +1038,63 @@
     });
   }
 
+  function renderFaqEditorList() {
+    const listEl = document.getElementById("doc-faq-list");
+    if (!listEl) return;
+    const faqs = Array.isArray(state.docFaqs) ? state.docFaqs : [];
+    if (!faqs.length) {
+      listEl.innerHTML = `<div class="faq-empty-hint">尚未設定常見問答（留空不顯示；填入 2–3 組問答可提升 Google AI 摘要與搜尋引用率）。</div>`;
+      return;
+    }
+    listEl.innerHTML = faqs
+      .map(
+        (qa, idx) => `
+      <div class="faq-editor-row" data-faq-idx="${idx}">
+        <div class="faq-editor-row-top">
+          <span class="mono-label" style="font-size:0.74rem; color:var(--accent);">Q${idx + 1}</span>
+          <input type="text" class="studio-field-input faq-q-input" data-faq-idx="${idx}" value="${escapeAttr(qa.q || "")}" placeholder="讀者或 AI 常問的問題，例如：這套方法適合沒有背景的人嗎？" />
+          <button type="button" class="studio-btn studio-btn-ghost faq-remove-btn" data-faq-remove="${idx}" title="刪除此組問答">✕</button>
+        </div>
+        <textarea rows="2" class="studio-field-input faq-a-input" data-faq-idx="${idx}" placeholder="直接清楚的簡明解答（建議 1–3 句話）⋯">${escapeHtml(qa.a || "")}</textarea>
+      </div>
+    `
+      )
+      .join("");
+
+    listEl.querySelectorAll(".faq-q-input").forEach((inp) => {
+      inp.addEventListener("input", (e) => {
+        const i = Number(e.target.dataset.faqIdx);
+        if (state.docFaqs[i]) state.docFaqs[i].q = e.target.value;
+        markDirty();
+        renderLiveContentPreview();
+      });
+    });
+    listEl.querySelectorAll(".faq-a-input").forEach((inp) => {
+      inp.addEventListener("input", (e) => {
+        const i = Number(e.target.dataset.faqIdx);
+        if (state.docFaqs[i]) state.docFaqs[i].a = e.target.value;
+        markDirty();
+        renderLiveContentPreview();
+      });
+    });
+    listEl.querySelectorAll("[data-faq-remove]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const i = Number(btn.dataset.faqRemove);
+        state.docFaqs.splice(i, 1);
+        renderFaqEditorList();
+        markDirty();
+        renderLiveContentPreview();
+      });
+    });
+  }
+
   function renderLiveContentPreview() {
     const title = document.getElementById("doc-title").value.trim() || "未命名標題";
     const type = document.getElementById("doc-type").value;
     const date = (document.getElementById("doc-date").value || todayStr()).replace(/-/g, ".");
     const summary = document.getElementById("doc-summary").value.trim();
+    const takeaway = (document.getElementById("doc-takeaway")?.value || "").trim();
+    const faqs = (state.docFaqs || []).filter((x) => (x.q || "").trim() && (x.a || "").trim());
     const rawBody =
       state.editorMode === "wysiwyg"
         ? document.getElementById("doc-wysiwyg").innerHTML
@@ -1024,11 +1110,20 @@
     document.getElementById("preview-title").textContent = title;
     document.getElementById("preview-summary").textContent = summary;
 
-    if (state.docFormat === "html") {
-      document.getElementById("preview-prose").innerHTML = renderWikilinksInHtml(rawBody);
-    } else {
-      document.getElementById("preview-prose").innerHTML = simplePreviewMarkdown(rawBody);
-    }
+    const takeawayBlock = takeaway
+      ? `<aside class="aeo-takeaway-box"><span class="section-kicker mono-label">KEY TAKEAWAY · 核心結論快覽</span><p class="aeo-takeaway-text">${escapeHtml(takeaway)}</p></aside>`
+      : "";
+    const faqBlock = faqs.length
+      ? `<section class="aeo-faq-box"><span class="section-kicker mono-label">FAQ · 常見問題與解答</span><div class="aeo-faq-list">${faqs
+          .map(
+            (qa) =>
+              `<details class="aeo-faq-item" open><summary class="aeo-faq-q">${escapeHtml(qa.q)}</summary><p class="aeo-faq-a">${escapeHtml(qa.a)}</p></details>`
+          )
+          .join("")}</div></section>`
+      : "";
+
+    const bodyHtml = state.docFormat === "html" ? renderWikilinksInHtml(rawBody) : simplePreviewMarkdown(rawBody);
+    document.getElementById("preview-prose").innerHTML = takeawayBlock + bodyHtml + faqBlock;
   }
 
   // =========================================================================
@@ -2325,6 +2420,11 @@
           renderAttachedResourcesList();
         }
 
+        const takeawayVal = (document.getElementById("doc-takeaway")?.value || "").trim();
+        const cleanedFaqs = (state.docFaqs || [])
+          .map((x) => ({ q: String(x.q || "").trim(), a: String(x.a || "").trim() }))
+          .filter((x) => x.q && x.a);
+
         const meta = {
           title: document.getElementById("doc-title").value.trim() || "未命名文章",
           slug: document.getElementById("doc-slug").value.trim(),
@@ -2335,6 +2435,12 @@
           links: [...new Set(wikiSlugs)].join(", "),
           summary: summaryVal
         };
+        if (takeawayVal) {
+          meta.takeaway = takeawayVal;
+        }
+        if (cleanedFaqs.length > 0) {
+          meta.faqs = JSON.stringify(cleanedFaqs);
+        }
         if (state.attachedResources.length > 0) {
           meta.resources = JSON.stringify(state.attachedResources);
           meta.resourceUrl = state.attachedResources[0].url;

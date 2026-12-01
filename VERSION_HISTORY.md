@@ -4,6 +4,11 @@
 
 ---
 
+## v1.6.0 — 2026-12-02 06:32
+- **變更摘要**：全面導入 SEO × GEO × AEO 三合一架構：升級 s/*.html 為完整靜態全文頁與 Schema.org JSON-LD、自動產出 llms.txt/llms-full.txt 與 AI 友善 robots.txt，前後台新增 AEO 核心結論快覽與常見問答 Q&A 編輯器
+- **對應完整備份檔**：`backup-v1.6.0-20261202-063243-release.zip`
+- **Git 標籤 / Commit**：`v1.6.0` (`f04fcf3`)
+
 ## v1.5.0 — 2026-12-02 06:19
 - **變更摘要**：修正 GitHub Actions 同步逾時（push 直建、拉取逾時改 90 秒且寬容不中斷），並移除 Netlify 備份站設計，全面改由 GitHub Pages 主站與 Google Workspace 運作
 - **對應完整備份檔**：`backup-v1.5.0-20261202-061931-release.zip`

@@ -1834,3 +1834,62 @@ mark.search-hl {
     text-decoration: underline;
   }
 }
+
+/* =========================================================================
+   AEO / GEO 閱讀元件：核心結論快覽盒 (Key Takeaway) 與常見問題 Q&A (FAQ)
+   ========================================================================= */
+.aeo-takeaway-box {
+  margin: 0 0 28px;
+  padding: 18px 22px;
+  background: var(--bg-elevated, #faf8f4);
+  border: 1px solid rgba(110, 80, 57, 0.22);
+  border-left: 4px solid var(--accent, #6e5039);
+  border-radius: 2px;
+}
+
+.aeo-takeaway-text {
+  margin: 8px 0 0;
+  font-size: 1.02rem;
+  line-height: 1.85;
+  color: var(--ink-primary, #1d1c19);
+}
+
+.aeo-faq-box {
+  margin: 36px 0 24px;
+  padding: 22px 24px;
+  background: var(--bg-elevated, #faf8f4);
+  border: 1px solid var(--rule, rgba(29, 28, 25, 0.12));
+  border-radius: 2px;
+}
+
+.aeo-faq-list {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.aeo-faq-item {
+  border-top: 1px solid var(--rule, rgba(29, 28, 25, 0.1));
+  padding-top: 10px;
+}
+
+.aeo-faq-item:first-child {
+  border-top: none;
+  padding-top: 0;
+}
+
+.aeo-faq-q {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.98rem;
+  color: var(--ink-primary, #1d1c19);
+  line-height: 1.6;
+}
+
+.aeo-faq-a {
+  margin: 8px 0 4px;
+  font-size: 0.94rem;
+  line-height: 1.8;
+  color: var(--ink-secondary, #534f46);
+}

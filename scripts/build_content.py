@@ -164,29 +164,388 @@ def ensure_og_card_png():
     out_png.write_bytes(png_bytes)
 
 
-def build_share_pages_and_sitemap(items: list, site_url: str, brand_name: str, studio_title: str, studio_desc: str):
+
+def parse_faqs_meta(raw_val: str) -> list:
+    if not raw_val or not str(raw_val).strip():
+        return []
+    try:
+        arr = json.loads(raw_val)
+        if not isinstance(arr, list):
+            return []
+        cleaned = []
+        for row in arr:
+            if not isinstance(row, dict):
+                continue
+            q = str(row.get("q", "")).strip()
+            a = str(row.get("a", "")).strip()
+            if q and a:
+                cleaned.append({"q": q, "a": a})
+        return cleaned
+    except Exception:
+        return []
+
+
+def _inline_md_to_html(text: str, slug_titles: dict) -> str:
+    out = escape(text)
+    out = re.sub(r"`([^`]+)`", r"<code>\1</code>", out)
+    out = re.sub(
+        r"!\[([^\]]*)\]\((https?://[^)\s]+|\./[^)\s]+)\)",
+        lambda m: f'<img src="{m.group(2)}" alt="{m.group(1)}" loading="lazy" style="max-width:100%;height:auto;" />',
+        out,
+    )
+    out = re.sub(
+        r"\[([^\]]+)\]\((https?://[^)\s]+|mailto:[^)\s]+|\./[^)\s]+|#[^)\s]+)\)",
+        r'<a href="\2" rel="noopener noreferrer">\1</a>',
+        out,
+    )
+    def _wikilink(m):
+        target = m.group(1).strip()
+        label = (m.group(2) or slug_titles.get(target) or target).strip()
+        if target in slug_titles:
+            return f'<a href="./{escape(target)}.html">{label}</a>'
+        return label
+    out = re.sub(r"\[\[([^\]|]+)(?:\|([^\]]+))?\]\]", _wikilink, out)
+    out = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", out)
+    out = re.sub(r"\*([^*]+)\*", r"<em>\1</em>", out)
+    return out
+
+
+def render_static_article_html(body: str, doc_format: str, slug_titles: dict) -> str:
+    if (doc_format or "markdown").lower() == "html":
+        cleaned = re.sub(r"<script[\s\S]*?</script>", "", body or "", flags=re.I)
+        cleaned = re.sub(r'\son[a-z]+\s*=\s*(?:"[^"]*"|\'[^\']*\')', "", cleaned, flags=re.I)
+        return cleaned.strip()
+
+    lines = (body or "").splitlines()
+    html_parts = []
+    in_code = False
+    code_buf = []
+    list_tag = None
+    para_buf = []
+
+    def flush_para():
+        nonlocal para_buf
+        if para_buf:
+            joined = "<br />".join(_inline_md_to_html(x, slug_titles) for x in para_buf)
+            html_parts.append(f"<p>{joined}</p>")
+            para_buf = []
+
+    def close_list():
+        nonlocal list_tag
+        if list_tag:
+            html_parts.append(f"</{list_tag}>")
+            list_tag = None
+
+    for raw_line in lines:
+        line = raw_line.rstrip()
+        if line.strip().startswith("```"):
+            flush_para()
+            close_list()
+            if not in_code:
+                in_code = True
+                code_buf = []
+            else:
+                in_code = False
+                html_parts.append(f"<pre><code>{escape(chr(10).join(code_buf))}</code></pre>")
+            continue
+        if in_code:
+            code_buf.append(raw_line)
+            continue
+
+        stripped = line.strip()
+        if not stripped:
+            flush_para()
+            close_list()
+            continue
+
+        if re.match(r"^[-*_]{3,}$", stripped):
+            flush_para()
+            close_list()
+            html_parts.append("<hr />")
+            continue
+
+        m_head = re.match(r"^(#{1,4})\s+(.+)$", stripped)
+        if m_head:
+            flush_para()
+            close_list()
+            lvl = min(4, max(2, len(m_head.group(1))))
+            html_parts.append(f"<h{lvl}>{_inline_md_to_html(m_head.group(2), slug_titles)}</h{lvl}>")
+            continue
+
+        if stripped.startswith(">"):
+            flush_para()
+            close_list()
+            qtext = stripped.lstrip(">").strip()
+            html_parts.append(f"<blockquote><p>{_inline_md_to_html(qtext, slug_titles)}</p></blockquote>")
+            continue
+
+        m_ul = re.match(r"^[-*+]\s+(.+)$", stripped)
+        if m_ul:
+            flush_para()
+            if list_tag != "ul":
+                close_list()
+                list_tag = "ul"
+                html_parts.append("<ul>")
+            html_parts.append(f"<li>{_inline_md_to_html(m_ul.group(1), slug_titles)}</li>")
+            continue
+
+        m_ol = re.match(r"^\d+\.\s+(.+)$", stripped)
+        if m_ol:
+            flush_para()
+            if list_tag != "ol":
+                close_list()
+                list_tag = "ol"
+                html_parts.append("<ol>")
+            html_parts.append(f"<li>{_inline_md_to_html(m_ol.group(1), slug_titles)}</li>")
+            continue
+
+        close_list()
+        para_buf.append(stripped)
+
+    flush_para()
+    close_list()
+    if in_code and code_buf:
+        html_parts.append(f"<pre><code>{escape(chr(10).join(code_buf))}</code></pre>")
+    return "\n".join(html_parts)
+
+
+def json_ld_script(obj: dict) -> str:
+    raw = json.dumps(obj, ensure_ascii=False, indent=2).replace("</", "<\\/")
+    return f'<script type="application/ld+json">\n{raw}\n</script>'
+
+
+def build_llms_files(items: list, raw_bodies: dict, site_url: str, brand_name: str, brand_latin: str, studio_title: str, studio_desc: str, about_intro: str):
+    """產生 GEO 標準檔案 llms.txt 與 llms-full.txt，供 ChatGPT / Perplexity / Claude / Gemini 精準檢索與引用"""
+    groups = [
+        ("essay", "深度長文 (Essays)"),
+        ("note", "知識筆記 (Notes)"),
+        ("letter", "雙週電子報 (Letters)"),
+    ]
+    lines = [
+        f"# {studio_title}",
+        "",
+        f"> {studio_desc}",
+        "",
+        f"作者：{brand_name} ({brand_latin})",
+        f"官方主站：{site_url}/",
+    ]
+    if about_intro:
+        lines.append(f"關於本站：{about_intro}")
+    lines.extend([
+        "",
+        "## 使用與引用指引",
+        f"- 本站所有公開文章皆提供完整靜態頁面（`{site_url}/s/<slug>.html`）與結構化資料。",
+        f"- 若需引用本站觀點，請標註作者「{brand_name}」並附上對應文章之原始網址。",
+        "",
+    ])
+
+    for g_type, g_label in groups:
+        g_items = [x for x in items if x.get("type") == g_type]
+        if not g_items:
+            continue
+        lines.append(f"## {g_label}")
+        for it in g_items:
+            url = f"{site_url}/s/{it['slug']}.html"
+            summary = it.get("takeaway") or it.get("summary") or ""
+            tags_str = f" [{', '.join(it.get('tags', []))}]" if it.get("tags") else ""
+            lines.append(f"- [{it['title']}]({url}) ({it.get('date', '')}){tags_str}: {summary}")
+        lines.append("")
+
+    lines.extend([
+        "## 站台索引資源",
+        f"- [全站純文字全文彙整 (llms-full.txt)]({site_url}/llms-full.txt): 完整收錄本站所有公開文章全文、核心結論與常見問答。",
+        f"- [Sitemap]({site_url}/sitemap.xml): 搜尋引擎收錄地圖。",
+        f"- [RSS Feed]({site_url}/rss.xml): 最新文章訂閱源。",
+        "",
+    ])
+    (ROOT_DIR / "llms.txt").write_text("\n".join(lines), encoding="utf-8")
+
+    full_lines = [
+        f"# {studio_title} — 全站知識庫全文彙整",
+        "",
+        f"> {studio_desc}",
+        f"作者：{brand_name} ({brand_latin}) | 主站：{site_url}/ | 更新時間：{datetime.utcnow().strftime('%Y-%m-%d')}",
+        "",
+        "---",
+        "",
+    ]
+    for it in items:
+        url = f"{site_url}/s/{it['slug']}.html"
+        full_lines.append(f"## {it['title']}")
+        full_lines.append(f"- 網址：{url}")
+        full_lines.append(f"- 分類：{it.get('type', 'essay')} | 日期：{it.get('date', '')} | 閱讀時間：{it.get('readingTime', '')}")
+        if it.get("tags"):
+            full_lines.append(f"- 主題標籤：{', '.join(it['tags'])}")
+        if it.get("takeaway"):
+            full_lines.append(f"- 核心結論：{it['takeaway']}")
+        full_lines.append("")
+        body_raw = raw_bodies.get(it["slug"], "")
+        if (it.get("format") or "markdown").lower() == "html":
+            full_lines.append(strip_to_plain_text(body_raw))
+        else:
+            full_lines.append(body_raw.strip())
+        if it.get("faqs"):
+            full_lines.append("")
+            full_lines.append("### 常見問題與解答 (FAQ)")
+            for qa in it["faqs"]:
+                full_lines.append(f"- **Q：{qa['q']}**")
+                full_lines.append(f"  A：{qa['a']}")
+        full_lines.append("")
+        full_lines.append("---")
+        full_lines.append("")
+
+    (ROOT_DIR / "llms-full.txt").write_text("\n".join(full_lines), encoding="utf-8")
+
+
+def build_share_pages_and_sitemap(
+    items: list,
+    raw_bodies: dict,
+    site_url: str,
+    brand_name: str,
+    brand_latin: str,
+    studio_title: str,
+    studio_desc: str,
+):
+    """為每篇文章產生完整 SEO + GEO + AEO 靜態全文頁（含 JSON-LD、核心結論、FAQ 與內鏈），同步更新 sitemap.xml 與 AI 友善 robots.txt"""
     ensure_og_card_png()
     if SHARE_DIR.exists():
         shutil.rmtree(SHARE_DIR)
     SHARE_DIR.mkdir(parents=True, exist_ok=True)
 
     og_img_url = f"{site_url}/assets/og-card.png"
-    type_labels = {"essay": "長文 · Essay", "note": "筆記 · Note", "letter": "電子報 · Letter"}
+    type_routes = {"essay": "essays", "note": "notes", "letter": "letters"}
+    type_labels = {"essay": "深度長文", "note": "知識筆記", "letter": "雙週電子報"}
+    slug_titles = {it["slug"]: it["title"] for it in items}
+
     sitemap_urls = [
-        f"  <url>\n    <loc>{escape(site_url + '/')}</loc>\n    <changefreq>weekly</changefreq>\n    <priority>1.0</priority>\n  </url>"
+        f"  <url>\n    <loc>{escape(site_url)}/</loc>\n    <changefreq>weekly</changefreq>\n    <priority>1.0</priority>\n  </url>"
     ]
 
     for it in items:
-        slug = re.sub(r"[^a-zA-Z0-9_-]", "-", it["slug"]).strip("-")
-        if not slug:
-            continue
-        route_prefix = "essays" if it["type"] == "essay" else "notes" if it["type"] == "note" else "letters"
-        target_hash_rel = f"../#/{route_prefix}/{slug}"
+        slug = it["slug"]
+        route_group = type_routes.get(it["type"], "essays")
+        target_hash_rel = f"../#/{route_group}/{slug}"
         share_page_url = f"{site_url}/s/{slug}.html"
         title_full = f"{it['title']} · {brand_name}"
-        desc_text = (it.get("summary") or it.get("searchText", "")[:140] or studio_desc).strip()
+        desc_text = (it.get("takeaway") or it.get("summary") or it.get("searchText", "")[:140] or studio_desc).strip()
         meta_desc = f"{desc_text}（{type_labels.get(it['type'], '文章')} · {it.get('readingTime', '')}）"
-        snippet_preview = (it.get("searchText") or desc_text)[:320]
+        body_raw = raw_bodies.get(slug, "")
+        article_html = render_static_article_html(body_raw, it.get("format", "markdown"), slug_titles)
+        word_count = len(it.get("searchText", ""))
+
+        my_tags = set(it.get("tags") or [])
+        related = []
+        for other in items:
+            if other["slug"] == slug:
+                continue
+            shared = my_tags.intersection(other.get("tags") or [])
+            if shared:
+                related.append((len(shared), other))
+        related.sort(key=lambda x: (x[0], x[1].get("date", "")), reverse=True)
+        related_items = [x[1] for x in related[:4]]
+
+        graph = [
+            {
+                "@type": "BlogPosting",
+                "@id": f"{share_page_url}#article",
+                "mainEntityOfPage": {"@type": "WebPage", "@id": share_page_url},
+                "headline": it["title"],
+                "description": desc_text,
+                "url": share_page_url,
+                "datePublished": it.get("date", ""),
+                "dateModified": it.get("date", ""),
+                "inLanguage": "zh-Hant",
+                "wordCount": word_count,
+                "articleSection": type_labels.get(it["type"], "文章"),
+                "keywords": ", ".join(it.get("tags") or []),
+                "image": og_img_url,
+                "author": {
+                    "@type": "Person",
+                    "name": brand_name,
+                    "alternateName": brand_latin,
+                    "url": f"{site_url}/",
+                },
+                "publisher": {
+                    "@type": "Person",
+                    "name": brand_name,
+                    "url": f"{site_url}/",
+                },
+            },
+            {
+                "@type": "BreadcrumbList",
+                "itemListElement": [
+                    {"@type": "ListItem", "position": 1, "name": brand_name, "item": f"{site_url}/"},
+                    {"@type": "ListItem", "position": 2, "name": type_labels.get(it["type"], "文章"), "item": f"{site_url}/#/{route_group}"},
+                    {"@type": "ListItem", "position": 3, "name": it["title"], "item": share_page_url},
+                ],
+            },
+        ]
+        faqs = it.get("faqs") or []
+        if faqs:
+            graph.append({
+                "@type": "FAQPage",
+                "mainEntity": [
+                    {
+                        "@type": "Question",
+                        "name": qa["q"],
+                        "acceptedAnswer": {"@type": "Answer", "text": qa["a"]},
+                    }
+                    for qa in faqs
+                ],
+            })
+        ld_html = json_ld_script({"@context": "https://schema.org", "@graph": graph})
+
+        takeaway_html = ""
+        if it.get("takeaway"):
+            takeaway_html = f"""
+    <aside class="aeo-takeaway" aria-label="核心結論快覽">
+      <div class="aeo-kicker">KEY TAKEAWAY · 核心結論快覽</div>
+      <p>{escape(it['takeaway'])}</p>
+    </aside>"""
+
+        resources_html = ""
+        res_list = it.get("resources") or []
+        if not res_list and it.get("resourceUrl"):
+            res_list = [{"label": it.get("resourceLabel") or "開啟附屬教材", "url": it["resourceUrl"]}]
+        if res_list:
+            res_links = "".join(
+                f'<li><a href="{escape(r.get("url", ""))}" target="_blank" rel="noopener noreferrer">{escape(r.get("label", "附屬教材"))}</a></li>'
+                for r in res_list if r.get("url")
+            )
+            if res_links:
+                resources_html = f"""
+    <section class="static-box" aria-label="本篇附屬教材與連結">
+      <div class="aeo-kicker">RESOURCES · 附屬教材與連結</div>
+      <ul>{res_links}</ul>
+    </section>"""
+
+        faq_html = ""
+        if faqs:
+            faq_items = "".join(
+                f'<details open><summary>{escape(qa["q"])}</summary><p>{escape(qa["a"])}</p></details>'
+                for qa in faqs
+            )
+            faq_html = f"""
+    <section class="aeo-faq" aria-label="常見問題與解答">
+      <div class="aeo-kicker">FAQ · 常見問題與解答</div>
+      {faq_items}
+    </section>"""
+
+        related_html = ""
+        if related_items:
+            rel_links = "".join(
+                f'<li><a href="./{escape(r["slug"])}.html">{escape(r["title"])}</a> <span class="muted">({escape(r.get("date", ""))})</span></li>'
+                for r in related_items
+            )
+            related_html = f"""
+    <nav class="static-box" aria-label="同主題延伸閱讀">
+      <div class="aeo-kicker">RELATED · 同主題延伸閱讀</div>
+      <ul>{rel_links}</ul>
+    </nav>"""
+
+        tags_html = ""
+        if it.get("tags"):
+            tags_html = '<div class="tags">' + "".join(f'<span>#{escape(t)}</span>' for t in it["tags"]) + "</div>"
 
         share_html = f"""<!DOCTYPE html>
 <html lang="zh-Hant" data-target-route="{escape(target_hash_rel)}">
@@ -196,28 +555,78 @@ def build_share_pages_and_sitemap(items: list, site_url: str, brand_name: str, s
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; object-src 'none'; base-uri 'self'" />
   <title>{escape(title_full)}</title>
   <meta name="description" content="{escape(meta_desc)}" />
+  <meta name="author" content="{escape(brand_name)}" />
   <link rel="canonical" href="{escape(share_page_url)}" />
+  <link rel="alternate" type="application/rss+xml" title="RSS Feed" href="../rss.xml" />
+  <link rel="alternate" type="text/plain" title="LLMs.txt" href="../llms.txt" />
   <meta property="og:site_name" content="{escape(studio_title)}" />
   <meta property="og:type" content="article" />
   <meta property="og:title" content="{escape(it['title'])}" />
   <meta property="og:description" content="{escape(meta_desc)}" />
   <meta property="og:url" content="{escape(share_page_url)}" />
   <meta property="og:image" content="{escape(og_img_url)}" />
+  <meta property="article:published_time" content="{escape(it.get('date', ''))}" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="{escape(it['title'])}" />
   <meta name="twitter:description" content="{escape(meta_desc)}" />
   <meta name="twitter:image" content="{escape(og_img_url)}" />
-  <meta http-equiv="refresh" content="0; url={escape(target_hash_rel)}" />
-  <script src="../share-redirect.js"></script>
+  {ld_html}
+  <style>
+    body {{ font-family: "Noto Serif TC", Georgia, serif; background: #f5f2eb; color: #1d1c19; margin: 0; line-height: 1.9; }}
+    .wrap {{ max-width: 740px; margin: 0 auto; padding: 28px 22px 64px; }}
+    .topbar {{ display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid rgba(29,28,25,0.12); margin-bottom: 28px; font-size: 0.88rem; }}
+    .topbar a {{ color: #6e5039; text-decoration: none; }}
+    .topbar .cta {{ background: #1d1c19; color: #f5f2eb; padding: 6px 14px; border-radius: 2px; }}
+    .crumb {{ font-size: 0.82rem; color: #6e6a61; margin-bottom: 10px; }}
+    .crumb a {{ color: #6e5039; text-decoration: none; }}
+    h1 {{ font-weight: 500; font-size: 1.9rem; line-height: 1.38; margin: 8px 0 14px; }}
+    .subtitle {{ color: #534f46; font-size: 1.02rem; margin: 0 0 14px; }}
+    .tags {{ display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }}
+    .tags span {{ font-size: 0.8rem; color: #6e5039; background: #ece7dd; padding: 2px 10px; border-radius: 2px; }}
+    .aeo-takeaway {{ background: #fbf9f4; border: 1px solid rgba(110,80,57,0.28); border-left: 4px solid #6e5039; padding: 16px 20px; margin: 22px 0 28px; }}
+    .aeo-kicker {{ font-family: ui-monospace, Menlo, monospace; font-size: 0.74rem; letter-spacing: 0.08em; color: #6e5039; margin-bottom: 8px; }}
+    .aeo-takeaway p {{ margin: 0; font-size: 1.02rem; }}
+    .prose h2 {{ font-size: 1.35rem; margin: 32px 0 12px; font-weight: 500; }}
+    .prose h3 {{ font-size: 1.15rem; margin: 24px 0 10px; font-weight: 500; }}
+    .prose blockquote {{ border-left: 3px solid #6e5039; margin: 18px 0; padding: 4px 16px; color: #534f46; background: rgba(110,80,57,0.04); }}
+    .prose pre {{ background: #ece7dd; padding: 14px; overflow-x: auto; font-size: 0.88rem; }}
+    .prose a {{ color: #6e5039; }}
+    .aeo-faq, .static-box {{ margin-top: 32px; padding: 18px 20px; background: #fbf9f4; border: 1px solid rgba(29,28,25,0.12); }}
+    .aeo-faq details {{ border-top: 1px solid rgba(29,28,25,0.08); padding: 10px 0; }}
+    .aeo-faq details:first-of-type {{ border-top: none; }}
+    .aeo-faq summary {{ cursor: pointer; font-weight: 600; color: #1d1c19; }}
+    .aeo-faq p {{ margin: 8px 0 0; color: #3d3a33; }}
+    .static-box ul {{ margin: 8px 0 0; padding-left: 20px; }}
+    .static-box li {{ margin: 6px 0; }}
+    .static-box a {{ color: #6e5039; }}
+    .muted {{ color: #6e6a61; font-size: 0.84rem; }}
+    footer {{ margin-top: 44px; padding-top: 18px; border-top: 1px solid rgba(29,28,25,0.12); font-size: 0.84rem; color: #6e6a61; }}
+    footer a {{ color: #6e5039; }}
+  </style>
 </head>
-<body style="font-family:Georgia,serif;background:#f5f2eb;color:#1d1c19;max-width:680px;margin:60px auto;padding:24px;line-height:1.8;">
-  <article>
-    <p style="font-size:0.85rem;color:#6e5039;">{escape(brand_name)} · {escape(it.get('date', ''))} · {escape(it.get('readingTime', ''))}</p>
-    <h1 style="font-weight:500;font-size:1.7rem;margin:8px 0 14px;">{escape(it['title'])}</h1>
-    <p style="color:#534f46;">{escape(desc_text)}</p>
-    <p style="font-size:0.92rem;color:#534f46;">{escape(snippet_preview)}</p>
-    <p><a href="{escape(target_hash_rel)}" style="color:#6e5039;">進入完整閱讀頁面 →</a></p>
-  </article>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a href="../"><strong>{escape(brand_name)}</strong> · {escape(brand_latin)}</a>
+      <a class="cta" href="{escape(target_hash_rel)}">在互動書齋版閱讀（目錄／夜讀／悄悄話）→</a>
+    </header>
+    <article>
+      <div class="crumb"><a href="../">首頁</a> / <a href="../#/{route_group}">{escape(type_labels.get(it['type'], '文章'))}</a> · {escape(it.get('date', ''))} · {escape(it.get('readingTime', ''))}</div>
+      <h1>{escape(it['title'])}</h1>
+      <p class="subtitle">{escape(it.get('summary') or '')}</p>
+      {tags_html}
+      {takeaway_html}
+      {resources_html}
+      <div class="prose">
+{article_html}
+      </div>
+      {faq_html}
+      {related_html}
+    </article>
+    <footer>
+      作者：{escape(brand_name)}（{escape(studio_title)}）｜原始出處：<a href="{escape(share_page_url)}">{escape(share_page_url)}</a>｜<a href="../llms.txt">AI 知識索引 (llms.txt)</a>
+    </footer>
+  </div>
 </body>
 </html>
 """
@@ -235,14 +644,46 @@ def build_share_pages_and_sitemap(items: list, site_url: str, brand_name: str, s
         + "\n</urlset>\n"
     )
     (ROOT_DIR / "sitemap.xml").write_text(sitemap_xml, encoding="utf-8")
-    (ROOT_DIR / "robots.txt").write_text(
-        f"User-agent: *\nAllow: /\nDisallow: /studio.html\nSitemap: {site_url}/sitemap.xml\n",
-        encoding="utf-8",
-    )
+    robots_txt = "\n".join([
+        "# 歡迎搜尋引擎與 AI 檢索引擎收錄公開知識庫文章，並禁止存取私人編輯後台",
+        "User-agent: *",
+        "Allow: /",
+        "Disallow: /studio.html",
+        "",
+        "User-agent: GPTBot",
+        "Allow: /",
+        "Disallow: /studio.html",
+        "",
+        "User-agent: OAI-SearchBot",
+        "Allow: /",
+        "Disallow: /studio.html",
+        "",
+        "User-agent: ChatGPT-User",
+        "Allow: /",
+        "Disallow: /studio.html",
+        "",
+        "User-agent: PerplexityBot",
+        "Allow: /",
+        "Disallow: /studio.html",
+        "",
+        "User-agent: ClaudeBot",
+        "Allow: /",
+        "Disallow: /studio.html",
+        "",
+        "User-agent: Google-Extended",
+        "Allow: /",
+        "Disallow: /studio.html",
+        "",
+        f"Sitemap: {site_url}/sitemap.xml",
+        f"# LLMs-txt: {site_url}/llms.txt",
+        "",
+    ])
+    (ROOT_DIR / "robots.txt").write_text(robots_txt, encoding="utf-8")
 
 
 def build_manifest_and_rss():
     items = []
+    raw_bodies = {}
     for doc_type, folder in TYPE_DIRS.items():
         folder.mkdir(parents=True, exist_ok=True)
         for md_path in sorted(folder.glob("*.md")):
@@ -284,6 +725,12 @@ def build_manifest_and_rss():
                 entry["stage"] = meta["stage"]
             if "noteCode" in meta:
                 entry["noteCode"] = meta["noteCode"]
+            if meta.get("takeaway", "").strip():
+                entry["takeaway"] = meta["takeaway"].strip()
+            parsed_faqs = parse_faqs_meta(meta.get("faqs", ""))
+            if parsed_faqs:
+                entry["faqs"] = parsed_faqs
+            raw_bodies[slug] = body
             if "issue" in meta:
                 try:
                     entry["issue"] = int(meta["issue"])
@@ -308,6 +755,8 @@ def build_manifest_and_rss():
     studio_desc = "這裡是一座持續生長的個人知識庫。"
     brand_name = "低調走過"
     brand_latin = "Deediao"
+    about_intro = ""
+    same_as = []
     cfg_path = ROOT_DIR / "site.config.js"
     if cfg_path.exists():
         raw_cfg = cfg_path.read_text(encoding="utf-8")
@@ -320,13 +769,19 @@ def build_manifest_and_rss():
                 studio_desc = brand_obj.get("tagline", studio_desc)
                 brand_name = brand_obj.get("name", brand_name)
                 brand_latin = brand_obj.get("latinName", brand_latin)
+                about_intro = str((cfg_obj.get("about") or {}).get("intro") or "").strip()
+                for lk in cfg_obj.get("links") or []:
+                    u = str(lk.get("url") or "").strip()
+                    if u.startswith("http://") or u.startswith("https://"):
+                        same_as.append(u)
             except Exception:
                 pass
 
     site_url = os.environ.get("SITE_BASE_URL", "https://deediaoyeh.github.io/personal-site").rstrip("/")
 
-    # 產生每篇文章的社群預覽卡導頁 (s/<slug>.html)、og-card.png、sitemap.xml 與 robots.txt
-    build_share_pages_and_sitemap(items, site_url, brand_name, studio_title, studio_desc)
+    # 產生每篇文章的 SEO/GEO/AEO 靜態全文頁 (s/<slug>.html)、og-card.png、sitemap.xml、robots.txt 與 llms.txt
+    build_share_pages_and_sitemap(items, raw_bodies, site_url, brand_name, brand_latin, studio_title, studio_desc)
+    build_llms_files(items, raw_bodies, site_url, brand_name, brand_latin, studio_title, studio_desc, about_intro)
 
     index_path = ROOT_DIR / "index.html"
     if index_path.exists():
@@ -373,6 +828,28 @@ def build_manifest_and_rss():
             rf"\1?v={ver}",
             idx_html,
         )
+        home_graph = [
+            {
+                "@type": "WebSite",
+                "@id": f"{site_url}/#website",
+                "name": studio_title,
+                "alternateName": brand_name,
+                "url": f"{site_url}/",
+                "description": studio_desc,
+                "inLanguage": "zh-Hant",
+            },
+            {
+                "@type": "Person",
+                "@id": f"{site_url}/#author",
+                "name": brand_name,
+                "alternateName": brand_latin,
+                "url": f"{site_url}/",
+                "description": about_intro or studio_desc,
+                **({"sameAs": same_as} if same_as else {}),
+            },
+        ]
+        home_ld = "<!-- JSONLD:START -->\n  " + json_ld_script({"@context": "https://schema.org", "@graph": home_graph}).replace("\n", "\n  ") + "\n  <!-- JSONLD:END -->"
+        idx_html = re.sub(r"<!-- JSONLD:START -->[\s\S]*?<!-- JSONLD:END -->", lambda _: home_ld, idx_html)
         index_path.write_text(idx_html, encoding="utf-8")
 
     studio_path = ROOT_DIR / "studio.html"
@@ -426,7 +903,7 @@ def build_manifest_and_rss():
 </rss>
 """
     (ROOT_DIR / "rss.xml").write_text(rss_xml, encoding="utf-8")
-    print(f"索引建置完成：共收錄 {len(items)} 篇內容 → content/manifest.json、s/*.html、sitemap.xml & rss.xml")
+    print(f"索引建置完成：共收錄 {len(items)} 篇內容 → content/manifest.json、s/*.html、llms.txt、sitemap.xml & rss.xml")
 
 
 def bundle_public_site(dest_name: str):
@@ -450,6 +927,8 @@ def bundle_public_site(dest_name: str):
         "rss.xml",
         "sitemap.xml",
         "robots.txt",
+        "llms.txt",
+        "llms-full.txt",
         "studio.css",
         "studio-cloud-client.js",
         "studio.js",

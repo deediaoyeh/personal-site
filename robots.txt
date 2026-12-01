@@ -1,4 +1,31 @@
+# 歡迎搜尋引擎與 AI 檢索引擎收錄公開知識庫文章，並禁止存取私人編輯後台
 User-agent: *
 Allow: /
 Disallow: /studio.html
+
+User-agent: GPTBot
+Allow: /
+Disallow: /studio.html
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /studio.html
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /studio.html
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /studio.html
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /studio.html
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /studio.html
+
 Sitemap: https://deediaoyeh.github.io/personal-site/sitemap.xml
+# LLMs-txt: https://deediaoyeh.github.io/personal-site/llms.txt

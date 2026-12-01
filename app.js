@@ -914,6 +914,49 @@
     `;
   }
 
+  function updateDynamicArticleJsonLd(item, takeawayText, faqsList, shareUrl) {
+    try {
+      const existing = document.getElementById("dynamic-article-jsonld");
+      if (existing) existing.remove();
+      const brandName = CONFIG?.brand?.name || "低調走過";
+      const brandLatin = CONFIG?.brand?.latinName || "Deediao";
+      const siteOrigin = shareUrl.replace(/\/s\/[^/]+$/, "");
+      const graph = [
+        {
+          "@type": "BlogPosting",
+          headline: item.title,
+          description: takeawayText || item.summary || "",
+          url: shareUrl,
+          datePublished: item.date || "",
+          dateModified: item.date || "",
+          inLanguage: "zh-Hant",
+          keywords: (item.tags || []).join(", "),
+          author: {
+            "@type": "Person",
+            name: brandName,
+            alternateName: brandLatin,
+            url: `${siteOrigin}/`
+          }
+        }
+      ];
+      if (faqsList && faqsList.length > 0) {
+        graph.push({
+          "@type": "FAQPage",
+          mainEntity: faqsList.map((qa) => ({
+            "@type": "Question",
+            name: qa.q,
+            acceptedAnswer: { "@type": "Answer", text: qa.a }
+          }))
+        });
+      }
+      const script = document.createElement("script");
+      script.id = "dynamic-article-jsonld";
+      script.type = "application/ld+json";
+      script.textContent = JSON.stringify({ "@context": "https://schema.org", "@graph": graph });
+      document.head.appendChild(script);
+    } catch (_) {}
+  }
+
   // =========================================================================
   // 單篇閱讀視圖（支援長文、筆記、電子報期數 + 目錄 + 雙向連結）
   // =========================================================================
@@ -934,6 +977,16 @@
     const { meta, body } = splitFrontmatter(rawMd);
     const docFormat = (meta.format || item.format || "markdown").toLowerCase();
     const { html, headings } = docFormat === "html" ? parseHtmlContent(body) : parseMarkdown(body);
+    const takeawayText = String(meta.takeaway || item.takeaway || "").trim();
+    let faqsList = Array.isArray(item.faqs) ? item.faqs : [];
+    if (!faqsList.length && meta.faqs) {
+      try {
+        const parsed = JSON.parse(meta.faqs);
+        if (Array.isArray(parsed)) {
+          faqsList = parsed.filter((x) => x && x.q && x.a);
+        }
+      } catch (_) {}
+    }
 
     // 計算雙向連結：找出所有引用到此 slug，或此篇引用到的館藏項目
     const relatedItems = findConnections(item, body);
@@ -944,6 +997,7 @@
     const showToc = headings.length >= 2 && type !== "note";
     const shareUrl = buildShareUrlForItem(item);
     document.title = `${item.title} · ${CONFIG?.brand?.name || "低調走過"}`;
+    updateDynamicArticleJsonLd(item, takeawayText, faqsList, shareUrl);
     const resonatedBefore = localStorage.getItem(`deediao_resonated_${item.slug}`) === "1";
 
     container.innerHTML = `
@@ -998,9 +1052,42 @@
             ${renderAttachedResourcesHtml(meta, item)}
           </header>
 
+          ${
+            takeawayText
+              ? `
+            <aside class="aeo-takeaway-box" aria-label="核心結論快覽">
+              <span class="section-kicker mono-label">KEY TAKEAWAY · 核心結論快覽</span>
+              <p class="aeo-takeaway-text">${escapeHtml(takeawayText)}</p>
+            </aside>
+          `
+              : ""
+          }
+
           <div class="prose" id="article-prose">
             ${html}
           </div>
+
+          ${
+            faqsList.length > 0
+              ? `
+            <section class="aeo-faq-box" aria-label="常見問題與解答">
+              <span class="section-kicker mono-label">FAQ · 常見問題與解答</span>
+              <div class="aeo-faq-list">
+                ${faqsList
+                  .map(
+                    (qa) => `
+                  <details class="aeo-faq-item" open>
+                    <summary class="aeo-faq-q">${escapeHtml(qa.q)}</summary>
+                    <p class="aeo-faq-a">${escapeHtml(qa.a)}</p>
+                  </details>
+                `
+                  )
+                  .join("")}
+              </div>
+            </section>
+          `
+              : ""
+          }
 
           ${
             relatedItems.length > 0

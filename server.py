@@ -591,6 +591,7 @@ def compose_markdown(meta: dict, body: str) -> str:
         "title", "slug", "type", "format", "noteCode", "stage",
         "issue", "date", "readingTime", "tags", "links",
         "resourceLabel", "resourceUrl", "resources", "summary",
+        "takeaway", "faqs",
     ]
     lines = ["---"]
     for k in ordered_keys:

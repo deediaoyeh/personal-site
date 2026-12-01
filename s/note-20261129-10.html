@@ -5,28 +5,156 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; object-src 'none'; base-uri 'self'" />
   <title>讓AI服務上線，資安同時到位 · 低調走過</title>
-  <meta name="description" content="很多人會試著用 AI 線上服務，但是很少人會思考到要怎麼做一個比較安全的資訊應用環境 剛剛收到 GitHub 的要求 嘿 deediaoyeh！ 我們在此通⋯（筆記 · Note · 6 min）" />
+  <meta name="description" content="很多人會試著用 AI 線上服務，但是很少人會思考到要怎麼做一個比較安全的資訊應用環境 剛剛收到 GitHub 的要求 嘿 deediaoyeh！ 我們在此通⋯（知識筆記 · 6 min）" />
+  <meta name="author" content="低調走過" />
   <link rel="canonical" href="https://deediaoyeh.github.io/personal-site/s/note-20261129-10.html" />
+  <link rel="alternate" type="application/rss+xml" title="RSS Feed" href="../rss.xml" />
+  <link rel="alternate" type="text/plain" title="LLMs.txt" href="../llms.txt" />
   <meta property="og:site_name" content="低調走過 · Field Notes &amp; Essays" />
   <meta property="og:type" content="article" />
   <meta property="og:title" content="讓AI服務上線，資安同時到位" />
-  <meta property="og:description" content="很多人會試著用 AI 線上服務，但是很少人會思考到要怎麼做一個比較安全的資訊應用環境 剛剛收到 GitHub 的要求 嘿 deediaoyeh！ 我們在此通⋯（筆記 · Note · 6 min）" />
+  <meta property="og:description" content="很多人會試著用 AI 線上服務，但是很少人會思考到要怎麼做一個比較安全的資訊應用環境 剛剛收到 GitHub 的要求 嘿 deediaoyeh！ 我們在此通⋯（知識筆記 · 6 min）" />
   <meta property="og:url" content="https://deediaoyeh.github.io/personal-site/s/note-20261129-10.html" />
   <meta property="og:image" content="https://deediaoyeh.github.io/personal-site/assets/og-card.png" />
+  <meta property="article:published_time" content="2026-11-29" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="讓AI服務上線，資安同時到位" />
-  <meta name="twitter:description" content="很多人會試著用 AI 線上服務，但是很少人會思考到要怎麼做一個比較安全的資訊應用環境 剛剛收到 GitHub 的要求 嘿 deediaoyeh！ 我們在此通⋯（筆記 · Note · 6 min）" />
+  <meta name="twitter:description" content="很多人會試著用 AI 線上服務，但是很少人會思考到要怎麼做一個比較安全的資訊應用環境 剛剛收到 GitHub 的要求 嘿 deediaoyeh！ 我們在此通⋯（知識筆記 · 6 min）" />
   <meta name="twitter:image" content="https://deediaoyeh.github.io/personal-site/assets/og-card.png" />
-  <meta http-equiv="refresh" content="0; url=../#/notes/note-20261129-10" />
-  <script src="../share-redirect.js"></script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BlogPosting",
+      "@id": "https://deediaoyeh.github.io/personal-site/s/note-20261129-10.html#article",
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://deediaoyeh.github.io/personal-site/s/note-20261129-10.html"
+      },
+      "headline": "讓AI服務上線，資安同時到位",
+      "description": "很多人會試著用 AI 線上服務，但是很少人會思考到要怎麼做一個比較安全的資訊應用環境 剛剛收到 GitHub 的要求 嘿 deediaoyeh！ 我們在此通⋯",
+      "url": "https://deediaoyeh.github.io/personal-site/s/note-20261129-10.html",
+      "datePublished": "2026-11-29",
+      "dateModified": "2026-11-29",
+      "inLanguage": "zh-Hant",
+      "wordCount": 605,
+      "articleSection": "知識筆記",
+      "keywords": "AI, 研究整理, 想法",
+      "image": "https://deediaoyeh.github.io/personal-site/assets/og-card.png",
+      "author": {
+        "@type": "Person",
+        "name": "低調走過",
+        "alternateName": "Deediao",
+        "url": "https://deediaoyeh.github.io/personal-site/"
+      },
+      "publisher": {
+        "@type": "Person",
+        "name": "低調走過",
+        "url": "https://deediaoyeh.github.io/personal-site/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "低調走過",
+          "item": "https://deediaoyeh.github.io/personal-site/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "知識筆記",
+          "item": "https://deediaoyeh.github.io/personal-site/#/notes"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "讓AI服務上線，資安同時到位",
+          "item": "https://deediaoyeh.github.io/personal-site/s/note-20261129-10.html"
+        }
+      ]
+    }
+  ]
+}
+</script>
+  <style>
+    body { font-family: "Noto Serif TC", Georgia, serif; background: #f5f2eb; color: #1d1c19; margin: 0; line-height: 1.9; }
+    .wrap { max-width: 740px; margin: 0 auto; padding: 28px 22px 64px; }
+    .topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid rgba(29,28,25,0.12); margin-bottom: 28px; font-size: 0.88rem; }
+    .topbar a { color: #6e5039; text-decoration: none; }
+    .topbar .cta { background: #1d1c19; color: #f5f2eb; padding: 6px 14px; border-radius: 2px; }
+    .crumb { font-size: 0.82rem; color: #6e6a61; margin-bottom: 10px; }
+    .crumb a { color: #6e5039; text-decoration: none; }
+    h1 { font-weight: 500; font-size: 1.9rem; line-height: 1.38; margin: 8px 0 14px; }
+    .subtitle { color: #534f46; font-size: 1.02rem; margin: 0 0 14px; }
+    .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+    .tags span { font-size: 0.8rem; color: #6e5039; background: #ece7dd; padding: 2px 10px; border-radius: 2px; }
+    .aeo-takeaway { background: #fbf9f4; border: 1px solid rgba(110,80,57,0.28); border-left: 4px solid #6e5039; padding: 16px 20px; margin: 22px 0 28px; }
+    .aeo-kicker { font-family: ui-monospace, Menlo, monospace; font-size: 0.74rem; letter-spacing: 0.08em; color: #6e5039; margin-bottom: 8px; }
+    .aeo-takeaway p { margin: 0; font-size: 1.02rem; }
+    .prose h2 { font-size: 1.35rem; margin: 32px 0 12px; font-weight: 500; }
+    .prose h3 { font-size: 1.15rem; margin: 24px 0 10px; font-weight: 500; }
+    .prose blockquote { border-left: 3px solid #6e5039; margin: 18px 0; padding: 4px 16px; color: #534f46; background: rgba(110,80,57,0.04); }
+    .prose pre { background: #ece7dd; padding: 14px; overflow-x: auto; font-size: 0.88rem; }
+    .prose a { color: #6e5039; }
+    .aeo-faq, .static-box { margin-top: 32px; padding: 18px 20px; background: #fbf9f4; border: 1px solid rgba(29,28,25,0.12); }
+    .aeo-faq details { border-top: 1px solid rgba(29,28,25,0.08); padding: 10px 0; }
+    .aeo-faq details:first-of-type { border-top: none; }
+    .aeo-faq summary { cursor: pointer; font-weight: 600; color: #1d1c19; }
+    .aeo-faq p { margin: 8px 0 0; color: #3d3a33; }
+    .static-box ul { margin: 8px 0 0; padding-left: 20px; }
+    .static-box li { margin: 6px 0; }
+    .static-box a { color: #6e5039; }
+    .muted { color: #6e6a61; font-size: 0.84rem; }
+    footer { margin-top: 44px; padding-top: 18px; border-top: 1px solid rgba(29,28,25,0.12); font-size: 0.84rem; color: #6e6a61; }
+    footer a { color: #6e5039; }
+  </style>
 </head>
-<body style="font-family:Georgia,serif;background:#f5f2eb;color:#1d1c19;max-width:680px;margin:60px auto;padding:24px;line-height:1.8;">
-  <article>
-    <p style="font-size:0.85rem;color:#6e5039;">低調走過 · 2026-11-29 · 6 min</p>
-    <h1 style="font-weight:500;font-size:1.7rem;margin:8px 0 14px;">讓AI服務上線，資安同時到位</h1>
-    <p style="color:#534f46;">很多人會試著用 AI 線上服務，但是很少人會思考到要怎麼做一個比較安全的資訊應用環境 剛剛收到 GitHub 的要求 嘿 deediaoyeh！ 我們在此通⋯</p>
-    <p style="font-size:0.92rem;color:#534f46;">很多人會試著用 AI 線上服務，但是很少人會思考到要怎麼做一個比較安全的資訊應用環境 剛剛收到 GitHub 的要求 嘿 deediaoyeh！ 我們在此通知您，正如去年宣布的那樣，我們已正式開始要求在 GitHub.com 上貢獻程式碼的使用者啟用雙重認證 (2FA)。 您的帳戶符合此條件，您需要在 45 天內，即 2027 年 1 月 12 日 00:00 (UTC) 前啟用雙重認證 (2FA)。此日期之後，您對 GitHub.com 的存取權限將受到限制，直到您啟用 2FA 為止。啟用 2FA 非常簡單，我們支援多種選項，首先是 TOTP 應用程式和簡訊驗證碼 (SMS)，然後還可以新增密碼和 GitHub 行動應用程式。 點</p>
-    <p><a href="../#/notes/note-20261129-10" style="color:#6e5039;">進入完整閱讀頁面 →</a></p>
-  </article>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a href="../"><strong>低調走過</strong> · Deediao</a>
+      <a class="cta" href="../#/notes/note-20261129-10">在互動書齋版閱讀（目錄／夜讀／悄悄話）→</a>
+    </header>
+    <article>
+      <div class="crumb"><a href="../">首頁</a> / <a href="../#/notes">知識筆記</a> · 2026-11-29 · 6 min</div>
+      <h1>讓AI服務上線，資安同時到位</h1>
+      <p class="subtitle">很多人會試著用 AI 線上服務，但是很少人會思考到要怎麼做一個比較安全的資訊應用環境 剛剛收到 GitHub 的要求 嘿 deediaoyeh！ 我們在此通⋯</p>
+      <div class="tags"><span>#AI</span><span>#研究整理</span><span>#想法</span></div>
+      
+      
+      <div class="prose">
+<p>很多人會試著用 AI 線上服務，但是很少人會思考到要怎麼做一個比較安全的資訊應用環境</p>
+<p>剛剛收到 GitHub 的要求</p>
+<p>---------</p>
+<p>嘿 deediaoyeh！</p>
+<p>我們在此通知您，正如去年宣布的那樣，我們已正式開始要求在 <a href="https://l.facebook.com/l.php?u=https%3A%2F%2FGitHub.com%2F%3Ffbclid%3DIwZXh0bgNhZW0CMTAAcGRvZgFicmlkETFKdHQzUVR5a3pxOUtsZ2l3c3J0YwZhcHBfaWQQMjIyMDM5MTc4ODIwMDg5MgABHxBAjrt_GpGGHvGWnFUIt08wyMJ4andKmvS5z72obZflVJFlazJb3XV1J7XM_aem_qa9kQysZJ9vjLn4SbplUPg&amp;h=AUC9_WH5U8PGnFygUzS6m9PxtYA1Ut05cPIkfYZkhUUBqr7skdB23ICf0hSRUqJ6_OVDEchdn2as4SXbp5I1XW7YCuVxVhDyaHrIrHEZQN2UknPn_BXhRSx-WV4GTlJpdYxYo0M4cBUmsu3JtquoEA&amp;__tn__=-UK-R&amp;c[0]=AUDIfJEDRI0vjLJBFCIURHK8IlFaXfjbIuDu9PzpN-OCVUS7tblRB3BSETsfRUwY987cv_GVSUk9Hl22-MLMmm2B12eIFhu5FJ9grIGZ8fAnskK_HExI9ICq28vemIhKVSKeT8qjyidWG20_VIt_Z_j_uiBHTL416MnWXkavwOrpfKoP57VWPDX8YXpTbMDg" target="_blank" rel="noopener noreferrer">GitHub.com</a> 上貢獻程式碼的使用者啟用雙重認證 (2FA)。</p>
+<p>您的帳戶符合此條件，您需要在 45 天內，即 2027 年 1 月 12 日 00:00 (UTC) 前啟用雙重認證 (2FA)。此日期之後，您對 <a href="https://l.facebook.com/l.php?u=https%3A%2F%2FGitHub.com%2F%3Ffbclid%3DIwZXh0bgNhZW0CMTAAcGRvZgFicmlkETFKdHQzUVR5a3pxOUtsZ2l3c3J0YwZhcHBfaWQQMjIyMDM5MTc4ODIwMDg5MgABHxBAjrt_GpGGHvGWnFUIt08wyMJ4andKmvS5z72obZflVJFlazJb3XV1J7XM_aem_qa9kQysZJ9vjLn4SbplUPg&amp;h=AUC9_WH5U8PGnFygUzS6m9PxtYA1Ut05cPIkfYZkhUUBqr7skdB23ICf0hSRUqJ6_OVDEchdn2as4SXbp5I1XW7YCuVxVhDyaHrIrHEZQN2UknPn_BXhRSx-WV4GTlJpdYxYo0M4cBUmsu3JtquoEA&amp;__tn__=-UK-R&amp;c[0]=AUDIfJEDRI0vjLJBFCIURHK8IlFaXfjbIuDu9PzpN-OCVUS7tblRB3BSETsfRUwY987cv_GVSUk9Hl22-MLMmm2B12eIFhu5FJ9grIGZ8fAnskK_HExI9ICq28vemIhKVSKeT8qjyidWG20_VIt_Z_j_uiBHTL416MnWXkavwOrpfKoP57VWPDX8YXpTbMDg" target="_blank" rel="noopener noreferrer">GitHub.com</a> 的存取權限將受到限制，直到您啟用 2FA 為止。啟用 2FA 非常簡單，我們支援多種選項，首先是 TOTP 應用程式和簡訊驗證碼 (SMS)，然後還可以新增密碼和 GitHub 行動應用程式。</p>
+<p>點這裡註冊雙重驗證。</p>
+<p>確保軟體供應鏈安全需要團隊協作，而您的參與至關重要。您註冊雙重認證 (2FA) 是保障全球軟體安全的重要一步。如果您想了解更多相關信息，請參閱我們的專案文件。</p>
+<p>若要查看此事件以及您帳戶的其他安全性事件，請造訪您的帳戶安全性稽核日誌。</p>
+<p>如果遇到問題，請造訪GitHub 支援頁面聯絡支援人員。</p>
+<p>感謝</p>
+<p>------------</p>
+<p>要做二階段驗證，但是實際上我當時打造服務平臺的時候，即便是只有我一個人使用，我也是用比較高的資安標準去思考，除了跟 AI 討論之外，我也詢問了實際從事資安的教育人員還有民間廠商，打造一個比較安全的環境</p>
+<figure class="craft-figure">
+  <img src="./assets/uploads/screenshot-20261129020954.webp" alt="screenshot-20261129020954" loading="lazy">
+  <figcaption>screenshot-20261129020954</figcaption>
+</figure>
+      </div>
+      
+      
+    <nav class="static-box" aria-label="同主題延伸閱讀">
+      <div class="aeo-kicker">RELATED · 同主題延伸閱讀</div>
+      <ul><li><a href="./note-20261201-13.html">AI應用核心概念</a> <span class="muted">(2026-12-01)</span></li><li><a href="./note-20261201-15.html">Antigravity改版-加入SEO、GEO 或者是 AEO</a> <span class="muted">(2026-12-01)</span></li><li><a href="./note-20261129-12.html">一個新計畫，把讀過的書打造成互動網頁</a> <span class="muted">(2026-11-29)</span></li><li><a href="./note-20261128-9.html">透過書寫與語音紀錄來撰寫長文，並且加工成不同的媒體</a> <span class="muted">(2026-11-28)</span></li></ul>
+    </nav>
+    </article>
+    <footer>
+      作者：低調走過（低調走過 · Field Notes &amp; Essays）｜原始出處：<a href="https://deediaoyeh.github.io/personal-site/s/note-20261129-10.html">https://deediaoyeh.github.io/personal-site/s/note-20261129-10.html</a>｜<a href="../llms.txt">AI 知識索引 (llms.txt)</a>
+    </footer>
+  </div>
 </body>
 </html>

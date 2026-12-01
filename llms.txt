@@ -1,0 +1,48 @@
+# 低調走過 · Field Notes & Essays
+
+> 這是一座持續成長的個人知識庫。
+
+作者：低調走過 (Deediao)
+官方主站：https://deediaoyeh.github.io/personal-site/
+
+## 使用與引用指引
+- 本站所有公開文章皆提供完整靜態頁面（`https://deediaoyeh.github.io/personal-site/s/<slug>.html`）與結構化資料。
+- 若需引用本站觀點，請標註作者「低調走過」並附上對應文章之原始網址。
+
+## 深度長文 (Essays)
+- [從AI時代的軟體人才思考K-12的課程調整架構](https://deediaoyeh.github.io/personal-site/s/essay-20261201-10.html) (2026-12-01) [AI, 自主學習, 思維, 專題]: 李院士文章摘要 李德財院士指出，生成式 AI 正在改變軟體產業的人才需求。隨著初階程式設計工作逐漸被 AI 取代，大學資訊工程教育必須重新思考人才培育方向，⋯
+- [體育班學生為什麼需要掌握AI？（提供完整PDF檔案）](https://deediaoyeh.github.io/personal-site/s/essay-20261129-9.html) (2026-11-29) [AI, 自主學習, 工具應用, AI協作, 學習歷程]: 體育班學生為什麼需要掌握AI？ 這個議題我研究蠻久了，從最早對體育班學生講解 AI 的應用到比較有規模的協助體育班學生做自主學習，以及最近被很多體育班的老師⋯
+- [【AI 協作的真正價值：把一次性的問題解決，轉化為自己的知識資產】](https://deediaoyeh.github.io/personal-site/s/essay-20261128-8.html) (2026-11-28) [AI, 思維, AI協作]: 哪些事情可以交給 AI 去做？哪些事情值得我們自己做？ 最近剛好遇到一個學生要參加比賽，希望用臺語來進行簡報演講。但我對於如何協助學生練習更道地的臺語發音，⋯
+- [AI在人類的知識傳承中會扮演什麼樣的角色？](https://deediaoyeh.github.io/personal-site/s/essay-20261127-5.html) (2026-11-27) [AI, 想法, 思維]: 在使用AI慢慢形成自己的工作流的時候，突然想到這件事情
+- [Anthropic 工程主管 Felix Rieseberg：提示詞開頭寫「你是一位優秀的資料科學家」，他說數據好壞參半，不如先問模型這行高手用什麼工具、怎麼判斷好壞 【AI 大人說】](https://deediaoyeh.github.io/personal-site/s/essay-20261127-6.html) (2026-11-27) [AI, 學習歷程]: Anthropic 工程主管 Felix Rieseberg 在這場演講中分享了四個具體方法，幫助大家擺脫「把 AI 當成進階搜尋引擎」的用法，真正發揮頂尖⋯
+- [20261113高雄師範大學AI輔助教學設計課程紀錄](https://deediaoyeh.github.io/personal-site/s/essay-20261127-7.html) (2026-11-27) [研究整理, 思維模型, AI]: 高師大 AI 輔助教學設計內容整理，也提供了簡報、學習單、流程，以及課後省思
+- [３小時學習歷程講課內容摘要](https://deediaoyeh.github.io/personal-site/s/essay-20261126-3.html) (2026-11-26) [AI, 工具應用, 學習歷程]: 提供３小時研習內容講述摘要與圖卡
+- [自己的程式自己寫-用Antigravity打造個人媒體網頁](https://deediaoyeh.github.io/personal-site/s/essay-20261126-4.html) (2026-11-26) [AI, 工具應用, 想法]: 我自己用 Antigravity 打造了一個我個人品牌的網頁，這個文件裡面，以一個沒有基礎的新手來思考，要怎麼快速地可以打造自己的個人媒體網頁
+- [持續不斷引導與思考](https://deediaoyeh.github.io/personal-site/s/essay-20261125-1.html) (2026-11-25) [自主學習, 思維模型]: 在工作坊中怎麼引導老師做自主學習
+- [自主學習工作坊第二次開場說明](https://deediaoyeh.github.io/personal-site/s/essay-20261125-2.html) (2026-11-25) [自主學習]: 每次上完課都整理一下，作為銜接上次和思考下次的參考
+
+## 知識筆記 (Notes)
+- [AI應用核心概念](https://deediaoyeh.github.io/personal-site/s/note-20261201-13.html) (2026-12-01) [AI, 工具應用, 想法, 思維模型]: 我跟AI整理出這些概念 需求 × 知識 × 架構 × 流程 × 驗證 對應五種人類需要培養的思維能力： 問題思維 ：知道要解決什麼。 知識思維 ：知道需要理⋯
+- [20261202中山大學師培-AI備課與教學設計](https://deediaoyeh.github.io/personal-site/s/note-20261201-14.html) (2026-12-01) [AI, 工具應用]: 以完整的模組引導師培學生，希望即便是在學校無法找到資深教師諮詢時，也可以透過AI先行提升教學設計能力
+- [Antigravity改版-加入SEO、GEO 或者是 AEO](https://deediaoyeh.github.io/personal-site/s/note-20261201-15.html) (2026-12-01) [想法, AI]: 我要加入新的設計，有機會在裡面加入 SEO、GEO 或者是 AEO 的架構嗎？昨天看到一個商業平臺有提供這些選項，而且特別強調這些選項，我想我自己做的平臺應⋯
+- [讓AI服務上線，資安同時到位](https://deediaoyeh.github.io/personal-site/s/note-20261129-10.html) (2026-11-29) [AI, 研究整理, 想法]: 很多人會試著用 AI 線上服務，但是很少人會思考到要怎麼做一個比較安全的資訊應用環境 剛剛收到 GitHub 的要求 嘿 deediaoyeh！ 我們在此通⋯
+- [Antigravity進階設定](https://deediaoyeh.github.io/personal-site/s/note-20261129-11.html) (2026-11-29) [AI, 工具應用]: 看來還可以精進，減少花費
+- [一個新計畫，把讀過的書打造成互動網頁](https://deediaoyeh.github.io/personal-site/s/note-20261129-12.html) (2026-11-29) [AI, 工具應用, 想法]: 讀書的程序 閱讀 化計 寫筆記 匯出epub AI摘要 調整 丟到Gemini Notebook 製作互動網頁 將網頁串成網站，以後回味時，可以到此網站進行⋯
+- [AntiGravity-查閱資料的應用](https://deediaoyeh.github.io/personal-site/s/note-20261128-7.html) (2026-11-28) [工具應用, AI, AI協作]: 最近有一些查資料的需求，所以我就使用這個工具去協助我進入我的雲端硬碟裡面去查找 程序： 需求方提出的需求：文件+圖片 讓AI工具連結我的雲端硬碟 查找的資料⋯
+- [用AI訓練閩南語可行嗎？](https://deediaoyeh.github.io/personal-site/s/note-20261128-8.html) (2026-11-28) [AI, 工具應用]: 有老師提出使用AI訓練英語已經變得很稀鬆平常，但是訓練閩南語
+- [透過書寫與語音紀錄來撰寫長文，並且加工成不同的媒體](https://deediaoyeh.github.io/personal-site/s/note-20261128-9.html) (2026-11-28) [AI, 工具應用, 思維, AI協作, 研究整理]: 我發現每次寫完長文之後，或者是說我把自己的講受內容整理成比較長的內容的時候，那些內容蠻有價值的。可是以現在的社會狀態來講，能夠閱讀長文的人越來越少了，所以我⋯
+- [AntiGravity用光了...](https://deediaoyeh.github.io/personal-site/s/note-20261127-6.html) (2026-11-27) [工具應用]: 一次用太兇，拿來寫程式，拿來看 Google 雲端硬碟裡面的哪些檔案符合我擷取檔案的需求（最近以前的老長官拜託處理一些索資，我自己記得我有一些資料放在雲端硬⋯
+- [逆向工程](https://deediaoyeh.github.io/personal-site/s/note-20261126-5.html) (2026-11-26) [工具應用, AI, 自主學習]: 自造軟體 心智圖
+- [這次我把AI當作SA來協作](https://deediaoyeh.github.io/personal-site/s/note-20261125-1.html) (2026-11-25) [AI, 想法, 工具應用]: 開始動手思考跟AI協作各種可能
+- [Antigravity深度應用-網站設計](https://deediaoyeh.github.io/personal-site/s/note-20261125-2.html) (2026-11-25) [工具應用, 思維, AI]: 深度掌握 AntiGravity 這個工具，然後開始去思考各種應用的可能性，邁向 AI 協作的一小步
+- [銀齡的族群需要哪些法律相關知識呢？](https://deediaoyeh.github.io/personal-site/s/note-20261125-3.html) (2026-11-25) [銀齡, 法律, 思維]: 思考銀齡法律需求
+- [Gemini Notebook使用心得](https://deediaoyeh.github.io/personal-site/s/note-20261125-4.html) (2026-11-25) [思維模型, 自主學習, 專題, AI, 工具應用]: 將Gemini Notebook 用得讓高中老師驚訝
+
+## 雙週電子報 (Letters)
+- [《低調走過》雙週電子報 № 01：自主學習的起點——給學生嘗試的安全感與 AI 資料庫引導](https://deediaoyeh.github.io/personal-site/s/letter-20261126-1.html) (2026-11-26) [雙週電子報, 自主學習, AI協作, 銀齡]: 創刊號整理近期兩場自主學習共備工作坊的核心觀察、Gemini Notebook 群科與學習歷程資料庫實戰，以及把 AI 當作系統分析師 (SA) 協作的思考。
+- [《低調走過》雙週電子報 № 02：３小時學習歷程講課內容摘要](https://deediaoyeh.github.io/personal-site/s/letter-20261126-2.html) (2026-11-26) [雙週電子報, 研究整理]: 本期導讀核心長文〈３小時學習歷程講課內容摘要〉，並精選 3 則近期知識卡片與一個留給你反覆推敲的問題。
+
+## 站台索引資源
+- [全站純文字全文彙整 (llms-full.txt)](https://deediaoyeh.github.io/personal-site/llms-full.txt): 完整收錄本站所有公開文章全文、核心結論與常見問答。
+- [Sitemap](https://deediaoyeh.github.io/personal-site/sitemap.xml): 搜尋引擎收錄地圖。
+- [RSS Feed](https://deediaoyeh.github.io/personal-site/rss.xml): 最新文章訂閱源。

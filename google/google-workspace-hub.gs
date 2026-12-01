@@ -2106,7 +2106,9 @@ function composeMdWithFrontmatter(meta, body) {
     "resourceLabel",
     "resourceUrl",
     "resources",
-    "summary"
+    "summary",
+    "takeaway",
+    "faqs"
   ];
   const lines = ["---"];
   keys.forEach((k) => {
@@ -2250,6 +2252,17 @@ function ghBuildUpdatedManifest(overrideItem, deletedPath) {
           const parsedRes = JSON.parse(meta.resources);
           if (Array.isArray(parsedRes) && parsedRes.length > 0) {
             entry.resources = parsedRes;
+          }
+        } catch (_) {}
+      }
+      if (meta.takeaway) {
+        entry.takeaway = String(meta.takeaway).trim();
+      }
+      if (meta.faqs) {
+        try {
+          const parsedFaqs = JSON.parse(meta.faqs);
+          if (Array.isArray(parsedFaqs) && parsedFaqs.length > 0) {
+            entry.faqs = parsedFaqs;
           }
         } catch (_) {}
       }

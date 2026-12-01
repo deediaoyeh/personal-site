@@ -8,16 +8,16 @@
     content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' blob: https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; frame-src 'self' blob: https://www.youtube.com https://www.youtube-nocookie.com; connect-src 'self' https://raw.githubusercontent.com https://www.googleapis.com https://www.youtube.com https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'self'; form-action 'self'"
   />
   <title>書齋離線工作台 · Offline Website & HTML Studio</title>
-  <link rel="stylesheet" href="./styles.css?v=20261201221902" />
-  <link rel="stylesheet" href="./theme.custom.css?v=20261201221902" />
-  <link rel="stylesheet" href="./studio.css?v=20261201221902" />
+  <link rel="stylesheet" href="./styles.css?v=20261202063300" />
+  <link rel="stylesheet" href="./theme.custom.css?v=20261202063300" />
+  <link rel="stylesheet" href="./studio.css?v=20261202063300" />
 </head>
 <body class="studio-body">
   <!-- 頂部工作台工具列 -->
   <header class="studio-topbar">
     <div class="studio-brand">
       <span class="studio-badge mono-label">OFFLINE STUDIO</span>
-      <span id="studio-version-badge" class="studio-version-pill mono-label" title="目前站台版本編號（每次更動前皆自動打包備份，可隨時一鍵回溯）">v1.5.0</span>
+      <span id="studio-version-badge" class="studio-version-pill mono-label" title="目前站台版本編號（每次更動前皆自動打包備份，可隨時一鍵回溯）">v1.6.0</span>
       <strong class="studio-title">書齋離線編輯工作台</strong>
       <span id="studio-status" class="studio-status">本機直寫模式 · 斷網可用</span>
     </div>
@@ -95,7 +95,7 @@
             </div>
 
             <details id="doc-more-fields-details" class="doc-more-fields span-2">
-              <summary class="doc-more-fields-summary">▸ 選填設定：📎 本篇附屬教材（支援多檔拖曳直接上傳 ≤ 200MB）、列表摘要、網址與日期</summary>
+              <summary class="doc-more-fields-summary">▸ 選填設定：📎 附屬教材上傳（≤200MB）、✨ AEO 重點快覽與常見問答、列表摘要與網址</summary>
               <div class="doc-more-fields-grid">
                 <div class="resource-manager-box">
                   <span class="field-label">📎 本篇附屬教材、簡報、學習單與資料庫（可一次拖曳多個檔案直接上傳，單檔上限 200 MB）</span>
@@ -117,6 +117,19 @@
                   <span class="field-label">列表摘要 / 導言（選填 — 留空時會自動擷取內文前兩句）</span>
                   <textarea id="doc-summary" rows="2" class="studio-field-input" placeholder="留空即可自動擷取內文開頭；若想自訂首頁與社群預覽卡摘要可在此填寫⋯"></textarea>
                 </label>
+
+                <label class="field-block span-2">
+                  <span class="field-label">✨ 一句話核心解答 / 重點快覽（選填 · AEO / GEO 優化：會顯示在文首並提供給 AI 搜尋直接引用）</span>
+                  <textarea id="doc-takeaway" rows="2" class="studio-field-input" placeholder="例如：自主學習的關鍵不是一次做到完美，而是先用 15 分鐘的小實驗建立正向回饋⋯（留空不顯示）"></textarea>
+                </label>
+
+                <div class="field-block span-2 faq-editor-box">
+                  <div class="faq-editor-head">
+                    <span class="field-label">💬 常見問題 Q&amp;A（選填 · AEO 問答結構：自動在文末呈現並輸出 Google / AI 專用的 FAQPage 結構化資料）</span>
+                    <button type="button" id="btn-add-faq" class="studio-btn studio-btn-outline" style="padding:4px 10px; font-size:0.78rem;">＋ 新增一組問答</button>
+                  </div>
+                  <div id="doc-faq-list" class="faq-editor-list"></div>
+                </div>
 
                 <label class="field-block">
                   <span class="field-label">英文網址代稱 (Slug)</span>
@@ -617,7 +630,7 @@
           </p>
 
           <div class="cloud-endpoints-box mono-label">
-            <div>目前站台版本: <strong id="display-site-version">v1.5.0</strong>（變更前自動備份於 <code>backups/personal-site/</code>）</div>
+            <div>目前站台版本: <strong id="display-site-version">v1.6.0</strong>（變更前自動備份於 <code>backups/personal-site/</code>）</div>
             <div>GitHub 倉庫網址: <strong id="display-github-repo">https://github.com/deediaoyeh/personal-site</strong></div>
             <div>GitHub Pages 主站: <strong id="display-github-pages">https://deediaoyeh.github.io/personal-site/</strong></div>
             <div>Google Drive Vault ID: <strong>1n_ZQELr2H9f1Zre0rmntedtvyrohcGxS</strong></div>
@@ -940,10 +953,10 @@
     </div>
   </div>
 
-  <script src="./site.config.js?v=20261201221902"></script>
-  <script src="./studio-cloud-client.js?v=20261201221902"></script>
-  <script src="./studio.js?v=20261201221902"></script>
-  <script src="./studio-media.js?v=20261201221902"></script>
-  <script src="./studio-analytics.js?v=20261201221902"></script>
+  <script src="./site.config.js?v=20261202063300"></script>
+  <script src="./studio-cloud-client.js?v=20261202063300"></script>
+  <script src="./studio.js?v=20261202063300"></script>
+  <script src="./studio-media.js?v=20261202063300"></script>
+  <script src="./studio-analytics.js?v=20261202063300"></script>
 </body>
 </html>

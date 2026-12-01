@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-12-01T22:19:02Z",
-  "count": 26,
+  "updatedAt": "2026-12-01T22:32:14Z",
+  "count": 27,
   "items": [
     {
       "title": "從AI時代的軟體人才思考K-12的課程調整架構",
@@ -73,6 +73,24 @@
       "searchText": "20261202中山師培 簡報 新手老師如何善用 AI 做出適當的教學設計 學習單 AI 協作學習規劃實作單｜SMART・心智圖・NotebookLM・OGSM・Exit Ticket 流程 Pasted image 20261025164415.png 課後整理 AI 輔助教學設計工作坊｜依時序整理摘要",
       "stage": "seedling",
       "noteCode": "NOTE · 034"
+    },
+    {
+      "title": "Antigravity改版-加入SEO、GEO 或者是 AEO",
+      "slug": "note-20261201-15",
+      "type": "note",
+      "format": "html",
+      "date": "2026-12-01",
+      "readingTime": "1 min",
+      "summary": "我要加入新的設計，有機會在裡面加入 SEO、GEO 或者是 AEO 的架構嗎？昨天看到一個商業平臺有提供這些選項，而且特別強調這些選項，我想我自己做的平臺應⋯",
+      "tags": [
+        "想法",
+        "AI"
+      ],
+      "links": [],
+      "path": "./content/notes/note-20261201-15.md",
+      "searchText": "我要加入新的設計，有機會在裡面加入 SEO、GEO 或者是 AEO 的架構嗎？昨天看到一個商業平臺有提供這些選項，而且特別強調這些選項，我想我自己做的平臺應該也可以去處理這一段，剛剛跟 Antigravity 討論過之後，他認為沒有問題，而且迅速的改完了。",
+      "stage": "seedling",
+      "noteCode": "NOTE · 035"
     },
     {
       "title": "體育班學生為什麼需要掌握AI？（提供完整PDF檔案）",

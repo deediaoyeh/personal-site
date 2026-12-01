@@ -1963,3 +1963,55 @@ a.rank-title:hover {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* AEO 常見問題 Q&A 編輯器 */
+.faq-editor-box {
+  padding: 12px 14px;
+  background: var(--bg-subtle, #ece7dd);
+  border: 1px solid rgba(29, 28, 25, 0.12);
+  border-radius: 2px;
+}
+
+.faq-editor-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.faq-editor-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.faq-empty-hint {
+  font-size: 0.8rem;
+  color: var(--ink-muted, #857f73);
+}
+
+.faq-editor-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  background: var(--bg-elevated, #faf8f4);
+  border: 1px solid rgba(29, 28, 25, 0.12);
+}
+
+.faq-editor-row-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.faq-editor-row-top .faq-q-input {
+  flex: 1;
+}
+
+.faq-remove-btn {
+  padding: 4px 8px;
+  font-size: 0.8rem;
+}
