@@ -9,6 +9,13 @@ window.SITE_CONFIG = {
     "studioTitle": "低調走過 · Field Notes & Essays",
     "tagline": "這是一座持續成長的個人知識庫。",
     "role": "獨立研究者・數位應用思考者",
+    "expertise": [
+      "自主學習",
+      "AI素養",
+      "AI揭露",
+      "數位應用",
+      "AI在教學上的應用"
+    ],
     "location": "Kaohsiung , Taiwan",
     "since": "2026",
     "email": "deediao@gmail.com"

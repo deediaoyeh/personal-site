@@ -314,7 +314,7 @@ def json_ld_script(obj: dict) -> str:
     return f'<script type="application/ld+json">\n{raw}\n</script>'
 
 
-def build_llms_files(items: list, raw_bodies: dict, site_url: str, brand_name: str, brand_latin: str, studio_title: str, studio_desc: str, about_intro: str):
+def build_llms_files(items: list, raw_bodies: dict, site_url: str, brand_name: str, brand_latin: str, brand_role: str, expertise: list, studio_title: str, studio_desc: str, about_intro: str):
     """產生 GEO 標準檔案 llms.txt 與 llms-full.txt，供 ChatGPT / Perplexity / Claude / Gemini 精準檢索與引用"""
     groups = [
         ("essay", "深度長文 (Essays)"),
@@ -326,9 +326,12 @@ def build_llms_files(items: list, raw_bodies: dict, site_url: str, brand_name: s
         "",
         f"> {studio_desc}",
         "",
-        f"作者：{brand_name} ({brand_latin})",
+        f"作者：{brand_name} ({brand_latin})" + (f" — {brand_role}" if brand_role else ""),
         f"官方主站：{site_url}/",
     ]
+    if expertise:
+        lines.append("核心專業領域與主題關鍵字：" + "、".join(expertise))
+
     if about_intro:
         lines.append(f"關於本站：{about_intro}")
     lines.extend([
@@ -364,7 +367,8 @@ def build_llms_files(items: list, raw_bodies: dict, site_url: str, brand_name: s
         f"# {studio_title} — 全站知識庫全文彙整",
         "",
         f"> {studio_desc}",
-        f"作者：{brand_name} ({brand_latin}) | 主站：{site_url}/ | 更新時間：{datetime.utcnow().strftime('%Y-%m-%d')}",
+        f"作者：{brand_name} ({brand_latin})" + (f"（{brand_role}）" if brand_role else "") + f" | 主站：{site_url}/ | 更新時間：{datetime.utcnow().strftime('%Y-%m-%d')}",
+        ("核心專業領域：" + "、".join(expertise)) if expertise else "",
         "",
         "---",
         "",
@@ -403,6 +407,8 @@ def build_share_pages_and_sitemap(
     site_url: str,
     brand_name: str,
     brand_latin: str,
+    brand_role: str,
+    expertise: list,
     studio_title: str,
     studio_desc: str,
 ):
@@ -463,6 +469,8 @@ def build_share_pages_and_sitemap(
                     "@type": "Person",
                     "name": brand_name,
                     "alternateName": brand_latin,
+                    **({"jobTitle": brand_role} if brand_role else {}),
+                    **({"knowsAbout": expertise} if expertise else {}),
                     "url": f"{site_url}/",
                 },
                 "publisher": {
@@ -755,6 +763,8 @@ def build_manifest_and_rss():
     studio_desc = "這裡是一座持續生長的個人知識庫。"
     brand_name = "低調走過"
     brand_latin = "Deediao"
+    brand_role = ""
+    expertise = []
     about_intro = ""
     same_as = []
     cfg_path = ROOT_DIR / "site.config.js"
@@ -769,6 +779,10 @@ def build_manifest_and_rss():
                 studio_desc = brand_obj.get("tagline", studio_desc)
                 brand_name = brand_obj.get("name", brand_name)
                 brand_latin = brand_obj.get("latinName", brand_latin)
+                brand_role = str(brand_obj.get("role") or "").strip()
+                raw_exp = brand_obj.get("expertise") or []
+                if isinstance(raw_exp, list):
+                    expertise = [str(x).strip() for x in raw_exp if str(x).strip()]
                 about_intro = str((cfg_obj.get("about") or {}).get("intro") or "").strip()
                 for lk in cfg_obj.get("links") or []:
                     u = str(lk.get("url") or "").strip()
@@ -780,8 +794,8 @@ def build_manifest_and_rss():
     site_url = os.environ.get("SITE_BASE_URL", "https://deediaoyeh.github.io/personal-site").rstrip("/")
 
     # 產生每篇文章的 SEO/GEO/AEO 靜態全文頁 (s/<slug>.html)、og-card.png、sitemap.xml、robots.txt 與 llms.txt
-    build_share_pages_and_sitemap(items, raw_bodies, site_url, brand_name, brand_latin, studio_title, studio_desc)
-    build_llms_files(items, raw_bodies, site_url, brand_name, brand_latin, studio_title, studio_desc, about_intro)
+    build_share_pages_and_sitemap(items, raw_bodies, site_url, brand_name, brand_latin, brand_role, expertise, studio_title, studio_desc)
+    build_llms_files(items, raw_bodies, site_url, brand_name, brand_latin, brand_role, expertise, studio_title, studio_desc, about_intro)
 
     index_path = ROOT_DIR / "index.html"
     if index_path.exists():
@@ -837,18 +851,27 @@ def build_manifest_and_rss():
                 "url": f"{site_url}/",
                 "description": studio_desc,
                 "inLanguage": "zh-Hant",
+                **({"keywords": ", ".join(expertise)} if expertise else {}),
             },
             {
                 "@type": "Person",
                 "@id": f"{site_url}/#author",
                 "name": brand_name,
                 "alternateName": brand_latin,
+                **({"jobTitle": brand_role} if brand_role else {}),
+                **({"knowsAbout": expertise} if expertise else {}),
                 "url": f"{site_url}/",
                 "description": about_intro or studio_desc,
                 **({"sameAs": same_as} if same_as else {}),
             },
         ]
         home_ld = "<!-- JSONLD:START -->\n  " + json_ld_script({"@context": "https://schema.org", "@graph": home_graph}).replace("\n", "\n  ") + "\n  <!-- JSONLD:END -->"
+        if expertise:
+            idx_html = re.sub(
+                r'(<meta\s+name="keywords"\s+content=")[^"]*(")',
+                rf'\g<1>{escape(", ".join(expertise))}\2',
+                idx_html,
+            )
         idx_html = re.sub(r"<!-- JSONLD:START -->[\s\S]*?<!-- JSONLD:END -->", lambda _: home_ld, idx_html)
         index_path.write_text(idx_html, encoding="utf-8")
 
