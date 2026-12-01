@@ -61,10 +61,6 @@ window.SITE_CONFIG = {
       "url": "./rss.xml"
     },
     {
-      "label": "備援站 (Netlify)",
-      "url": "https://deediao-studio.netlify.app"
-    },
-    {
       "label": "GitHub",
       "url": "https://github.com/deediaoyeh"
     }

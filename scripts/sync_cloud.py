@@ -258,16 +258,9 @@ def _sync_git_and_netlify_locked(logs: list, env: dict):
                 )
 
             if push.returncode == 0:
-                logs.append("  ✓ 已極速推送至 GitHub 主站（GitHub Pages 與 Netlify 前台將於 1–3 秒內即時同步最新資料）！")
+                logs.append("  ✓ 已極速推送至 GitHub 主站（GitHub Pages 前台將於 1–3 秒內即時同步最新資料）！")
             else:
                 logs.append(f"  ! GitHub 推送失敗：{push.stderr.strip()}")
-
-    hook_url = os.environ.get("NETLIFY_BUILD_HOOK_URL", "").strip()
-    if hook_url:
-        req = urllib.request.Request(hook_url, data=b"{}", method="POST")
-        with urllib.request.urlopen(req, timeout=15):
-            pass
-        logs.append("  ✓ 已觸發 Netlify 備份站 Build Hook。")
 
 
 def main():

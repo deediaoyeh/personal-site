@@ -1,4 +1,4 @@
-name: Sync Google Workspace, Deploy GitHub Pages & Mirror to Netlify
+name: Sync Google Workspace & Deploy GitHub Pages
 
 on:
   # 1. 主站程式碼或文章推送時自動執行
@@ -38,10 +38,11 @@ jobs:
         env:
           GOOGLE_WORKSPACE_FEED_URL: ${{ secrets.GOOGLE_WORKSPACE_FEED_URL }}
           GOOGLE_WORKSPACE_SYNC_TOKEN: ${{ secrets.GOOGLE_WORKSPACE_SYNC_TOKEN }}
+          SKIP_WORKSPACE_SYNC: ${{ github.event_name == 'push' && '1' || '0' }}
           SITE_BASE_URL: ${{ vars.SITE_BASE_URL || format('https://{0}.github.io/{1}', github.repository_owner, github.event.repository.name) }}
         run: python3 scripts/build_content.py --bundle-public dist_public
 
-      - name: Commit synced content back to GitHub (auto-triggers Netlify mirror if connected)
+      - name: Commit synced content back to GitHub
         if: github.event_name != 'push'
         run: |
           git config user.name "github-actions[bot]"
@@ -56,13 +57,6 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: "dist_public"
-
-      - name: Notify Netlify Build Hook (Backup Site Mirror)
-        if: env.NETLIFY_BUILD_HOOK_URL != ''
-        env:
-          NETLIFY_BUILD_HOOK_URL: ${{ secrets.NETLIFY_BUILD_HOOK_URL }}
-        run: |
-          curl -fsSL -X POST -d '{}' "$NETLIFY_BUILD_HOOK_URL"
 
   deploy-github-pages:
     needs: sync-and-build

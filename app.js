@@ -114,19 +114,10 @@
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 5000);
     try {
-      // 優先直接透過 GitHub 最新 Commit SHA + 不可變 raw URL 拉取（0 秒快取延遲、不消耗 Netlify 額度）
+      // 直接透過 GitHub 最新 Commit SHA + 不可變 raw URL 拉取（0 秒快取延遲）
       const ghSnap = await fetchLiveDataFromGitHub(ctrl.signal);
       if (ghSnap && ghSnap.manifest) return ghSnap;
-
-      // 備援：若 GitHub 匿名額度暫時達上限，退回 Netlify Function
-      const res = await fetch(`${LIVE_DATA_ENDPOINT}?t=${Date.now()}`, {
-        cache: "no-store",
-        signal: ctrl.signal
-      });
-      if (!res.ok) return null;
-      const data = await res.json();
-      if (!data || !data.ok) return null;
-      return data;
+      return null;
     } catch (_) {
       return null;
     } finally {

@@ -38,6 +38,10 @@ TYPE_DIRS = {
 
 
 def sync_from_google_workspace():
+    if os.environ.get("SKIP_WORKSPACE_SYNC", "").strip() == "1":
+        print("偵測為直接推送（push），略過 Google Workspace 回拉步驟，直接重建站台索引。")
+        return
+
     feed_url = os.environ.get("GOOGLE_WORKSPACE_FEED_URL", "").strip()
     token = os.environ.get("GOOGLE_WORKSPACE_SYNC_TOKEN", "").strip()
     if not feed_url:
@@ -48,11 +52,16 @@ def sync_from_google_workspace():
     print("正在向 Google Workspace 儲存空間檢查最新內容⋯")
 
     req = urllib.request.Request(url, headers={"User-Agent": "WarmCraft-SiteBuilder/1.2"})
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        payload = json.loads(resp.read().decode("utf-8"))
+    try:
+        with urllib.request.urlopen(req, timeout=90) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+    except Exception as exc:
+        print(f"[警告] Google Workspace 同步暫時逾時或無法連線，將以現有站台內容繼續建置：{exc}", file=sys.stderr)
+        return
 
     if not payload.get("ok"):
-        raise RuntimeError(f"Google Workspace 同步回應錯誤: {payload}")
+        print(f"[警告] Google Workspace 同步回應異常，將以現有站台內容繼續建置：{payload}", file=sys.stderr)
+        return
 
     synced = 0
     for item in payload.get("items", []):

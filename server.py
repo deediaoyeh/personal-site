@@ -77,7 +77,7 @@ CSP_PUBLIC = (
     "img-src 'self' data: blob: https:; "
     "media-src 'self' blob: https:; "
     "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com; "
-    "connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://deediao-studio.netlify.app https://script.google.com https://script.googleusercontent.com; "
+    "connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://script.google.com https://script.googleusercontent.com; "
     "frame-ancestors 'self'; "
     "object-src 'none'; "
     "base-uri 'self'; "
@@ -92,7 +92,7 @@ CSP_STUDIO = (
     "img-src 'self' data: blob: https:; "
     "media-src 'self' blob: https:; "
     "frame-src 'self' blob: https://www.youtube.com https://www.youtube-nocookie.com; "
-    "connect-src 'self' https://deediao-studio.netlify.app https://raw.githubusercontent.com https://www.googleapis.com https://www.youtube.com https://script.google.com https://script.googleusercontent.com; "
+    "connect-src 'self' https://raw.githubusercontent.com https://www.googleapis.com https://www.youtube.com https://script.google.com https://script.googleusercontent.com; "
     "frame-ancestors 'self'; "
     "object-src 'none'; "
     "base-uri 'self'; "
@@ -1223,16 +1223,6 @@ class StudioHandler(SimpleHTTPRequestHandler):
                     data.get("totpCode", ""),
                     self._client_ip(),
                 )
-                # 背景自動將加密雜湊（不含明文密碼）同步至 Netlify 雲端環境變數，使 GitHub 主站與 Netlify 備份站工作台同步啟用 2FA
-                try:
-                    subprocess.Popen(
-                        [sys.executable, str(ROOT_DIR / "scripts" / "sync_auth_to_netlify.py")],
-                        cwd=str(ROOT_DIR),
-                        stdout=subprocess.DEVNULL,
-                        stderr=subprocess.DEVNULL,
-                    )
-                except Exception:
-                    pass
                 sess = result["session"]
                 cookie_val = f"{COOKIE_NAME}={sess['token']}; Path=/; HttpOnly; SameSite=Strict; Max-Age=43200"
                 self._send_json(

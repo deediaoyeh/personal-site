@@ -2203,7 +2203,7 @@
       const btn = document.getElementById("run-cloud-sync-btn");
       const logEl = document.getElementById("sync-log-output");
       btn.disabled = true;
-      logEl.textContent = "正在先儲存本機變更，並執行 Google Drive + Git + Netlify 雲端同步⋯";
+      logEl.textContent = "正在先儲存本機變更，並執行 Google Drive + GitHub 主站雲端同步⋯";
 
       await saveActiveWork();
 

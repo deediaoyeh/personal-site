@@ -5,19 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' blob: https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; frame-src 'self' blob: https://www.youtube.com https://www.youtube-nocookie.com; connect-src 'self' https://deediao-studio.netlify.app https://raw.githubusercontent.com https://www.googleapis.com https://www.youtube.com https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'self'; form-action 'self'"
+    content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' blob: https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; frame-src 'self' blob: https://www.youtube.com https://www.youtube-nocookie.com; connect-src 'self' https://raw.githubusercontent.com https://www.googleapis.com https://www.youtube.com https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'self'; form-action 'self'"
   />
   <title>書齋離線工作台 · Offline Website & HTML Studio</title>
-  <link rel="stylesheet" href="./styles.css?v=20261201141322" />
-  <link rel="stylesheet" href="./theme.custom.css?v=20261201141322" />
-  <link rel="stylesheet" href="./studio.css?v=20261201141322" />
+  <link rel="stylesheet" href="./styles.css?v=20261201221902" />
+  <link rel="stylesheet" href="./theme.custom.css?v=20261201221902" />
+  <link rel="stylesheet" href="./studio.css?v=20261201221902" />
 </head>
 <body class="studio-body">
   <!-- 頂部工作台工具列 -->
   <header class="studio-topbar">
     <div class="studio-brand">
       <span class="studio-badge mono-label">OFFLINE STUDIO</span>
-      <span id="studio-version-badge" class="studio-version-pill mono-label" title="目前站台版本編號（每次更動前皆自動打包備份，可隨時一鍵回溯）">v1.4.49</span>
+      <span id="studio-version-badge" class="studio-version-pill mono-label" title="目前站台版本編號（每次更動前皆自動打包備份，可隨時一鍵回溯）">v1.5.0</span>
       <strong class="studio-title">書齋離線編輯工作台</strong>
       <span id="studio-status" class="studio-status">本機直寫模式 · 斷網可用</span>
     </div>
@@ -613,20 +613,19 @@
         <div class="sync-status-pane">
           <h2 class="pane-section-title">離線儲存與雲端同步中心</h2>
           <p class="sync-explain">
-            平時斷網或在本機創作時，按右上角「儲存 ⌘S」就會直接更新本機網站所有檔案。當你連上網路、準備把最新成果備份並發佈出去時，點擊下方按鈕即可一次同步至 <strong>Google Drive 儲存空間</strong>（<code>PersonalSite-Vault</code>）、<strong>GitHub 主站</strong> 與 <strong>Netlify 備份站</strong>（<code>deediao-studio.netlify.app</code>）。
+            平時斷網或在本機創作時，按右上角「儲存 ⌘S」就會直接更新本機網站所有檔案。當你連上網路、準備把最新成果備份並發佈出去時，點擊下方按鈕即可一次同步至 <strong>Google Drive 儲存空間</strong>（<code>PersonalSite-Vault</code>）與 <strong>GitHub Pages 主站</strong>。
           </p>
 
           <div class="cloud-endpoints-box mono-label">
-            <div>目前站台版本: <strong id="display-site-version">v1.4.49</strong>（變更前自動備份於 <code>backups/personal-site/</code>）</div>
+            <div>目前站台版本: <strong id="display-site-version">v1.5.0</strong>（變更前自動備份於 <code>backups/personal-site/</code>）</div>
             <div>GitHub 倉庫網址: <strong id="display-github-repo">https://github.com/deediaoyeh/personal-site</strong></div>
             <div>GitHub Pages 主站: <strong id="display-github-pages">https://deediaoyeh.github.io/personal-site/</strong></div>
-            <div>Netlify 備份站網址: <strong>https://deediao-studio.netlify.app</strong></div>
             <div>Google Drive Vault ID: <strong>1n_ZQELr2H9f1Zre0rmntedtvyrohcGxS</strong></div>
             <div>本機未提交變更數: <strong id="git-changed-count">檢查中⋯</strong></div>
           </div>
 
           <button type="button" id="run-cloud-sync-btn" class="studio-btn studio-btn-primary" style="padding:12px 22px; font-size:0.95rem;">
-            立即執行雲端同步（Google Drive + Git + Netlify）
+            立即執行雲端同步（Google Drive + GitHub 主站）
           </button>
 
           <pre id="sync-log-output" class="sync-log-box">準備就緒。離線編輯可隨時透過 ⌘S 存檔，連網時再點擊上方按鈕同步即可。</pre>
@@ -941,10 +940,10 @@
     </div>
   </div>
 
-  <script src="./site.config.js?v=20261201141322"></script>
-  <script src="./studio-cloud-client.js?v=20261201141322"></script>
-  <script src="./studio.js?v=20261201141322"></script>
-  <script src="./studio-media.js?v=20261201141322"></script>
-  <script src="./studio-analytics.js?v=20261201141322"></script>
+  <script src="./site.config.js?v=20261201221902"></script>
+  <script src="./studio-cloud-client.js?v=20261201221902"></script>
+  <script src="./studio.js?v=20261201221902"></script>
+  <script src="./studio-media.js?v=20261201221902"></script>
+  <script src="./studio-analytics.js?v=20261201221902"></script>
 </body>
 </html>
