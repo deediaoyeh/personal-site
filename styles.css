@@ -1893,3 +1893,51 @@ mark.search-hl {
   line-height: 1.8;
   color: var(--ink-secondary, #534f46);
 }
+
+/* =========================================================================
+   文章列表排序列（預設張貼日期由新到舊，提供多樣化排序切換）
+   ========================================================================= */
+.list-sort-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0 18px;
+  padding: 10px 0;
+  border-top: 1px solid var(--rule, rgba(29, 28, 25, 0.1));
+  border-bottom: 1px solid var(--rule, rgba(29, 28, 25, 0.1));
+}
+
+.list-count {
+  font-size: 0.78rem;
+  color: var(--ink-muted, #857f73);
+}
+
+.sort-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sort-label {
+  font-size: 0.76rem;
+  color: var(--ink-muted, #857f73);
+}
+
+.sort-select {
+  appearance: auto;
+  padding: 5px 10px;
+  font-size: 0.84rem;
+  font-family: inherit;
+  color: var(--ink-primary, #1d1c19);
+  background: var(--bg-elevated, #faf8f4);
+  border: 1px solid var(--rule, rgba(29, 28, 25, 0.18));
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.sort-select:focus {
+  outline: 2px solid var(--accent, #6e5039);
+  outline-offset: 1px;
+}

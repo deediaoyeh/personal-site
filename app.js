@@ -35,10 +35,94 @@
     liveRawBase: null,
     liveThemeBlobUrl: null,
     essayTag: "全部",
+    essaySort: localStorage.getItem("warmcraft_sort_essay") || "date-desc",
     noteStage: "全部",
     noteTag: "全部",
+    noteSort: localStorage.getItem("warmcraft_sort_note") || "date-desc",
+    letterSort: localStorage.getItem("warmcraft_sort_letter") || "date-desc",
     theme: localStorage.getItem("warmcraft_theme") || "paper"
   };
+
+  const SORT_OPTIONS = {
+    essay: [
+      { value: "date-desc", label: "最新張貼（由新到舊）" },
+      { value: "date-asc", label: "最早張貼（由舊到新）" },
+      { value: "read-desc", label: "深度長讀（閱讀時間由長到短）" },
+      { value: "read-asc", label: "快速閱讀（閱讀時間由短到長）" },
+      { value: "title-asc", label: "標題排序（A → Z / 筆畫）" }
+    ],
+    note: [
+      { value: "date-desc", label: "最新張貼（由新到舊）" },
+      { value: "date-asc", label: "最早張貼（由舊到新）" },
+      { value: "stage-desc", label: "成熟度優先（常青 → 整理中 → 萌芽）" },
+      { value: "read-desc", label: "內容深度（閱讀時間由長到短）" },
+      { value: "title-asc", label: "標題排序（A → Z / 筆畫）" }
+    ],
+    letter: [
+      { value: "date-desc", label: "最新出刊（由新到舊）" },
+      { value: "date-asc", label: "最早出刊（由舊到新）" },
+      { value: "issue-desc", label: "期數由新到舊（№ 大 → 小）" },
+      { value: "issue-asc", label: "期數由舊到新（№ 小 → 大）" }
+    ]
+  };
+
+  function parseReadMinutes(item) {
+    const m = String(item?.readingTime || "").match(/\d+/);
+    return m ? Number(m[0]) : 1;
+  }
+
+  function compareDateDesc(a, b) {
+    const d = String(b?.date || "").localeCompare(String(a?.date || ""));
+    if (d !== 0) return d;
+    return String(b?.slug || "").localeCompare(String(a?.slug || ""), undefined, { numeric: true });
+  }
+
+  function sortItems(list, mode) {
+    const arr = [...(list || [])];
+    const stageRank = { evergreen: 3, budding: 2, seedling: 1 };
+    arr.sort((a, b) => {
+      switch (mode) {
+        case "date-asc":
+          return -compareDateDesc(a, b);
+        case "read-desc":
+          return parseReadMinutes(b) - parseReadMinutes(a) || compareDateDesc(a, b);
+        case "read-asc":
+          return parseReadMinutes(a) - parseReadMinutes(b) || compareDateDesc(a, b);
+        case "stage-desc":
+          return (stageRank[b.stage] || 0) - (stageRank[a.stage] || 0) || compareDateDesc(a, b);
+        case "issue-desc":
+          return (Number(b.issue) || 0) - (Number(a.issue) || 0) || compareDateDesc(a, b);
+        case "issue-asc":
+          return (Number(a.issue) || 0) - (Number(b.issue) || 0) || -compareDateDesc(a, b);
+        case "title-asc":
+          return String(a.title || "").localeCompare(String(b.title || ""), "zh-Hant", { numeric: true });
+        case "date-desc":
+        default:
+          return compareDateDesc(a, b);
+      }
+    });
+    return arr;
+  }
+
+  function renderSortBarHtml(kind, currentSort, count) {
+    const opts = SORT_OPTIONS[kind] || SORT_OPTIONS.essay;
+    return `
+      <div class="list-sort-bar">
+        <span class="list-count mono-label">共 ${count} 篇</span>
+        <label class="sort-control">
+          <span class="mono-label sort-label">排序方式</span>
+          <select class="sort-select" data-sort-kind="${kind}" aria-label="文章排序方式">
+            ${opts
+              .map(
+                (o) =>
+                  `<option value="${escapeHtml(o.value)}" ${currentSort === o.value ? "selected" : ""}>${escapeHtml(o.label)}</option>`
+              )
+              .join("")}
+          </select>
+        </label>
+      </div>
+    `;
+  }
 
   const STAGE_LABELS = {
     evergreen: "常青 · Evergreen",
@@ -598,10 +682,12 @@
   function renderEssaysList(container) {
     const essays = state.manifest.items.filter((i) => i.type === "essay");
     const allTags = ["全部", ...new Set(essays.flatMap((e) => e.tags || []))];
-    const filtered =
+    const filtered = sortItems(
       state.essayTag === "全部"
         ? essays
-        : essays.filter((e) => (e.tags || []).includes(state.essayTag));
+        : essays.filter((e) => (e.tags || []).includes(state.essayTag)),
+      state.essaySort
+    );
 
     container.innerHTML = `
       <header class="page-header">
@@ -622,6 +708,8 @@
           .join("")}
       </div>
 
+      ${renderSortBarHtml("essay", state.essaySort, filtered.length)}
+
       <div class="essay-list">
         ${filtered.map(renderEssayRowHtml).join("")}
       </div>
@@ -632,6 +720,12 @@
         state.essayTag = btn.dataset.essayTag;
         renderEssaysList(container);
       });
+    });
+
+    container.querySelector('[data-sort-kind="essay"]')?.addEventListener("change", (e) => {
+      state.essaySort = e.target.value;
+      localStorage.setItem("warmcraft_sort_essay", state.essaySort);
+      renderEssaysList(container);
     });
   }
 
@@ -664,11 +758,14 @@
       state.noteTag = "全部";
     }
 
-    const filtered = notes.filter((n) => {
-      if (state.noteStage !== "全部" && n.stage !== state.noteStage) return false;
-      if (state.noteTag !== "全部" && !(n.tags || []).includes(state.noteTag)) return false;
-      return true;
-    });
+    const filtered = sortItems(
+      notes.filter((n) => {
+        if (state.noteStage !== "全部" && n.stage !== state.noteStage) return false;
+        if (state.noteTag !== "全部" && !(n.tags || []).includes(state.noteTag)) return false;
+        return true;
+      }),
+      state.noteSort
+    );
 
     container.innerHTML = `
       <header class="page-header">
@@ -707,6 +804,8 @@
           : ""
       }
 
+      ${renderSortBarHtml("note", state.noteSort, filtered.length)}
+
       <div class="notes-grid">
         ${
           filtered.length > 0
@@ -728,6 +827,12 @@
         state.noteTag = btn.dataset.noteTag;
         renderNotesList(container);
       });
+    });
+
+    container.querySelector('[data-sort-kind="note"]')?.addEventListener("change", (e) => {
+      state.noteSort = e.target.value;
+      localStorage.setItem("warmcraft_sort_note", state.noteSort);
+      renderNotesList(container);
     });
   }
 
@@ -757,7 +862,10 @@
   // 電子報專頁與歷史歸檔 (Letters)
   // =========================================================================
   function renderLettersList(container) {
-    const letters = state.manifest.items.filter((i) => i.type === "letter");
+    const letters = sortItems(
+      state.manifest.items.filter((i) => i.type === "letter"),
+      state.letterSort
+    );
 
     container.innerHTML = `
       <header class="page-header">
@@ -777,6 +885,7 @@
             <h2 class="section-heading">過往期數歸檔（可免費試讀）</h2>
           </div>
         </div>
+        ${letters.length > 0 ? renderSortBarHtml("letter", state.letterSort, letters.length) : ""}
         <div>
           ${
             letters.length === 0
@@ -799,6 +908,12 @@
         </div>
       </section>
     `;
+
+    container.querySelector('[data-sort-kind="letter"]')?.addEventListener("change", (e) => {
+      state.letterSort = e.target.value;
+      localStorage.setItem("warmcraft_sort_letter", state.letterSort);
+      renderLettersList(container);
+    });
   }
 
   // =========================================================================

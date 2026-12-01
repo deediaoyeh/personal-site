@@ -747,7 +747,13 @@ def build_manifest_and_rss():
 
             items.append(entry)
 
-    items.sort(key=lambda x: x.get("date", ""), reverse=True)
+    items.sort(
+        key=lambda x: (
+            x.get("date", ""),
+            [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", str(x.get("slug", "")))],
+        ),
+        reverse=True,
+    )
 
     manifest = {
         "updatedAt": datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
