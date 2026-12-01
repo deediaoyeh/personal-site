@@ -644,6 +644,35 @@
         </aside>
       </section>
 
+      ${
+        (() => {
+          const latestPosts = sortItems(state.manifest.items || [], "date-desc").slice(0, 3);
+          if (!latestPosts.length) return "";
+          const routeMap = { essay: "essays", note: "notes", letter: "letters" };
+          return `
+      <section class="home-section home-latest-section" aria-label="最新文章">
+        <div class="section-header-row">
+          <div>
+            <span class="section-kicker mono-label">LATEST · 不分類最新發佈</span>
+            <h2 class="section-heading">最新文章</h2>
+          </div>
+        </div>
+        <ul class="latest-title-list">
+          ${latestPosts
+            .map((post) => {
+              const grp = routeMap[post.type] || "essays";
+              return `
+            <li class="latest-title-item">
+              <a href="#/${grp}/${encodeURIComponent(post.slug)}" class="latest-title-link">${escapeHtml(post.title)}</a>
+            </li>
+          `;
+            })
+            .join("")}
+        </ul>
+      </section>`;
+        })()
+      }
+
       <section class="home-section">
         <div class="section-header-row">
           <div>

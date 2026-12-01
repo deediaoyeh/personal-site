@@ -1941,3 +1941,34 @@ mark.search-hl {
   outline: 2px solid var(--accent, #6e5039);
   outline-offset: 1px;
 }
+
+/* =========================================================================
+   首頁「最新文章」精簡標題清單（不分長文／筆記／電子報，取最新 3 篇）
+   ========================================================================= */
+.latest-title-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--rule, rgba(29, 28, 25, 0.12));
+}
+
+.latest-title-item {
+  border-bottom: 1px solid var(--rule, rgba(29, 28, 25, 0.12));
+}
+
+.latest-title-link {
+  display: block;
+  padding: 15px 4px;
+  font-family: var(--font-serif, "Noto Serif TC", Georgia, serif);
+  font-size: 1.12rem;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--ink-primary, #1d1c19);
+  text-decoration: none;
+  transition: color 0.18s ease, padding-left 0.18s ease;
+}
+
+.latest-title-link:hover {
+  color: var(--accent, #6e5039);
+  padding-left: 8px;
+}
