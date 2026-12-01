@@ -137,12 +137,16 @@
         return `"${s}"`;
       };
       const lines = [
-        ["序號", "Email", "狀態", "訂閱或確認時間", "來源頁面"].map(csvSafe).join(","),
+        ["序號", "Email", "狀態", "是否開啟電子報", "累計開啟次數", "最近開啟期數", "最近開啟時間", "訂閱或確認時間", "來源頁面"].map(csvSafe).join(","),
         ...subs.map((s, idx) =>
           [
             idx + 1,
             s.email,
             statusLabelText(s.status),
+            s.opened ? "已開啟" : "尚未開啟",
+            Number(s.openCount || 0),
+            s.lastOpenedIssue ? `№ ${s.lastOpenedIssue}` : "",
+            s.lastOpenedAt ? formatVisitTime(s.lastOpenedAt) : "",
             formatVisitTime(s.subscribedAt),
             s.source || "#/"
           ]
@@ -356,9 +360,15 @@
 
   function getFilteredSubscribers(allSubs) {
     return allSubs.filter((s) => {
-      if (subStatusFilter !== "all" && s.status !== subStatusFilter) return false;
+      if (subStatusFilter === "opened") {
+        if (!s.opened) return false;
+      } else if (subStatusFilter === "unopened") {
+        if (s.status !== "active" || s.opened) return false;
+      } else if (subStatusFilter !== "all" && s.status !== subStatusFilter) {
+        return false;
+      }
       if (subSearchQuery) {
-        const hay = `${s.email || ""} ${s.source || ""}`.toLowerCase();
+        const hay = `${s.email || ""} ${s.source || ""} ${s.lastOpenedIssue || ""}`.toLowerCase();
         if (!hay.includes(subSearchQuery)) return false;
       }
       return true;
@@ -378,25 +388,37 @@
       const activeCnt = Number(totals.activeSubscribers ?? allSubs.filter((s) => s.status === "active").length);
       const pendingCnt = Number(totals.pendingSubscribers ?? allSubs.filter((s) => s.status === "pending").length);
       const unsubCnt = Number(totals.unsubscribedSubscribers ?? allSubs.filter((s) => s.status === "unsubscribed").length);
-      summaryEl.textContent = `有效訂戶 ${fmtNum(activeCnt)} 人 · 待信箱確認 ${fmtNum(pendingCnt)} 人 · 已退訂 ${fmtNum(unsubCnt)} 人（共 ${fmtNum(allSubs.length)} 筆）`;
+      const openedCnt = Number(totals.openedSubscribers ?? allSubs.filter((s) => s.opened).length);
+      const openRate = activeCnt > 0 ? Math.round((openedCnt / activeCnt) * 100) : 0;
+      summaryEl.textContent = `有效訂戶 ${fmtNum(activeCnt)} 人 · 已開信 ${fmtNum(openedCnt)} 人（開信率 ${openRate}%） · 待確認 ${fmtNum(pendingCnt)} 人 · 已退訂 ${fmtNum(unsubCnt)} 人（共 ${fmtNum(allSubs.length)} 筆）`;
     }
     if (!tbody) return;
 
     const filtered = getFilteredSubscribers(allSubs);
     if (!filtered.length) {
       const emptyMsg = allSubs.length === 0 ? "目前尚無電子報訂閱紀錄" : "沒有符合目前篩選條件的訂戶";
-      tbody.innerHTML = `<tr><td colspan="5" style="color:var(--ink-muted); text-align:center; padding:24px;">${esc(emptyMsg)}</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7" style="color:var(--ink-muted); text-align:center; padding:24px;">${esc(emptyMsg)}</td></tr>`;
       return;
     }
 
     tbody.innerHTML = filtered
       .map((s, idx) => {
         const st = s.status === "active" ? "is-active" : s.status === "unsubscribed" ? "is-unsubscribed" : "is-pending";
+        const isOpened = Boolean(s.opened);
+        const openCnt = Number(s.openCount || 0);
+        const openBadge = isOpened
+          ? `<span class="sub-status-pill mono-label is-opened">✓ 已開啟${openCnt > 1 ? ` · ${openCnt}次` : ""}</span>`
+          : `<span class="sub-status-pill mono-label is-unopened">尚未開啟</span>`;
+        const openMeta = isOpened
+          ? `${s.lastOpenedIssue ? `<strong>№ ${esc(s.lastOpenedIssue)}</strong> · ` : ""}${esc(formatVisitTime(s.lastOpenedAt))}`
+          : `<span style="color:var(--ink-muted);">—</span>`;
         return `
           <tr>
             <td class="mono-label" style="color:var(--ink-muted); font-size:0.76rem;">${idx + 1}</td>
             <td class="mono-label" style="font-weight:500;">${esc(s.email)}</td>
             <td><span class="sub-status-pill mono-label ${st}">${esc(statusLabelText(s.status))}</span></td>
+            <td>${openBadge}</td>
+            <td class="mono-label" style="white-space:nowrap; font-size:0.78rem;">${openMeta}</td>
             <td class="mono-label" style="white-space:nowrap; font-size:0.78rem;">${esc(formatVisitTime(s.subscribedAt))}</td>
             <td class="mono-label" style="font-size:0.78rem; color:var(--ink-secondary);">${esc(s.source || "#/")}</td>
           </tr>

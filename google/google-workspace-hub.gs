@@ -50,6 +50,7 @@ const SHEET_ISSUES = "NewsletterDrafts";
 const SHEET_PAGEVIEWS = "PageViews";
 const SHEET_RESONANCE = "Resonance";
 const SHEET_FEEDBACK = "ReaderFeedback";
+const SHEET_NEWSLETTER_OPENS = "NewsletterOpens";
 
 // ── 密碼學常數時間比對與試算表防公式注入工具 ─────────────────────────────
 function constantTimeEqual(inputStr, secretStr) {
@@ -370,6 +371,10 @@ function doGet(e) {
 
   if (params.action === "unsubscribe") {
     return handleUnsubscribe(params.email, params.token);
+  }
+
+  if (params.action === "open" || params.action === "click") {
+    return handleNewsletterTrackEvent(params.email, params.token, params.issue, params.action);
   }
 
   if (params.action === "feed") {
@@ -752,7 +757,64 @@ function renderNewsletterEmailBodies(rawContent) {
   return { innerHtml: innerHtml, plainText: plainClean };
 }
 
-function buildWrappedNewsletterHtml(innerHtml, unsubUrl, isTestPreview) {
+function ensureNewsletterOpensSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(SHEET_NEWSLETTER_OPENS);
+  if (!sh) {
+    sh = ss.insertSheet(SHEET_NEWSLETTER_OPENS);
+    sh.appendRow(["Email", "期數", "事件", "時間"]);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+/**
+ * 記錄電子報開信 (open) 或點擊閱讀 (click) 事件（驗證訂戶 token 防止偽造，並於 60 秒內去重）
+ */
+function handleNewsletterTrackEvent(rawEmail, rawToken, rawIssue, mode) {
+  const email = String(rawEmail || "").trim().toLowerCase();
+  const token = String(rawToken || "").trim();
+  const issue = String(rawIssue || "").replace(/[^0-9a-zA-Z_-]/g, "").slice(0, 12);
+  const siteBase = String(HUB_CONFIG.SITE_URL || "https://deediaoyeh.github.io/personal-site").replace(/\/+$/, "");
+
+  try {
+    if (email && token) {
+      const ss = SpreadsheetApp.getActiveSpreadsheet();
+      const subSheet = ss.getSheetByName(SHEET_SUBSCRIBERS);
+      if (subSheet) {
+        const rows = subSheet.getDataRange().getValues();
+        let verified = false;
+        for (let i = 1; i < rows.length; i++) {
+          const rEmail = String(rows[i][0] || "").replace(/^'/, "").trim().toLowerCase();
+          const rToken = String(rows[i][4] || "").replace(/^'/, "").trim();
+          if (rEmail === email && rToken && rToken === token) {
+            verified = true;
+            break;
+          }
+        }
+        if (verified) {
+          const cache = CacheService.getScriptCache();
+          const dedupKey = `nl_open_${mode}_${issue}_${email.slice(0, 48)}`;
+          if (!cache.get(dedupKey)) {
+            cache.put(dedupKey, "1", 60);
+            const openSheet = ensureNewsletterOpensSheet();
+            appendSafeTextRow(openSheet, [email, issue, mode, new Date().toISOString()], [120, 16, 16, 40]);
+          }
+        }
+      }
+    }
+  } catch (_) {}
+
+  if (mode === "click") {
+    const dest = `${siteBase}/#/letters`;
+    return HtmlService.createHtmlOutput(
+      `<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${dest}"></head><body><p>正在前往電子報閱讀頁⋯ <a href="${dest}">點擊這裡</a></p></body></html>`
+    );
+  }
+  return ContentService.createTextOutput("").setMimeType(ContentService.MimeType.TEXT);
+}
+
+function buildWrappedNewsletterHtml(innerHtml, unsubUrl, isTestPreview, trackMeta) {
   const siteBase = String(HUB_CONFIG.SITE_URL || "").replace(/\/+$/, "");
   const testBanner = isTestPreview
     ? `<div style="background:#ece7dd;border:1px solid #cbbba8;padding:10px 14px;margin-bottom:20px;font-size:13px;color:#6e5039;">🧪 <strong>站長試閱預覽信</strong>：正式群發時此提示框不會出現，且底部會自動帶入每位訂戶專屬的一鍵退訂連結。</div>`
@@ -760,6 +822,14 @@ function buildWrappedNewsletterHtml(innerHtml, unsubUrl, isTestPreview) {
   const unsubHtml = unsubUrl
     ? `<br/>如需取消訂閱，請點此：<a href="${unsubUrl}" style="color:#6e5039;">一鍵取消訂閱</a>`
     : "";
+  let readOnlineUrl = `${siteBase}/#/letters`;
+  let openPixelHtml = "";
+  if (!isTestPreview && trackMeta && trackMeta.scriptUrl && trackMeta.email && trackMeta.token) {
+    const qs = `email=${encodeURIComponent(trackMeta.email)}&token=${encodeURIComponent(trackMeta.token)}&issue=${encodeURIComponent(trackMeta.issue || "")}`;
+    const openUrl = `${trackMeta.scriptUrl}?action=open&${qs}`;
+    readOnlineUrl = `${trackMeta.scriptUrl}?action=click&${qs}`;
+    openPixelHtml = `<img src="${openUrl}" width="1" height="1" alt="" style="display:block;width:1px;height:1px;border:0;opacity:0;" />`;
+  }
   return (
     `<div style="background:#f5f2eb;padding:28px 12px;">` +
     `<div style="font-family:'PingFang TC','Noto Sans TC',Georgia,serif;max-width:620px;margin:0 auto;padding:32px 28px;background:#faf8f4;border:1px solid #e2ddd2;color:#1d1c19;line-height:1.85;font-size:16px;">` +
@@ -767,7 +837,8 @@ function buildWrappedNewsletterHtml(innerHtml, unsubUrl, isTestPreview) {
     `<div style="font-size:12px;letter-spacing:0.08em;color:#857f73;margin-bottom:18px;">${HUB_CONFIG.NEWSLETTER_TITLE}</div>` +
     innerHtml +
     `<hr style="border:none;border-top:1px solid #dcd6ca;margin:32px 0 16px;" />` +
-    `<p style="font-size:13px;color:#857f73;line-height:1.7;">線上閱讀與歷史歸檔：<a href="${siteBase}/#/letters" style="color:#6e5039;">${siteBase}</a>${unsubHtml}</p>` +
+    `<p style="font-size:13px;color:#857f73;line-height:1.7;">線上閱讀與歷史歸檔：<a href="${readOnlineUrl}" style="color:#6e5039;">${siteBase}</a>${unsubHtml}</p>` +
+    openPixelHtml +
     `</div></div>`
   );
 }
@@ -830,7 +901,12 @@ function handleSendLiveNewsletterFromStudio(payload) {
     const token = String(sub[4] || "").replace(/^'/, "").trim();
     if (!email) return;
     const unsubUrl = `${scriptUrl}?action=unsubscribe&email=${encodeURIComponent(email)}&token=${encodeURIComponent(token)}`;
-    const htmlMail = buildWrappedNewsletterHtml(rendered.innerHtml, unsubUrl, false);
+    const htmlMail = buildWrappedNewsletterHtml(rendered.innerHtml, unsubUrl, false, {
+      scriptUrl: scriptUrl,
+      email: email,
+      token: token,
+      issue: issueStr
+    });
     const plainFallback = `${rendered.plainText}\n\n——\n線上閱讀：${siteBase}/#/letters\n取消訂閱：${unsubUrl}`;
     GmailApp.sendEmail(email, subject, plainFallback, {
       name: HUB_CONFIG.SENDER_NAME,
@@ -1111,7 +1187,12 @@ function processScheduledNewsletters() {
           const token = String(sub[4] || "").replace(/^'/, "").trim();
           if (!email) return;
           const unsubUrl = `${scriptUrl}?action=unsubscribe&email=${encodeURIComponent(email)}&token=${encodeURIComponent(token)}`;
-          const htmlMail = buildWrappedNewsletterHtml(rendered.innerHtml, unsubUrl, false);
+          const htmlMail = buildWrappedNewsletterHtml(rendered.innerHtml, unsubUrl, false, {
+            scriptUrl: scriptUrl,
+            email: email,
+            token: token,
+            issue: String(rows[i][0] || "").replace(/^'/, "").trim()
+          });
           const plainFallback = `${rendered.plainText}\n\n——\n線上閱讀：${siteBase}/#/letters\n取消訂閱：${unsubUrl}`;
           GmailApp.sendEmail(email, subject, plainFallback, {
             name: HUB_CONFIG.SENDER_NAME,
@@ -1181,7 +1262,12 @@ function sendLatestNewsletter() {
     const email = String(sub[0] || "").replace(/^'/, "").trim();
     const token = String(sub[4] || "").replace(/^'/, "").trim();
     const unsubUrl = `${scriptUrl}?action=unsubscribe&email=${encodeURIComponent(email)}&token=${encodeURIComponent(token)}`;
-    const htmlMail = buildWrappedNewsletterHtml(rendered.innerHtml, unsubUrl, false);
+    const htmlMail = buildWrappedNewsletterHtml(rendered.innerHtml, unsubUrl, false, {
+      scriptUrl: scriptUrl,
+      email: email,
+      token: token,
+      issue: String(drafts[targetRowIndex][0] || "").replace(/^'/, "").trim()
+    });
     const plainFallback = `${rendered.plainText}\n\n——\n線上閱讀與歷史歸檔：${siteBase}/#/letters\n取消訂閱：${unsubUrl}`;
     GmailApp.sendEmail(email, subject, plainFallback, {
       name: HUB_CONFIG.SENDER_NAME,
@@ -1678,10 +1764,33 @@ function handleAnalyticsSummary() {
     });
   }
 
+  const openStatsMap = {};
+  const openSheet = ss.getSheetByName(SHEET_NEWSLETTER_OPENS);
+  if (openSheet) {
+    const oRows = openSheet.getDataRange().getValues();
+    for (let o = 1; o < oRows.length; o++) {
+      const oEmail = unquote(oRows[o][0]).trim().toLowerCase();
+      if (!oEmail) continue;
+      const oIssue = unquote(oRows[o][1]).trim();
+      const oTime = oRows[o][3] instanceof Date ? oRows[o][3].toISOString() : unquote(oRows[o][3]).trim();
+      if (!openStatsMap[oEmail]) {
+        openStatsMap[oEmail] = { openCount: 0, lastOpenedAt: "", lastOpenedIssue: "", issues: {} };
+      }
+      const st = openStatsMap[oEmail];
+      st.openCount++;
+      if (oIssue) st.issues[oIssue] = true;
+      if (!st.lastOpenedAt || String(oTime) > String(st.lastOpenedAt)) {
+        st.lastOpenedAt = oTime;
+        if (oIssue) st.lastOpenedIssue = oIssue;
+      }
+    }
+  }
+
   let activeSubscribers = 0;
   let pendingSubscribers = 0;
   let unsubscribedSubscribers = 0;
   let totalSubscribers = 0;
+  let openedSubscribers = 0;
   const subscribers = [];
   if (subSheet) {
     const sRows = subSheet.getDataRange().getValues();
@@ -1697,11 +1806,19 @@ function handleAnalyticsSummary() {
         const subTime =
           sRows[k][2] instanceof Date ? sRows[k][2].toISOString() : unquote(sRows[k][2]).trim();
         const subSource = unquote(sRows[k][3]).trim() || "#/";
+        const ost = openStatsMap[subEmail.toLowerCase()];
+        const hasOpened = Boolean(ost && ost.openCount > 0);
+        if (hasOpened) openedSubscribers++;
         subscribers.push({
           email: subEmail,
           status: subStatus,
           subscribedAt: subTime,
-          source: subSource
+          source: subSource,
+          opened: hasOpened,
+          openCount: ost ? ost.openCount : 0,
+          lastOpenedAt: ost ? ost.lastOpenedAt : "",
+          lastOpenedIssue: ost ? ost.lastOpenedIssue : "",
+          openedIssues: ost ? Object.keys(ost.issues) : []
         });
       }
     }
@@ -1797,6 +1914,7 @@ function handleAnalyticsSummary() {
       pendingSubscribers: pendingSubscribers,
       unsubscribedSubscribers: unsubscribedSubscribers,
       totalSubscribers: totalSubscribers,
+      openedSubscribers: openedSubscribers,
       totalResonances: totalResonances,
       totalFeedbacks: totalFeedbacks
     },

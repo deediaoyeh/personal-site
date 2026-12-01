@@ -2015,3 +2015,16 @@ a.rank-title:hover {
   padding: 4px 8px;
   font-size: 0.8rem;
 }
+
+/* 電子報訂戶開信狀態徽章 */
+.sub-status-pill.is-opened {
+  background: #e6f2e8;
+  color: #275e34;
+  border: 1px solid #b8d8be;
+}
+
+.sub-status-pill.is-unopened {
+  background: var(--bg-subtle, #ece7dd);
+  color: var(--ink-muted, #857f73);
+  border: 1px solid rgba(29, 28, 25, 0.12);
+}
