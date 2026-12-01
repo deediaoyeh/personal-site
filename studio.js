@@ -366,6 +366,7 @@
         if (state.activeTab === "sync") {
           populateScheduleLetterPicker();
           loadNewsletterRecords();
+          renderUnsentArticlePicker();
         }
       });
     });
@@ -2200,7 +2201,244 @@
   }
 
   function bindNewsletterScheduleEvents() {
-    document.getElementById("nl-refresh-records-btn")?.addEventListener("click", () => {
+    function buildNewsletterDraftFromItems(selectedItems, rangeLabel) {
+    const items = state.manifest?.items || [];
+    const periodEssays = selectedItems.filter((i) => i.type === "essay");
+    const periodNotes = selectedItems.filter((i) => i.type === "note");
+    const issueCount = items.filter((i) => i.type === "letter").length + 1;
+    const issuePad = String(issueCount).padStart(2, "0");
+    const nlTitle = state.config?.newsletter?.title || "《低調走過》雙週電子報";
+    const leadEssay = periodEssays[0] || periodNotes[0];
+
+    const title = leadEssay
+      ? `${nlTitle} № ${issuePad}：${leadEssay.title}`
+      : `${nlTitle} № ${issuePad}：${rangeLabel || "近期"}新內容彙整`;
+    const summary =
+      selectedItems.length > 0
+        ? `精選彙整 ${selectedItems.length} 篇最新內容（深度長文 ${periodEssays.length} 篇、知識筆記 ${periodNotes.length} 則）。`
+        : "近期研究與讀書筆記整理。";
+
+    const mdLines = [];
+    mdLines.push("週日早安，");
+    mdLines.push("");
+    mdLines.push(
+      rangeLabel
+        ? `這封信完整彙整了 ${rangeLabel} 之間的新文章與筆記，陪你安靜開啟新的一週。`
+        : "這封信彙整了近期尚未寄送過的新文章與知識筆記，陪你安靜開啟新的一週。"
+    );
+    mdLines.push("");
+
+    if (periodEssays.length > 0) {
+      mdLines.push(`## 一、本期深度長文（共 ${periodEssays.length} 篇）`);
+      mdLines.push("");
+      periodEssays.forEach((es, idx) => {
+        mdLines.push(`### ${idx + 1}. [[${es.slug}|${es.title}]]（${es.date || ""}）`);
+        if (es.takeaway || es.summary) {
+          mdLines.push("");
+          mdLines.push(`> ${es.takeaway || es.summary}`);
+        }
+        mdLines.push("");
+        mdLines.push(`→ 點擊閱讀完整推論：[[${es.slug}|前往閱讀全文]]`);
+        mdLines.push("");
+      });
+    }
+
+    if (periodNotes.length > 0) {
+      mdLines.push(`## 二、本期知識卡片與筆記（共 ${periodNotes.length} 則）`);
+      mdLines.push("");
+      periodNotes.forEach((n, idx) => {
+        const summaryPart = n.takeaway || n.summary ? ` — ${n.takeaway || n.summary}` : "";
+        mdLines.push(`${idx + 1}. **[[${n.slug}|${n.title}]]**（${n.date || ""}）${summaryPart}`);
+      });
+      mdLines.push("");
+    }
+
+    mdLines.push("## 三、本週留給你反覆推敲的一個問題");
+    mdLines.push("");
+    mdLines.push("> 在你目前投入最多心力的課題裡，哪一個「理所當然的前提」如果其實不再成立，會讓你做出完全不同的決定？");
+    mdLines.push("");
+    mdLines.push("---");
+    mdLines.push("");
+    mdLines.push("祝你有個安靜而充實的週日，");
+    mdLines.push(`${state.config?.brand?.name || "低調走過"} (${state.config?.brand?.latinName || "Deediao"})`);
+
+    return {
+      issue: String(issueCount),
+      issuePad,
+      title,
+      summary,
+      markdown: mdLines.join("\n"),
+      essayCount: periodEssays.length,
+      noteCount: periodNotes.length
+    };
+  }
+
+  function updateNlPickerCount() {
+    const listEl = document.getElementById("nl-unsent-picker-list");
+    const countEl = document.getElementById("nl-picker-count");
+    if (!listEl || !countEl) return;
+    const checks = [...listEl.querySelectorAll(".nl-picker-chk:checked")];
+    const eCnt = checks.filter((c) => c.dataset.docType === "essay").length;
+    const nCnt = checks.filter((c) => c.dataset.docType === "note").length;
+    countEl.textContent = `已勾選 ${checks.length} 篇（長文 ${eCnt} ＋ 筆記 ${nCnt}）`;
+  }
+
+  async function renderUnsentArticlePicker() {
+    const listEl = document.getElementById("nl-unsent-picker-list");
+    if (!listEl) return;
+    listEl.innerHTML = `<div style="color:var(--ink-muted); padding:16px; text-align:center;">正在比對歷期電子報並自動勾選尚未發送的文章⋯</div>`;
+
+    const hist = await collectPreviouslySentNewsletterHistory("");
+    const allDocs = (state.manifest?.items || []).filter((i) => i.type === "essay" || i.type === "note");
+    if (!allDocs.length) {
+      listEl.innerHTML = `<div style="color:var(--ink-muted); padding:16px; text-align:center;">目前尚無可發送的長文或筆記。</div>`;
+      updateNlPickerCount();
+      return;
+    }
+
+    listEl.innerHTML = allDocs
+      .map((it) => {
+        const sentIn = hist.sentSlugMap.get(it.slug) || "";
+        const isUnsent = !sentIn;
+        const typeTag = it.type === "essay" ? "長文" : "筆記";
+        return `
+          <label class="nl-picker-row ${isUnsent ? "" : "is-sent"}">
+            <input type="checkbox" class="nl-picker-chk" value="${escapeAttr(it.slug)}" data-doc-type="${escapeAttr(it.type)}" data-unsent="${isUnsent ? "1" : "0"}" ${isUnsent ? "checked" : ""} />
+            <span class="mono-label" style="font-size:0.74rem; color:var(--ink-muted); white-space:nowrap;">${escapeHtml(it.date || "")} · ${typeTag}</span>
+            <span class="nl-picker-title">${escapeHtml(it.title)}</span>
+            <span class="nl-picker-badge mono-label ${isUnsent ? "is-unsent" : "is-sent"}">${isUnsent ? "尚未發送" : `已於 ${escapeHtml(sentIn)} 發送`}</span>
+          </label>
+        `;
+      })
+      .join("");
+
+    listEl.querySelectorAll(".nl-picker-chk").forEach((chk) => {
+      chk.addEventListener("change", updateNlPickerCount);
+    });
+    updateNlPickerCount();
+  }
+
+  function getSelectedPickerItems() {
+    const listEl = document.getElementById("nl-unsent-picker-list");
+    if (!listEl) return [];
+    const slugs = new Set([...listEl.querySelectorAll(".nl-picker-chk:checked")].map((c) => c.value));
+    return (state.manifest?.items || []).filter((i) => (i.type === "essay" || i.type === "note") && slugs.has(i.slug));
+  }
+
+  document.getElementById("nl-picker-select-unsent-btn")?.addEventListener("click", () => {
+    document.querySelectorAll("#nl-unsent-picker-list .nl-picker-chk").forEach((c) => {
+      c.checked = c.dataset.unsent === "1";
+    });
+    updateNlPickerCount();
+  });
+
+  document.getElementById("nl-picker-clear-btn")?.addEventListener("click", () => {
+    document.querySelectorAll("#nl-unsent-picker-list .nl-picker-chk").forEach((c) => {
+      c.checked = false;
+    });
+    updateNlPickerCount();
+  });
+
+  document.getElementById("nl-picker-refresh-btn")?.addEventListener("click", () => {
+    renderUnsentArticlePicker();
+  });
+
+  document.getElementById("nl-picker-compile-btn")?.addEventListener("click", () => {
+    const picked = getSelectedPickerItems();
+    if (!picked.length) {
+      setStatus("請先至少勾選 1 篇文章再產生電子報草稿", "is-dirty");
+      return;
+    }
+    const draft = buildNewsletterDraftFromItems(picked, "");
+    document.querySelector('[data-tab="content"]')?.click();
+    startNewDoc("letter");
+    document.getElementById("doc-issue").value = draft.issue;
+    document.getElementById("doc-title").value = draft.title;
+    document.getElementById("doc-tags").value = "雙週電子報, 研究整理";
+    document.getElementById("doc-summary").value = draft.summary;
+    applyEditorModeUI("markdown", false);
+    document.getElementById("doc-body").value = draft.markdown;
+    state.docFormat = "markdown";
+    markDirty("content");
+    renderLiveContentPreview();
+    setStatus(`✨ 已依勾選之 ${picked.length} 篇文章產生第 ${draft.issuePad} 期草稿！微調後即可存檔或發報`, "is-saved");
+  });
+
+  document.getElementById("nl-picker-send-now-btn")?.addEventListener("click", async () => {
+    const picked = getSelectedPickerItems();
+    if (!picked.length) {
+      setStatus("請先至少勾選 1 篇文章再手動發報", "is-dirty");
+      return;
+    }
+    const draft = buildNewsletterDraftFromItems(picked, "");
+    setStatus("正在執行發報前重複內容檢查⋯");
+    const dupCheck = await checkNewsletterDuplicates(draft.title, draft.markdown, "");
+    let confirmMsg = `✓ 已通過發報前重複檢查（共勾選 ${picked.length} 篇新文章：長文 ${draft.essayCount} ＋ 筆記 ${draft.noteCount}）。\n\n即將歸檔並立即正式發報：\n「${draft.title}」\n\n確定送出給所有有效訂戶嗎？`;
+    if (dupCheck.hasDuplicate) {
+      const dupNames = dupCheck.dupArticles.map((a) => `「${a.title}」（已於 ${a.prevIssue} 發過）`).join("\n");
+      confirmMsg = `⚠️ 偵測到你勾選的文章包含已發送過之內容：\n${dupNames || dupCheck.dupSubjectIssue}\n\n確定仍要強制發報給所有有效訂戶嗎？`;
+    }
+    if (!window.confirm(confirmMsg)) {
+      setStatus("已取消手動發報", "is-dirty");
+      return;
+    }
+
+    const btn = document.getElementById("nl-picker-send-now-btn");
+    btn.disabled = true;
+    setStatus("正在歸檔本期電子報並正式發送給所有有效訂戶⋯");
+    try {
+      const slug = `letter-${todayStr().replace(/-/g, "")}-${draft.issue}`;
+      const saveRes = await fetch("/api/studio/item", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          originalSlug: "",
+          originalType: "",
+          meta: {
+            title: draft.title,
+            slug,
+            type: "letter",
+            format: "markdown",
+            issue: draft.issue,
+            date: todayStr(),
+            tags: "雙週電子報, 研究整理",
+            links: picked.map((p) => p.slug).join(", "),
+            summary: draft.summary
+          },
+          body: draft.markdown
+        })
+      });
+      const saveData = await saveRes.json();
+      if (!saveRes.ok || saveData.ok === false) throw new Error(saveData.message || "歸檔電子報失敗");
+      if (saveData.manifest) state.manifest = saveData.manifest;
+
+      const sendRes = await fetch("/api/studio/newsletter/send-live", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          issue: draft.issue,
+          subject: draft.title,
+          content: draft.markdown,
+          toEmail: document.getElementById("cfg-brand-email")?.value.trim() || state.config?.brand?.email || ""
+        })
+      });
+      const sendData = await sendRes.json();
+      if (!sendRes.ok || sendData.ok === false) throw new Error(sendData.message || "發報失敗");
+      if (Array.isArray(sendData.records)) {
+        state.nlRecords = sendData.records;
+        renderNewsletterRecordsTable();
+      }
+      renderSidebarList();
+      await renderUnsentArticlePicker();
+      setStatus(sendData.message || `🎉 已依勾選之 ${picked.length} 篇文章完成手動正式發報！`, "is-saved");
+    } catch (err) {
+      setStatus(`手動發報失敗：${err.message}`, "is-dirty");
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  document.getElementById("nl-refresh-records-btn")?.addEventListener("click", () => {
       populateScheduleLetterPicker();
       loadNewsletterRecords();
     });

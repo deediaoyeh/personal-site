@@ -2028,3 +2028,59 @@ a.rank-title:hover {
   color: var(--ink-muted, #857f73);
   border: 1px solid rgba(29, 28, 25, 0.12);
 }
+
+/* 電子報未發送文章自動勾選清單 */
+.nl-picker-list {
+  max-height: 280px;
+  overflow-y: auto;
+  background: var(--bg-elevated, #faf8f4);
+  border: 1px solid var(--rule, rgba(29, 28, 25, 0.14));
+  border-radius: 2px;
+}
+
+.nl-picker-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--rule, rgba(29, 28, 25, 0.08));
+  cursor: pointer;
+  font-size: 0.88rem;
+}
+
+.nl-picker-row:last-child {
+  border-bottom: none;
+}
+
+.nl-picker-row:hover {
+  background: var(--bg-subtle, #ece7dd);
+}
+
+.nl-picker-row.is-sent {
+  opacity: 0.65;
+}
+
+.nl-picker-title {
+  flex: 1;
+  min-width: 0;
+  font-weight: 500;
+  color: var(--ink-primary, #1d1c19);
+}
+
+.nl-picker-badge {
+  flex-shrink: 0;
+  padding: 1px 7px;
+  font-size: 0.7rem;
+  border-radius: 2px;
+}
+
+.nl-picker-badge.is-unsent {
+  background: #e6f2e8;
+  color: #275e34;
+  border: 1px solid #b8d8be;
+}
+
+.nl-picker-badge.is-sent {
+  background: var(--bg-subtle, #ece7dd);
+  color: var(--ink-muted, #857f73);
+}

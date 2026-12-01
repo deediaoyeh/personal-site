@@ -8,16 +8,16 @@
     content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' blob: https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; frame-src 'self' blob: https://www.youtube.com https://www.youtube-nocookie.com; connect-src 'self' https://raw.githubusercontent.com https://www.googleapis.com https://www.youtube.com https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'self'; form-action 'self'"
   />
   <title>書齋離線工作台 · Offline Website & HTML Studio</title>
-  <link rel="stylesheet" href="./styles.css?v=20261202072700" />
-  <link rel="stylesheet" href="./theme.custom.css?v=20261202072700" />
-  <link rel="stylesheet" href="./studio.css?v=20261202072700" />
+  <link rel="stylesheet" href="./styles.css?v=20261202072900" />
+  <link rel="stylesheet" href="./theme.custom.css?v=20261202072900" />
+  <link rel="stylesheet" href="./studio.css?v=20261202072900" />
 </head>
 <body class="studio-body">
   <!-- 頂部工作台工具列 -->
   <header class="studio-topbar">
     <div class="studio-brand">
       <span class="studio-badge mono-label">OFFLINE STUDIO</span>
-      <span id="studio-version-badge" class="studio-version-pill mono-label" title="目前站台版本編號（每次更動前皆自動打包備份，可隨時一鍵回溯）">v1.9.0</span>
+      <span id="studio-version-badge" class="studio-version-pill mono-label" title="目前站台版本編號（每次更動前皆自動打包備份，可隨時一鍵回溯）">v1.9.1</span>
       <strong class="studio-title">書齋離線編輯工作台</strong>
       <span id="studio-status" class="studio-status">本機直寫模式 · 斷網可用</span>
     </div>
@@ -630,7 +630,7 @@
           </p>
 
           <div class="cloud-endpoints-box mono-label">
-            <div>目前站台版本: <strong id="display-site-version">v1.9.0</strong>（變更前自動備份於 <code>backups/personal-site/</code>）</div>
+            <div>目前站台版本: <strong id="display-site-version">v1.9.1</strong>（變更前自動備份於 <code>backups/personal-site/</code>）</div>
             <div>GitHub 倉庫網址: <strong id="display-github-repo">https://github.com/deediaoyeh/personal-site</strong></div>
             <div>GitHub Pages 主站: <strong id="display-github-pages">https://deediaoyeh.github.io/personal-site/</strong></div>
             <div>Google Drive Vault ID: <strong>1n_ZQELr2H9f1Zre0rmntedtvyrohcGxS</strong></div>
@@ -642,6 +642,35 @@
           </button>
 
           <pre id="sync-log-output" class="sync-log-box">準備就緒。離線編輯可隨時透過 ⌘S 存檔，連網時再點擊上方按鈕同步即可。</pre>
+
+          <!-- ==================== 未發送文章自動勾選與手動發報 ==================== -->
+          <div class="nl-schedule-section" id="nl-unsent-picker-section">
+            <div style="display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:8px;">
+              <div>
+                <span class="mono-label" style="font-size:0.72rem; color:var(--accent);">UNSENT ARTICLES PICKER · 自動勾選未發送文章</span>
+                <h2 class="pane-section-title" style="margin:3px 0 0;">挑選尚未發送文章並手動發報</h2>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                <span id="nl-picker-count" class="mono-label" style="font-size:0.78rem; color:var(--ink-secondary);">掃描中⋯</span>
+                <button type="button" id="nl-picker-select-unsent-btn" class="studio-btn studio-btn-outline" style="padding:4px 10px; font-size:0.78rem;">✓ 僅勾選全部未發送</button>
+                <button type="button" id="nl-picker-clear-btn" class="studio-btn studio-btn-ghost" style="padding:4px 10px; font-size:0.78rem;">全部取消</button>
+                <button type="button" id="nl-picker-refresh-btn" class="studio-btn studio-btn-ghost" style="padding:4px 10px; font-size:0.78rem;">↻ 重新掃描</button>
+              </div>
+            </div>
+
+            <p class="sync-explain" style="margin-bottom:10px;">
+              系統已自動比對歷期電子報，將<strong>尚未發送過的新文章預設打勾</strong>（已發過的文章預設不勾選）。你可以自由增減勾選，點「產生草稿微調」或直接「立即手動正式發報」。
+            </p>
+
+            <div id="nl-unsent-picker-list" class="nl-picker-list">
+              <div style="color:var(--ink-muted); padding:16px; text-align:center;">點選此分頁自動掃描尚未發送的文章⋯</div>
+            </div>
+
+            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:12px;">
+              <button type="button" id="nl-picker-compile-btn" class="studio-btn studio-btn-outline">✨ 依勾選文章產生草稿（進寫作台微調）</button>
+              <button type="button" id="nl-picker-send-now-btn" class="studio-btn studio-btn-primary">🚀 依勾選文章立即手動正式發報</button>
+            </div>
+          </div>
 
           <!-- ==================== 電子報預設時間自動上傳與派送狀態看板 ==================== -->
           <div class="nl-schedule-section">
@@ -957,10 +986,10 @@
     </div>
   </div>
 
-  <script src="./site.config.js?v=20261202072700"></script>
-  <script src="./studio-cloud-client.js?v=20261202072700"></script>
-  <script src="./studio.js?v=20261202072700"></script>
-  <script src="./studio-media.js?v=20261202072700"></script>
-  <script src="./studio-analytics.js?v=20261202072700"></script>
+  <script src="./site.config.js?v=20261202072900"></script>
+  <script src="./studio-cloud-client.js?v=20261202072900"></script>
+  <script src="./studio.js?v=20261202072900"></script>
+  <script src="./studio-media.js?v=20261202072900"></script>
+  <script src="./studio-analytics.js?v=20261202072900"></script>
 </body>
 </html>
