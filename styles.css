@@ -1972,3 +1972,46 @@ mark.search-hl {
   color: var(--accent, #6e5039);
   padding-left: 8px;
 }
+
+/* 公開網頁電子報同步顯示之推薦／廣告卡 */
+.newsletter-web-ad-card {
+  margin: 26px 0;
+  padding: 20px 22px;
+  background: var(--bg-elevated, #faf8f4);
+  border: 1px solid rgba(110, 80, 57, 0.24);
+  border-left: 4px solid var(--accent, #6e5039);
+  border-radius: 2px;
+}
+
+.newsletter-web-ad-img {
+  display: block;
+  width: 100%;
+  max-height: 280px;
+  object-fit: cover;
+  margin: 10px 0 12px;
+  border: 1px solid var(--rule, rgba(29, 28, 25, 0.12));
+}
+
+.newsletter-web-ad-title {
+  margin: 6px 0 8px;
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--ink-primary, #1d1c19);
+}
+
+.newsletter-web-ad-desc {
+  margin: 0 0 14px;
+  font-size: 0.94rem;
+  line-height: 1.8;
+  color: var(--ink-secondary, #534f46);
+}
+
+.newsletter-web-ad-cta {
+  display: inline-block;
+  padding: 8px 16px;
+  background: var(--accent, #6e5039);
+  color: #faf8f4;
+  text-decoration: none;
+  font-size: 0.86rem;
+  border-radius: 2px;
+}

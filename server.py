@@ -1420,6 +1420,7 @@ class StudioHandler(SimpleHTTPRequestHandler):
                         "subject": str(data.get("subject", "")),
                         "content": str(data.get("content", "")),
                         "toEmail": str(data.get("toEmail") or default_email),
+                        "ads": data.get("ads") if isinstance(data.get("ads"), list) else [],
                     },
                 )
                 self._send_json(test_res, HTTPStatus.OK if test_res.get("ok") else HTTPStatus.BAD_REQUEST)
@@ -1433,6 +1434,7 @@ class StudioHandler(SimpleHTTPRequestHandler):
                         "subject": str(data.get("subject", "")),
                         "content": str(data.get("content", "")),
                         "createdAt": str(data.get("createdAt", "")),
+                        "ads": data.get("ads") if isinstance(data.get("ads"), list) else [],
                     },
                 )
                 self._send_json(live_res, HTTPStatus.OK if live_res.get("ok") else HTTPStatus.BAD_REQUEST)
@@ -1448,6 +1450,7 @@ class StudioHandler(SimpleHTTPRequestHandler):
                         "scheduledAt": str(data.get("scheduledAt", "")),
                         "slug": str(data.get("slug", "")),
                         "rawMd": str(data.get("rawMd", "")),
+                        "ads": data.get("ads") if isinstance(data.get("ads"), list) else [],
                     },
                 )
                 self._send_json(sched_res, HTTPStatus.OK if sched_res.get("ok") else HTTPStatus.BAD_REQUEST)

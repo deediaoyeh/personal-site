@@ -253,6 +253,12 @@
     renderFeedbacksSection(data.readerFeedbacks || [], tot);
     renderSubscribersSection(data.subscribers || [], tot);
     renderRecentVisits(data.recentVisits || []);
+    if (data.adClicks && typeof data.adClicks === "object") {
+      window.__STUDIO_AD_CLICKS__ = data.adClicks;
+      if (typeof window.__STUDIO_REFRESH_AD_CLICKS__ === "function") {
+        window.__STUDIO_REFRESH_AD_CLICKS__();
+      }
+    }
   }
 
   function renderDailyChart(series) {

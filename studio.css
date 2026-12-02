@@ -2084,3 +2084,74 @@ a.rank-title:hover {
   background: var(--bg-subtle, #ece7dd);
   color: var(--ink-muted, #857f73);
 }
+
+/* 電子報廣告管理系統 */
+.nl-ads-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.nl-ad-card {
+  padding: 14px 16px;
+  background: var(--bg-elevated, #faf8f4);
+  border: 1px solid var(--rule, rgba(29, 28, 25, 0.16));
+  border-radius: 2px;
+}
+
+.nl-ad-card.is-disabled {
+  opacity: 0.7;
+}
+
+.nl-ad-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--rule, rgba(29, 28, 25, 0.1));
+}
+
+.nl-ad-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+}
+
+.nl-ad-grid .span-2 {
+  grid-column: 1 / -1;
+}
+
+.nl-ad-img-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.nl-ad-img-row input[type="url"] {
+  flex: 1;
+}
+
+.nl-ad-clicks-pill {
+  padding: 2px 9px;
+  font-size: 0.74rem;
+  background: #e6f2e8;
+  color: #275e34;
+  border: 1px solid #b8d8be;
+  border-radius: 999px;
+}
+
+.nl-ad-preview-wrap {
+  margin-top: 16px;
+  padding: 14px 16px;
+  background: var(--bg-subtle, #ece7dd);
+  border: 1px dashed rgba(110, 80, 57, 0.35);
+}
+
+@media (max-width: 720px) {
+  .nl-ad-grid {
+    grid-template-columns: 1fr;
+  }
+}

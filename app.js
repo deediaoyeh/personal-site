@@ -1058,6 +1058,41 @@
     `;
   }
 
+  function renderWebNewsletterAdsHtml(position) {
+    const ads = (CONFIG?.newsletter?.ads || []).filter((ad) => {
+      if (!ad || !ad.enabled || !ad.showOnWeb) return false;
+      if ((ad.position || "bottom") !== position) return false;
+      const today = new Date().toISOString().slice(0, 10);
+      if (ad.startDate && today < ad.startDate) return false;
+      if (ad.endDate && today > ad.endDate) return false;
+      return Boolean(ad.title || ad.imageUrl);
+    });
+    if (!ads.length) return "";
+    return ads
+      .map(
+        (ad) => `
+      <aside class="newsletter-web-ad-card" aria-label="${escapeHtml(ad.badge || "站長推薦")}">
+        <span class="section-kicker mono-label">${escapeHtml(ad.badge || "SPONSORED · 站長推薦")}</span>
+        ${
+          ad.imageUrl
+            ? `<img src="${escapeHtml(ad.imageUrl)}" alt="${escapeHtml(ad.title || "")}" class="newsletter-web-ad-img" loading="lazy" />`
+            : ""
+        }
+        ${ad.title ? `<h3 class="newsletter-web-ad-title">${escapeHtml(ad.title)}</h3>` : ""}
+        ${ad.description ? `<p class="newsletter-web-ad-desc">${escapeHtml(ad.description)}</p>` : ""}
+        ${
+          ad.targetUrl
+            ? `<a href="${escapeHtml(ad.targetUrl)}" target="_blank" rel="noopener noreferrer" class="newsletter-web-ad-cta">${escapeHtml(
+                ad.ctaText || "了解詳情 →"
+              )}</a>`
+            : ""
+        }
+      </aside>
+    `
+      )
+      .join("");
+  }
+
   function updateDynamicArticleJsonLd(item, takeawayText, faqsList, shareUrl) {
     try {
       const existing = document.getElementById("dynamic-article-jsonld");
@@ -1207,9 +1242,13 @@
               : ""
           }
 
+          ${type === "letter" ? renderWebNewsletterAdsHtml("top") : ""}
+
           <div class="prose" id="article-prose">
             ${html}
           </div>
+
+          ${type === "letter" ? renderWebNewsletterAdsHtml("middle") + renderWebNewsletterAdsHtml("bottom") : ""}
 
           ${
             faqsList.length > 0

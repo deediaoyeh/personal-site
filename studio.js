@@ -367,6 +367,7 @@
           populateScheduleLetterPicker();
           loadNewsletterRecords();
           renderUnsentArticlePicker();
+          renderNewsletterAdsManager();
         }
       });
     });
@@ -1738,7 +1739,8 @@
           issue,
           subject: title,
           content: body,
-          toEmail
+          toEmail,
+          ads: getActiveNewsletterAds(todayStr())
         })
       });
       const data = await res.json();
@@ -2201,7 +2203,303 @@
   }
 
   function bindNewsletterScheduleEvents() {
-    function buildNewsletterDraftFromItems(selectedItems, rangeLabel) {
+    // =========================================================================
+  // 電子報廣告／推薦卡管理系統（圖片上傳、連結、介紹、版位檔期、即時預覽與點擊成效）
+  // =========================================================================
+  function getPublicSiteBaseUrl() {
+    return String(state.config?.brand?.siteUrl || "https://deediaoyeh.github.io/personal-site").replace(/\/+$/, "");
+  }
+
+  function resolvePublicAdImageUrl(rawUrl) {
+    const u = String(rawUrl || "").trim();
+    if (!u) return "";
+    if (u.startsWith("http://") || u.startsWith("https://")) return u;
+    if (u.startsWith("./")) return `${getPublicSiteBaseUrl()}/${u.slice(2)}`;
+    if (u.startsWith("/")) return `${getPublicSiteBaseUrl()}${u}`;
+    return `${getPublicSiteBaseUrl()}/${u}`;
+  }
+
+  function ensureNewsletterAdsArray() {
+    if (!state.config) state.config = {};
+    if (!state.config.newsletter) state.config.newsletter = {};
+    if (!Array.isArray(state.config.newsletter.ads)) {
+      state.config.newsletter.ads = [];
+    }
+    return state.config.newsletter.ads;
+  }
+
+  function getActiveNewsletterAds(refDateStr) {
+    const d = refDateStr || todayStr();
+    return ensureNewsletterAdsArray()
+      .filter((ad) => {
+        if (!ad || !ad.enabled) return false;
+        if (!String(ad.title || "").trim() && !String(ad.imageUrl || "").trim()) return false;
+        if (ad.startDate && d < ad.startDate) return false;
+        if (ad.endDate && d > ad.endDate) return false;
+        return true;
+      })
+      .map((ad) => ({
+        ...ad,
+        imageUrl: resolvePublicAdImageUrl(ad.imageUrl)
+      }));
+  }
+
+  function buildAdCardPreviewHtml(ad) {
+    const posLabels = { top: "信首導讀下方", middle: "中段（長文與筆記之間）", bottom: "信末結尾前" };
+    const imgSrc = String(ad.imageUrl || "").trim();
+    const imgTag = imgSrc
+      ? `<img src="${escapeAttr(imgSrc)}" alt="${escapeAttr(ad.title || "廣告圖片")}" style="display:block;width:100%;max-height:240px;object-fit:cover;margin-bottom:12px;border:1px solid #e2ddd2;" />`
+      : "";
+    const ctaHtml = ad.targetUrl
+      ? `<div style="margin-top:12px;"><a href="${escapeAttr(ad.targetUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:8px 16px;background:#6e5039;color:#faf8f4;text-decoration:none;font-size:13px;border-radius:2px;">${escapeHtml(ad.ctaText || "了解詳情 →")}</a></div>`
+      : "";
+    return `
+      <div style="margin-top:10px;padding:18px 20px;background:#faf8f4;border:1px solid #d6cbb9;border-left:4px solid #6e5039;font-family:'Noto Serif TC',Georgia,serif;color:#1d1c19;">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;letter-spacing:0.08em;color:#857f73;margin-bottom:8px;">
+          <span>${escapeHtml(ad.badge || "SPONSORED · 站長推薦")}</span>
+          <span>版位：${escapeHtml(posLabels[ad.position] || "信末結尾前")}</span>
+        </div>
+        ${imgTag}
+        <div style="font-size:17px;font-weight:600;margin-bottom:6px;">${escapeHtml(ad.title || "（尚未輸入廣告標題）")}</div>
+        <div style="font-size:14px;line-height:1.75;color:#534f46;">${escapeHtml(ad.description || "")}</div>
+        ${ctaHtml}
+      </div>
+    `;
+  }
+
+  function renderNewsletterAdsPreview() {
+    const wrap = document.getElementById("nl-ad-preview-wrap");
+    const canvas = document.getElementById("nl-ad-preview-canvas");
+    if (!wrap || !canvas) return;
+    const active = ensureNewsletterAdsArray().filter((ad) => ad && ad.enabled);
+    if (!active.length) {
+      wrap.hidden = true;
+      canvas.innerHTML = "";
+      return;
+    }
+    wrap.hidden = false;
+    canvas.innerHTML = active.map(buildAdCardPreviewHtml).join("");
+  }
+
+  function renderNewsletterAdsManager() {
+    const listEl = document.getElementById("nl-ads-list");
+    if (!listEl) return;
+    const ads = ensureNewsletterAdsArray();
+    const clicksMap = window.__STUDIO_AD_CLICKS__ || {};
+
+    if (!ads.length) {
+      listEl.innerHTML = `<div style="padding:18px;text-align:center;color:var(--ink-muted);background:var(--bg-elevated);border:1px solid var(--rule);">尚未建立任何電子報廣告或推薦卡。點擊右上方「＋ 新增一則廣告」即可開始設定。</div>`;
+      renderNewsletterAdsPreview();
+      return;
+    }
+
+    listEl.innerHTML = ads
+      .map((ad, idx) => {
+        const stat = clicksMap[ad.id] || { clicks: 0, uniqueEmails: 0 };
+        const clickTxt = `📊 已點擊 ${stat.clicks} 次${stat.uniqueEmails ? `（${stat.uniqueEmails} 人）` : ""}`;
+        return `
+          <div class="nl-ad-card ${ad.enabled ? "" : "is-disabled"}" data-ad-idx="${idx}">
+            <div class="nl-ad-card-head">
+              <label style="display:inline-flex;align-items:center;gap:8px;font-weight:600;cursor:pointer;">
+                <input type="checkbox" class="ad-f-enabled" data-ad-idx="${idx}" ${ad.enabled ? "checked" : ""} />
+                <span>廣告 #${idx + 1}（${ad.enabled ? "啟用刊登中" : "已暫停"}）</span>
+              </label>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span class="nl-ad-clicks-pill mono-label">${escapeHtml(clickTxt)}</span>
+                <button type="button" class="studio-btn studio-btn-ghost ad-remove-btn" data-ad-remove="${idx}" style="padding:3px 9px;font-size:0.78rem;">✕ 刪除</button>
+              </div>
+            </div>
+
+            <div class="nl-ad-grid">
+              <label class="field-block">
+                <span class="field-label">廣告／推薦標題</span>
+                <input type="text" class="studio-field-input ad-f-title" data-ad-idx="${idx}" value="${escapeAttr(ad.title || "")}" placeholder="例如：2026 AI 教學設計實戰工作坊開放報名" />
+              </label>
+
+              <label class="field-block">
+                <span class="field-label">上方小標（揭露標籤）</span>
+                <input type="text" class="studio-field-input ad-f-badge" data-ad-idx="${idx}" value="${escapeAttr(ad.badge || "SPONSORED · 站長推薦")}" placeholder="例如：COURSE · 站長課程推薦 / SPONSORED · 合作贊助" />
+              </label>
+
+              <div class="field-block span-2">
+                <span class="field-label">廣告圖片（建議 16:9 橫圖 JPG/PNG，可貼網址或直接上傳）</span>
+                <div class="nl-ad-img-row">
+                  <input type="url" class="studio-field-input mono-label ad-f-image" data-ad-idx="${idx}" value="${escapeAttr(ad.imageUrl || "")}" placeholder="https://... 或點右側按鈕直接上傳圖片" />
+                  <button type="button" class="studio-btn studio-btn-outline ad-upload-img-btn" data-ad-upload="${idx}" style="white-space:nowrap;">📤 上傳圖片</button>
+                  <input type="file" class="ad-upload-file-input" data-ad-file="${idx}" accept="image/jpeg,image/png,image/webp,image/gif" hidden />
+                </div>
+              </div>
+
+              <label class="field-block span-2">
+                <span class="field-label">簡短介紹文字（建議 40–80 字）</span>
+                <textarea rows="2" class="studio-field-input ad-f-desc" data-ad-idx="${idx}" placeholder="用兩三句話說明這個課程、工具或合作內容如何幫助讀者⋯">${escapeHtml(ad.description || "")}</textarea>
+              </label>
+
+              <label class="field-block">
+                <span class="field-label">點擊目標連結 (URL)</span>
+                <input type="url" class="studio-field-input mono-label ad-f-url" data-ad-idx="${idx}" value="${escapeAttr(ad.targetUrl || "")}" placeholder="https://..." />
+              </label>
+
+              <label class="field-block">
+                <span class="field-label">行動按鈕文字</span>
+                <input type="text" class="studio-field-input ad-f-cta" data-ad-idx="${idx}" value="${escapeAttr(ad.ctaText || "了解詳情 →")}" placeholder="例如：立即報名 →" />
+              </label>
+
+              <label class="field-block">
+                <span class="field-label">刊登版位</span>
+                <select class="studio-field-input ad-f-pos" data-ad-idx="${idx}">
+                  <option value="top" ${ad.position === "top" ? "selected" : ""}>信首導讀下方</option>
+                  <option value="middle" ${ad.position === "middle" ? "selected" : ""}>中段（長文與筆記之間）</option>
+                  <option value="bottom" ${!ad.position || ad.position === "bottom" ? "selected" : ""}>信末結尾前（推薦）</option>
+                </select>
+              </label>
+
+              <div class="field-block">
+                <span class="field-label">有效刊登檔期（選填，留空為長期有效）</span>
+                <div style="display:flex;gap:6px;align-items:center;">
+                  <input type="date" class="studio-field-input mono-label ad-f-start" data-ad-idx="${idx}" value="${escapeAttr(ad.startDate || "")}" />
+                  <span>～</span>
+                  <input type="date" class="studio-field-input mono-label ad-f-end" data-ad-idx="${idx}" value="${escapeAttr(ad.endDate || "")}" />
+                </div>
+              </div>
+
+              <label class="field-block span-2" style="display:inline-flex;flex-direction:row;align-items:center;gap:8px;cursor:pointer;">
+                <input type="checkbox" class="ad-f-web" data-ad-idx="${idx}" ${ad.showOnWeb ? "checked" : ""} />
+                <span class="field-label" style="margin:0;">同時顯示於公開網站的電子報閱讀頁（預設僅出現在寄出的 Email 中）</span>
+              </label>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+
+    const bindField = (sel, key, isCheck = false) => {
+      listEl.querySelectorAll(sel).forEach((el) => {
+        el.addEventListener(isCheck ? "change" : "input", (e) => {
+          const i = Number(e.target.dataset.adIdx);
+          if (!ads[i]) return;
+          ads[i][key] = isCheck ? Boolean(e.target.checked) : e.target.value;
+          markDirty("config");
+          if (key === "enabled") renderNewsletterAdsManager();
+          else renderNewsletterAdsPreview();
+        });
+      });
+    };
+    bindField(".ad-f-enabled", "enabled", true);
+    bindField(".ad-f-title", "title");
+    bindField(".ad-f-badge", "badge");
+    bindField(".ad-f-image", "imageUrl");
+    bindField(".ad-f-desc", "description");
+    bindField(".ad-f-url", "targetUrl");
+    bindField(".ad-f-cta", "ctaText");
+    bindField(".ad-f-pos", "position");
+    bindField(".ad-f-start", "startDate");
+    bindField(".ad-f-end", "endDate");
+    bindField(".ad-f-web", "showOnWeb", true);
+
+    listEl.querySelectorAll("[data-ad-remove]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const i = Number(btn.dataset.adRemove);
+        ads.splice(i, 1);
+        markDirty("config");
+        renderNewsletterAdsManager();
+      });
+    });
+
+    listEl.querySelectorAll("[data-ad-upload]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const i = btn.dataset.adUpload;
+        listEl.querySelector(`[data-ad-file="${i}"]`)?.click();
+      });
+    });
+
+    listEl.querySelectorAll(".ad-upload-file-input").forEach((inp) => {
+      inp.addEventListener("change", async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const i = Number(e.target.dataset.adFile);
+        setStatus(`正在上傳廣告圖片 ${file.name}⋯`);
+        try {
+          const dataUrl = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result || ""));
+            reader.onerror = () => reject(new Error("讀取圖片失敗"));
+            reader.readAsDataURL(file);
+          });
+          const base64 = dataUrl.includes(",") ? dataUrl.split(",")[1] : dataUrl;
+          const res = await fetch("/api/studio/upload", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              filename: file.name,
+              mimeType: file.type || "image/jpeg",
+              dataBase64: base64
+            })
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) throw new Error(data.message || "上傳圖片失敗");
+          if (ads[i]) {
+            ads[i].imageUrl = data.url || "";
+            markDirty("config");
+            renderNewsletterAdsManager();
+          }
+          setStatus(`✓ 廣告圖片已上傳：${data.url}`, "is-saved");
+        } catch (err) {
+          setStatus(`廣告圖片上傳失敗：${err.message}`, "is-dirty");
+        } finally {
+          e.target.value = "";
+        }
+      });
+    });
+
+    renderNewsletterAdsPreview();
+  }
+
+  window.__STUDIO_REFRESH_AD_CLICKS__ = renderNewsletterAdsManager;
+
+  document.getElementById("nl-ad-add-btn")?.addEventListener("click", () => {
+    const ads = ensureNewsletterAdsArray();
+    ads.unshift({
+      id: `ad-${Date.now().toString(36)}`,
+      enabled: true,
+      badge: "SPONSORED · 站長推薦",
+      title: "",
+      imageUrl: "",
+      description: "",
+      ctaText: "了解詳情 →",
+      targetUrl: "",
+      position: "bottom",
+      startDate: "",
+      endDate: "",
+      showOnWeb: false
+    });
+    markDirty("config");
+    renderNewsletterAdsManager();
+  });
+
+  document.getElementById("nl-ad-save-btn")?.addEventListener("click", async () => {
+    const btn = document.getElementById("nl-ad-save-btn");
+    btn.disabled = true;
+    setStatus("正在儲存電子報廣告設定至站台設定檔⋯");
+    try {
+      const res = await fetch("/api/studio/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(state.config)
+      });
+      const data = await res.json();
+      if (!res.ok || data.ok === false) throw new Error(data.message || "儲存失敗");
+      state.dirtyScopes.config = false;
+      updateGitBadge(data.git);
+      setStatus("✓ 電子報廣告設定已儲存！下次寄出電子報將自動套用啟用中之廣告", "is-saved");
+    } catch (err) {
+      setStatus(`儲存廣告設定失敗：${err.message}`, "is-dirty");
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  function buildNewsletterDraftFromItems(selectedItems, rangeLabel) {
     const items = state.manifest?.items || [];
     const periodEssays = selectedItems.filter((i) => i.type === "essay");
     const periodNotes = selectedItems.filter((i) => i.type === "note");
@@ -2419,7 +2717,8 @@
           issue: draft.issue,
           subject: draft.title,
           content: draft.markdown,
-          toEmail: document.getElementById("cfg-brand-email")?.value.trim() || state.config?.brand?.email || ""
+          toEmail: document.getElementById("cfg-brand-email")?.value.trim() || state.config?.brand?.email || "",
+          ads: getActiveNewsletterAds(todayStr())
         })
       });
       const sendData = await sendRes.json();
@@ -2559,7 +2858,8 @@
             content,
             scheduledAt: schedDate.toISOString(),
             slug,
-            rawMd
+            rawMd,
+            ads: getActiveNewsletterAds(dtVal.slice(0, 10))
           })
         });
         const data = await res.json();
