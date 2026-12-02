@@ -270,6 +270,11 @@
     if (f2Code) f2Code.textContent = "儲存後自動產生";
     const f2Hint = document.getElementById("staff-2fa-uri-hint");
     if (f2Hint) f2Hint.textContent = "";
+    const qrStage = document.getElementById("staff-2fa-qr-stage");
+    if (qrStage) {
+      qrStage.innerHTML = "";
+      qrStage.hidden = true;
+    }
     const noteEl = document.getElementById("staff-note");
     if (noteEl) noteEl.value = "";
     const copyInv = document.getElementById("staff-copy-invite-btn");
@@ -299,14 +304,31 @@
     const f2Panel = document.getElementById("staff-2fa-secret-panel");
     const f2Code = document.getElementById("staff-2fa-secret-code");
     const f2Hint = document.getElementById("staff-2fa-uri-hint");
+    const qrStage = document.getElementById("staff-2fa-qr-stage");
     if (item.require2fa || item.totpSecret) {
       f2Panel.hidden = !item.require2fa;
       f2Code.textContent = item.totpSecret || "儲存後自動產生";
       f2Hint.textContent = item.totpSecret
-        ? "請請小編打開 Google Authenticator →「輸入設定金鑰」→ 貼上上方 Base32 金鑰（類型選「時間型」）。"
-        : "按下「儲存小編帳號與權限」後將自動配發 32 碼 TOTP 金鑰。";
+        ? "請小編打開 Google Authenticator 直接掃描左側 QR Code（或「輸入設定金鑰」貼上 Base32 金鑰，類型選「時間型」）。"
+        : "按下「儲存小編帳號與權限」後將自動配發 32 碼 TOTP 金鑰與專屬 QR Code。";
+      if (qrStage) {
+        if (item.totpSecret && window.SimpleQR) {
+          const uri =
+            item.otpauthUri ||
+            `otpauth://totp/${encodeURIComponent("低調走過書齋:" + item.username)}?secret=${item.totpSecret}&issuer=${encodeURIComponent("低調走過書齋")}&digits=6&period=30`;
+          qrStage.innerHTML = window.SimpleQR.toSvg(uri, { margin: 2, fg: "#1d1c19", bg: "#ffffff" });
+          qrStage.hidden = false;
+        } else {
+          qrStage.innerHTML = "";
+          qrStage.hidden = true;
+        }
+      }
     } else {
       f2Panel.hidden = true;
+      if (qrStage) {
+        qrStage.innerHTML = "";
+        qrStage.hidden = true;
+      }
     }
     setFormMsg("");
   }

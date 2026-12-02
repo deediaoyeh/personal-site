@@ -158,21 +158,28 @@ def prune_old_backups(entries: list) -> list:
 
 
 def sync_version_into_html(version_str: str):
+    asset_ver = version_str.lstrip("v")
     studio_path = ROOT_DIR / "studio.html"
-    if not studio_path.exists():
-        return
-    html = studio_path.read_text(encoding="utf-8")
-    html = re.sub(
-        r'(<span[^>]*id="studio-version-badge"[^>]*>).*?(</span>)',
-        rf"\g<1>{version_str}\2",
-        html,
-    )
-    html = re.sub(
-        r'(<strong[^>]*id="display-site-version"[^>]*>).*?(</strong>)',
-        rf"\g<1>{version_str}\2",
-        html,
-    )
-    studio_path.write_text(html, encoding="utf-8")
+    if studio_path.exists():
+        html = studio_path.read_text(encoding="utf-8")
+        html = re.sub(
+            r'(<span[^>]*id="studio-version-badge"[^>]*>).*?(</span>)',
+            rf"\g<1>{version_str}\2",
+            html,
+        )
+        html = re.sub(
+            r'(<strong[^>]*id="display-site-version"[^>]*>).*?(</strong>)',
+            rf"\g<1>{version_str}\2",
+            html,
+        )
+        html = re.sub(r'(\.(?:css|js)\?v=)[A-Za-z0-9._-]+', rf"\g<1>{asset_ver}", html)
+        studio_path.write_text(html, encoding="utf-8")
+
+    index_path = ROOT_DIR / "index.html"
+    if index_path.exists():
+        idx_html = index_path.read_text(encoding="utf-8")
+        idx_html = re.sub(r'(\.(?:css|js)\?v=)[A-Za-z0-9._-]+', rf"\g<1>{asset_ver}", idx_html)
+        index_path.write_text(idx_html, encoding="utf-8")
 
 
 def create_backup_archive(kind: str, note: str, version_override: str = "") -> dict:

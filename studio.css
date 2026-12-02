@@ -2329,6 +2329,31 @@ a.rank-title:hover {
   padding-top: 10px;
   border-top: 1px solid rgba(110, 80, 57, 0.14);
 }
+.staff-2fa-qr-wrap {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.staff-2fa-qr-stage {
+  width: 124px;
+  height: 124px;
+  flex-shrink: 0;
+  background: #ffffff;
+  border: 1px solid rgba(110, 80, 57, 0.25);
+  border-radius: 8px;
+  padding: 6px;
+  box-sizing: border-box;
+}
+.staff-2fa-qr-stage svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.staff-2fa-qr-meta {
+  flex: 1;
+  min-width: 0;
+}
 .staff-2fa-secret-row {
   display: flex;
   align-items: center;

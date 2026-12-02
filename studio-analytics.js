@@ -18,6 +18,26 @@
     return window.__STUDIO_BRIDGE__;
   }
 
+  function canAccessAnalyticsEndpoint() {
+    if (window.__STUDIO_IS_CLOUD__ && window.__STUDIO_CLOUD_LOCKED__) return false;
+    const u = window.__STUDIO_AUTH_USER__;
+    if (!u || u.role === "owner") return true;
+    const perms = Array.isArray(u.permissions) ? u.permissions : [];
+    return (
+      perms.includes("*") ||
+      perms.includes("analytics_view") ||
+      perms.includes("newsletter_subscribers") ||
+      perms.includes("newsletter_ads")
+    );
+  }
+
+  function canViewFullAnalytics() {
+    const u = window.__STUDIO_AUTH_USER__;
+    if (!u || u.role === "owner") return true;
+    const perms = Array.isArray(u.permissions) ? u.permissions : [];
+    return perms.includes("*") || perms.includes("analytics_view");
+  }
+
   function initAnalyticsDashboard() {
     // 預設在站長工作台所在瀏覽器開啟「排除自己的瀏覽」，避免站長日常巡檢灌水
     const chk = document.getElementById("analytics-exclude-self-chk");
@@ -47,10 +67,12 @@
       loadAnalyticsData();
     });
 
-    // 背景安靜檢查讀者新回應：工作台開啟後與每 5 分鐘一次，於「站台點閱」分頁標籤顯示紅色提醒
-    setTimeout(() => loadAnalyticsData({ silent: true }), 2500);
+    // 背景安靜檢查讀者新回應：工作台開啟後與每 5 分鐘一次（僅具備站台點閱／訂戶權限者執行）
+    setTimeout(() => {
+      if (canAccessAnalyticsEndpoint()) loadAnalyticsData({ silent: true });
+    }, 2500);
     setInterval(() => {
-      if (!document.hidden) loadAnalyticsData({ silent: true });
+      if (!document.hidden && canAccessAnalyticsEndpoint()) loadAnalyticsData({ silent: true });
     }, 5 * 60 * 1000);
 
     document.getElementById("analytics-test-ping-btn")?.addEventListener("click", async () => {
@@ -181,6 +203,7 @@
   }
 
   async function loadAnalyticsData(opts = {}) {
+    if (!canAccessAnalyticsEndpoint()) return;
     const silent = !!opts.silent;
     if (isLoading) return;
     isLoading = true;
@@ -215,11 +238,16 @@
 
   function renderDashboard(data) {
     const tot = data.totals || {};
-    document.getElementById("kpi-total-views").textContent = fmtNum(tot.totalViews || 0);
-    document.getElementById("kpi-today-views").textContent = `今日新增 +${fmtNum(tot.todayViews || 0)} 次`;
+    const allowFull = canViewFullAnalytics() && !data.restrictedView;
+    const setTxt = (id, txt) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = txt;
+    };
+    setTxt("kpi-total-views", fmtNum(tot.totalViews || 0));
+    setTxt("kpi-today-views", `今日新增 +${fmtNum(tot.todayViews || 0)} 次`);
 
-    document.getElementById("kpi-unique-visitors").textContent = fmtNum(tot.uniqueVisitors || 0);
-    document.getElementById("kpi-today-visitors").textContent = `今日不重複訪客 ${fmtNum(tot.todayVisitors || 0)} 人`;
+    setTxt("kpi-unique-visitors", fmtNum(tot.uniqueVisitors || 0));
+    setTxt("kpi-today-visitors", `今日不重複訪客 ${fmtNum(tot.todayVisitors || 0)} 人`);
 
     const avgDwellEl = document.getElementById("kpi-avg-dwell");
     const totalReadEl = document.getElementById("kpi-total-read-time");
@@ -230,29 +258,33 @@
       totalReadEl.textContent = `累計總停留 ${fmtTotalDuration(tot.totalDwellSec || 0)}`;
     }
 
-    document.getElementById("kpi-7d-views").textContent = fmtNum(tot.last7dViews || 0);
-    document.getElementById("kpi-30d-views").textContent = `近 7 日點閱（近 30 日 ${fmtNum(tot.last30dViews || 0)} 次）`;
+    setTxt("kpi-7d-views", fmtNum(tot.last7dViews || 0));
+    setTxt("kpi-30d-views", `近 7 日點閱（近 30 日 ${fmtNum(tot.last30dViews || 0)} 次）`);
 
-    document.getElementById("kpi-active-subs").textContent = fmtNum(tot.activeSubscribers || 0);
+    setTxt("kpi-active-subs", fmtNum(tot.activeSubscribers || 0));
     const pendingCnt = Number(tot.pendingSubscribers || 0);
-    document.getElementById("kpi-total-subs").textContent =
+    setTxt(
+      "kpi-total-subs",
       pendingCnt > 0
         ? `總名單 ${fmtNum(tot.totalSubscribers || 0)} 人（待確認 ${fmtNum(pendingCnt)}）`
-        : `總累計名單 ${fmtNum(tot.totalSubscribers || 0)} 人`;
+        : `總累計名單 ${fmtNum(tot.totalSubscribers || 0)} 人`
+    );
 
     if (data.sheetUrl) {
       const link = document.getElementById("analytics-sheet-link");
       if (link) link.href = data.sheetUrl;
     }
 
-    renderDailyChart(data.dailySeries || []);
-    renderHourlySection(data.hourlySeries || []);
-    renderTopPages(data.topPages || [], tot.totalViews || 0);
-    renderReferrers(data.referrers || [], tot.totalViews || 0);
-    renderDevices(data.devices || {}, tot.totalViews || 0);
-    renderFeedbacksSection(data.readerFeedbacks || [], tot);
+    if (allowFull) {
+      renderDailyChart(data.dailySeries || []);
+      renderHourlySection(data.hourlySeries || []);
+      renderTopPages(data.topPages || [], tot.totalViews || 0);
+      renderReferrers(data.referrers || [], tot.totalViews || 0);
+      renderDevices(data.devices || {}, tot.totalViews || 0);
+      renderFeedbacksSection(data.readerFeedbacks || [], tot);
+      renderRecentVisits(data.recentVisits || []);
+    }
     renderSubscribersSection(data.subscribers || [], tot);
-    renderRecentVisits(data.recentVisits || []);
     if (data.adClicks && typeof data.adClicks === "object") {
       window.__STUDIO_AD_CLICKS__ = data.adClicks;
       if (typeof window.__STUDIO_REFRESH_AD_CLICKS__ === "function") {
