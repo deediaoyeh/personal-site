@@ -4,6 +4,11 @@
 
 ---
 
+## v1.11.6 — 2026-12-02 13:47
+- **變更摘要**：修復工作台 studio.html 頂部導覽與團隊權限分頁超出可視範圍、補齊獨立垂直捲動與防水平溢出
+- **對應完整備份檔**：`backup-v1.11.6-20261202-134721-release.zip`
+- **Git 標籤 / Commit**：`v1.11.6` (`0cd0b66`)
+
 ## v1.11.5 — 2026-12-02 13:44
 - **變更摘要**：修復本機 server.py 在 macOS Python 環境下呼叫 HTTPS 發生 SSL CERTIFICATE_VERIFY_FAILED 錯誤，自動載入系統根憑證 /etc/ssl/cert.pem
 - **對應完整備份檔**：`backup-v1.11.5-20261202-134438-release.zip`
