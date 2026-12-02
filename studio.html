@@ -17,7 +17,7 @@
   <header class="studio-topbar">
     <div class="studio-brand">
       <span class="studio-badge mono-label">OFFLINE STUDIO</span>
-      <span id="studio-version-badge" class="studio-version-pill mono-label" title="目前站台版本編號（每次更動前皆自動打包備份，可隨時一鍵回溯）">v1.10.0</span>
+      <span id="studio-version-badge" class="studio-version-pill mono-label" title="目前站台版本編號（每次更動前皆自動打包備份，可隨時一鍵回溯）">v1.11.0</span>
       <strong class="studio-title">書齋離線編輯工作台</strong>
       <span id="studio-status" class="studio-status">本機直寫模式 · 斷網可用</span>
     </div>
@@ -30,10 +30,12 @@
       <button type="button" class="studio-tab" data-tab="theme">視覺字級</button>
       <button type="button" class="studio-tab" data-tab="sync">電子報與同步</button>
       <button type="button" class="studio-tab" data-tab="analytics">站台點閱<span id="analytics-tab-badge" class="studio-tab-badge" hidden></span></button>
+      <button type="button" class="studio-tab" data-tab="staff" id="tab-btn-staff">👥 團隊權限</button>
     </nav>
 
     <div class="studio-actions">
       <a href="./" target="_blank" class="studio-btn studio-btn-ghost">前台預覽 ↗</a>
+      <button type="button" id="editor-change-pw-btn" class="studio-btn studio-btn-ghost" hidden title="變更您的小編專屬登入密碼">🔑 修改密碼</button>
       <button type="button" id="global-save-btn" class="studio-btn studio-btn-primary">儲存 ⌘S</button>
       <button type="button" id="lock-studio-btn" class="studio-btn studio-btn-ghost" title="登出並鎖定雙重驗證工作台">鎖定登出</button>
     </div>
@@ -630,7 +632,7 @@
           </p>
 
           <div class="cloud-endpoints-box mono-label">
-            <div>目前站台版本: <strong id="display-site-version">v1.10.0</strong>（變更前自動備份於 <code>backups/personal-site/</code>）</div>
+            <div>目前站台版本: <strong id="display-site-version">v1.11.0</strong>（變更前自動備份於 <code>backups/personal-site/</code>）</div>
             <div>GitHub 倉庫網址: <strong id="display-github-repo">https://github.com/deediaoyeh/personal-site</strong></div>
             <div>GitHub Pages 主站: <strong id="display-github-pages">https://deediaoyeh.github.io/personal-site/</strong></div>
             <div>Google Drive Vault ID: <strong>1n_ZQELr2H9f1Zre0rmntedtvyrohcGxS</strong></div>
@@ -965,7 +967,208 @@
         </div>
       </div>
     </section>
+
+    <!-- ==================== Tab 8: 👥 團隊小編與細分權限管理（僅主管理者可見） ==================== -->
+    <section id="tab-staff" class="studio-panel" hidden>
+      <div class="form-panel-container staff-admin-container">
+        <div class="staff-admin-head">
+          <div>
+            <span class="mono-label kpi-kicker">TEAM &amp; PERMISSIONS · 主管理者專屬</span>
+            <h2 class="panel-heading" style="margin-bottom:4px;">👥 團隊小編帳號與細分權限管理</h2>
+            <p class="panel-desc" style="margin-bottom:0;">
+              指定小編協作文章發文與電子報系統。預設採 <strong>方案 A（帳號＋PBKDF2 專屬密碼）</strong>，並可隨時針對個別小編勾選切換為 <strong>方案 B（強制 Google Authenticator 6 位數 2FA）</strong>；後端伺服器強制驗證權限，停用或調整權限即時生效。
+            </p>
+          </div>
+          <div class="staff-head-actions">
+            <button type="button" id="staff-refresh-btn" class="studio-btn studio-btn-outline">🔄 重新載入名單</button>
+            <button type="button" id="staff-new-btn" class="studio-btn studio-btn-primary">＋ 新增小編</button>
+          </div>
+        </div>
+
+        <div class="staff-admin-grid">
+          <!-- 左側：新增／編輯小編表單 -->
+          <div class="staff-form-card">
+            <div class="staff-card-title-row">
+              <h3 id="staff-form-heading" class="staff-card-title">新增小編帳號</h3>
+              <button type="button" id="staff-form-reset-btn" class="studio-btn studio-btn-ghost" style="padding:4px 10px; font-size:0.78rem;">清空重填</button>
+            </div>
+
+            <form id="staff-editor-form" class="staff-form-fields" autocomplete="off">
+              <div class="staff-field-row">
+                <label class="field-block">
+                  <span class="field-label">小編帳號或 Email（登入用）</span>
+                  <input type="text" id="staff-username" class="studio-field-input mono-label" required placeholder="例如：editor1 或 wang@example.com" />
+                </label>
+                <label class="field-block">
+                  <span class="field-label">顯示名稱（簽名與操作紀錄）</span>
+                  <input type="text" id="staff-display-name" class="studio-field-input" required placeholder="例如：編輯小王" />
+                </label>
+              </div>
+
+              <div class="staff-field-row">
+                <label class="field-block">
+                  <span class="field-label" id="staff-pw-field-label">初始專屬密碼（至少 8 碼；編輯時留空代表不更改）</span>
+                  <div class="staff-pw-gen-row">
+                    <input type="text" id="staff-password" class="studio-field-input mono-label" placeholder="點擊右側自動產生高強度密碼⋯" />
+                    <button type="button" id="staff-gen-pw-btn" class="studio-btn studio-btn-outline">🎲 產生密碼</button>
+                  </div>
+                </label>
+                <label class="field-block">
+                  <span class="field-label">帳號狀態</span>
+                  <select id="staff-status" class="studio-field-input">
+                    <option value="active">🟢 啟用中（允許登入）</option>
+                    <option value="disabled">🔴 已停用（立即撤銷登入權限）</option>
+                  </select>
+                </label>
+              </div>
+
+              <!-- 方案 A / 方案 B 切換開關 -->
+              <div class="staff-2fa-box">
+                <label class="staff-2fa-toggle">
+                  <input type="checkbox" id="staff-require-2fa" />
+                  <span>
+                    <strong>🔐 切換為方案 B：強制啟用 2FA（Google Authenticator 6 位數動態驗證碼）</strong>
+                    <small>未勾選時採「方案 A（帳號＋專屬密碼）」；勾選後系統將為此小編配發獨立 TOTP 金鑰，登入須同時輸入 6 位數驗證碼。</small>
+                  </span>
+                </label>
+                <div id="staff-2fa-secret-panel" class="staff-2fa-secret-panel" hidden>
+                  <div class="staff-2fa-secret-row">
+                    <span class="field-label" style="margin:0;">TOTP 手動設定金鑰 (Base32)</span>
+                    <code id="staff-2fa-secret-code" class="staff-secret-code">儲存後自動產生</code>
+                    <button type="button" id="staff-copy-2fa-btn" class="studio-btn studio-btn-outline" style="padding:4px 10px; font-size:0.78rem;">複製金鑰</button>
+                    <button type="button" id="staff-reset-2fa-btn" class="studio-btn studio-btn-ghost" style="padding:4px 10px; font-size:0.78rem;">重設金鑰</button>
+                  </div>
+                  <p id="staff-2fa-uri-hint" class="staff-2fa-hint"></p>
+                </div>
+              </div>
+
+              <!-- 快速角色範本 -->
+              <div class="staff-presets-box">
+                <span class="field-label">⚡ 快速角色範本（點選後仍可自由勾選下方細項）：</span>
+                <div class="staff-preset-btns">
+                  <button type="button" class="tool-btn staff-preset-btn" data-preset="writer">✍️ 純發文小編</button>
+                  <button type="button" class="tool-btn staff-preset-btn" data-preset="content_mgr">📝 文章管理（含刪文）</button>
+                  <button type="button" class="tool-btn staff-preset-btn" data-preset="nl_draft">📨 電子報草稿＋廣告</button>
+                  <button type="button" class="tool-btn staff-preset-btn" data-preset="full_collab">🌟 發文＋電子報全能</button>
+                  <button type="button" class="tool-btn staff-preset-btn" data-preset="analyst">📊 訂戶與數據助理</button>
+                </div>
+              </div>
+
+              <!-- 精細權限勾選區 -->
+              <div class="staff-perms-grid">
+                <div class="staff-perm-group">
+                  <span class="staff-perm-group-title">✍️ 文章發文管理</span>
+                  <label class="staff-perm-check">
+                    <input type="checkbox" name="staff-perm" value="post_create" />
+                    <span><strong>新增與編輯文章</strong><small>可撰寫、修改長文與知識筆記，並上傳圖片／附屬講義</small></span>
+                  </label>
+                  <label class="staff-perm-check">
+                    <input type="checkbox" name="staff-perm" value="post_delete" />
+                    <span><strong>刪除既有文章</strong><small>獨立開關，關閉可避免小編誤刪既有作品</small></span>
+                  </label>
+                </div>
+
+                <div class="staff-perm-group">
+                  <span class="staff-perm-group-title">📨 電子報系統管理</span>
+                  <label class="staff-perm-check">
+                    <input type="checkbox" name="staff-perm" value="newsletter_draft" />
+                    <span><strong>彙整與編輯電子報草稿</strong><small>可自動彙整、勾選文章產生草稿與寄測試信（不可群發）</small></span>
+                  </label>
+                  <label class="staff-perm-check">
+                    <input type="checkbox" name="staff-perm" value="newsletter_send" />
+                    <span><strong>正式群發與預約排程</strong><small>高權限：可執行全體訂戶正式群發與排程寄出</small></span>
+                  </label>
+                  <label class="staff-perm-check">
+                    <input type="checkbox" name="staff-perm" value="newsletter_ads" />
+                    <span><strong>管理電子報廣告與推薦位</strong><small>可新增、編輯、上下架廣告卡與檢視點擊次數</small></span>
+                  </label>
+                  <label class="staff-perm-check">
+                    <input type="checkbox" name="staff-perm" value="newsletter_subscribers" />
+                    <span><strong>查看訂戶名單與開信報表</strong><small>可檢視訂戶狀態與開信率（關閉以保護訂戶個資）</small></span>
+                  </label>
+                </div>
+
+                <div class="staff-perm-group">
+                  <span class="staff-perm-group-title">🧭 選用擴充權限</span>
+                  <label class="staff-perm-check">
+                    <input type="checkbox" name="staff-perm" value="site_about" />
+                    <span><strong>編輯「關於近況」頁面</strong><small>可更新站長近況與個人簡介文字</small></span>
+                  </label>
+                  <label class="staff-perm-check">
+                    <input type="checkbox" name="staff-perm" value="analytics_view" />
+                    <span><strong>查看「站台點閱與悄悄話」</strong><small>可檢視全站閱讀數據與讀者私密留言信箱</small></span>
+                  </label>
+                </div>
+              </div>
+
+              <label class="field-block">
+                <span class="field-label">管理者備註（選填）</span>
+                <input type="text" id="staff-note" class="studio-field-input" placeholder="例如：負責週二筆記校稿與雙週報廣告上架⋯" />
+              </label>
+
+              <div class="staff-form-footer">
+                <button type="submit" id="staff-save-btn" class="studio-btn studio-btn-primary">💾 儲存小編帳號與權限</button>
+                <button type="button" id="staff-copy-invite-btn" class="studio-btn studio-btn-outline" hidden>📋 複製小編登入資訊</button>
+              </div>
+              <div id="staff-form-msg" class="staff-form-msg" aria-live="polite"></div>
+            </form>
+          </div>
+
+          <!-- 右側：現有小編清單 ＋ 團隊操作稽核紀錄 -->
+          <div class="staff-side-col">
+            <div class="staff-list-card">
+              <div class="staff-card-title-row">
+                <h3 class="staff-card-title">已授權小編名單 (<span id="staff-count-badge">0</span>)</h3>
+                <span class="mono-label" style="font-size:0.75rem; color:var(--ink-muted);">登入網址：公開站台 /studio.html</span>
+              </div>
+              <div id="staff-list-container" class="staff-list-container">
+                <p style="color:var(--ink-muted); font-size:0.86rem;">載入小編名單中⋯</p>
+              </div>
+            </div>
+
+            <div class="staff-audit-card">
+              <div class="staff-card-title-row">
+                <h3 class="staff-card-title">📋 團隊操作稽核紀錄（最新 80 筆）</h3>
+                <button type="button" id="staff-audit-refresh-btn" class="studio-btn studio-btn-ghost" style="padding:4px 10px; font-size:0.78rem;">重新整理</button>
+              </div>
+              <div id="staff-audit-container" class="staff-audit-container">
+                <p style="color:var(--ink-muted); font-size:0.86rem;">尚無紀錄</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
+
+  <!-- 小編自行變更專屬密碼彈窗 -->
+  <div id="editor-pw-modal" class="studio-modal-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="editor-pw-modal-title">
+    <div class="studio-modal-dialog" style="max-width:460px;">
+      <div class="studio-modal-header">
+        <div>
+          <span class="mono-label" style="font-size:0.72rem; color:var(--accent);">EDITOR ACCOUNT SECURITY</span>
+          <h2 id="editor-pw-modal-title" class="studio-modal-title">🔑 變更您的小編專屬密碼</h2>
+        </div>
+        <button type="button" id="close-editor-pw-modal-btn" class="studio-btn studio-btn-ghost">關閉</button>
+      </div>
+      <form id="editor-pw-form" class="staff-form-fields" style="padding:18px 22px;" autocomplete="off">
+        <label class="field-block">
+          <span class="field-label">目前密碼</span>
+          <input type="password" id="editor-cur-pw" class="studio-field-input" required placeholder="輸入目前使用的密碼⋯" />
+        </label>
+        <label class="field-block">
+          <span class="field-label">新密碼（至少 8 碼）</span>
+          <input type="password" id="editor-new-pw" class="studio-field-input" required minlength="8" placeholder="輸入新密碼⋯" />
+        </label>
+        <label class="field-block">
+          <span class="field-label">再次確認新密碼</span>
+          <input type="password" id="editor-new-pw2" class="studio-field-input" required minlength="8" placeholder="再輸入一次新密碼⋯" />
+        </label>
+        <div id="editor-pw-msg" class="staff-form-msg"></div>
+        <button type="submit" id="editor-pw-submit-btn" class="studio-btn studio-btn-primary">確認更新密碼</button>
+      </form>
+    </div>
+  </div>
 
   <!-- 隱藏本機圖片與檔案選擇器（亦支援直接拖曳檔案進任何編輯區） -->
   <input type="file" id="hidden-photo-input" accept="image/*" multiple hidden />
@@ -1011,10 +1214,11 @@
     </div>
   </div>
 
-  <script src="./site.config.js?v=20261202085000"></script>
-  <script src="./studio-cloud-client.js?v=20261202085000"></script>
-  <script src="./studio.js?v=20261202085000"></script>
-  <script src="./studio-media.js?v=20261202085000"></script>
-  <script src="./studio-analytics.js?v=20261202085000"></script>
+  <script src="./site.config.js?v=20261202091500"></script>
+  <script src="./studio-cloud-client.js?v=20261202091500"></script>
+  <script src="./studio.js?v=20261202091500"></script>
+  <script src="./studio-media.js?v=20261202091500"></script>
+  <script src="./studio-analytics.js?v=20261202091500"></script>
+  <script src="./studio-staff.js?v=20261202091500"></script>
 </body>
 </html>

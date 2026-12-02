@@ -45,8 +45,16 @@
     }
   }
 
-  function saveSession(token, csrf, expiresAt) {
-    sessionStorage.setItem(SESSION_KEY, JSON.stringify({ token, csrf, expiresAt }));
+  function saveSession(token, csrf, expiresAt, user) {
+    sessionStorage.setItem(
+      SESSION_KEY,
+      JSON.stringify({
+        token,
+        csrf,
+        expiresAt,
+        user: user || { role: "owner", username: "owner", displayName: "主管理者", permissions: ["*"], require2fa: true },
+      })
+    );
   }
 
   function clearSession() {
@@ -177,6 +185,13 @@
           });
         }
 
+        if (data && data.forbidden) {
+          return new Response(JSON.stringify(data), {
+            status: 403,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+
         const status = data && data.ok === false ? 400 : 200;
         return new Response(JSON.stringify(data), {
           status,
@@ -208,23 +223,33 @@
     overlay.className = "cloud-auth-overlay";
     overlay.innerHTML = `
       <div class="cloud-auth-card" role="dialog" aria-modal="true" aria-labelledby="cloud-gate-title">
-        <span class="cloud-gate-kicker">CLOUD SECURITY GATE · 雲端雙重驗證閘門</span>
+        <span class="cloud-gate-kicker">CLOUD SECURITY GATE · 雲端安全驗證閘門</span>
         <h1 id="cloud-gate-title" class="cloud-gate-title">書齋雲端編輯工作台</h1>
-        <p class="cloud-gate-desc">
-          此工作台直接連通 GitHub 主站、Google 雲端硬碟與站長點閱儀表板，受 <strong>PBKDF2-SHA256 六十萬次雜湊 ＋ RFC 6238 TOTP 六位數動態驗證碼</strong> 嚴謹保護。
-          連續驗證失敗 5 次將自動鎖定 15 分鐘，單次憑證 2 小時自動失效。
+
+        <div class="cloud-role-switch" role="tablist" aria-label="登入身分切換">
+          <button type="button" id="gate-tab-owner" class="cloud-role-tab is-active" role="tab" aria-selected="true">🔐 主管理者 (2FA)</button>
+          <button type="button" id="gate-tab-editor" class="cloud-role-tab" role="tab" aria-selected="false">✍️ 小編團隊登入</button>
+        </div>
+
+        <p id="cloud-gate-desc" class="cloud-gate-desc">
+          主管理者登入受 <strong>PBKDF2-SHA256 六十萬次雜湊 ＋ RFC 6238 TOTP 六位數動態驗證碼</strong> 嚴謹保護。
+          連續失敗 5 次鎖定 15 分鐘，單次憑證 2 小時自動失效。
         </p>
 
         <form id="cloud-login-form" class="cloud-gate-form" autocomplete="off">
+          <label id="cloud-username-wrap" class="cloud-gate-field" hidden>
+            <span>小編帳號或 Email</span>
+            <input type="text" id="cloud-login-username" placeholder="輸入主管理者配發的帳號或 Email⋯" spellcheck="false" autocapitalize="off" />
+          </label>
           <div class="cloud-gate-field">
-            <label for="cloud-login-pw">第一因素：主管理密碼 (Master Passphrase)</label>
+            <label for="cloud-login-pw" id="cloud-pw-label">第一因素：主管理密碼 (Master Passphrase)</label>
             <div class="pw-input-wrap">
               <input type="password" id="cloud-login-pw" required autofocus placeholder="輸入主管理密碼⋯" spellcheck="false" autocapitalize="off" />
               <button type="button" id="toggle-cloud-pw-btn" class="pw-toggle-btn" aria-pressed="false" title="切換顯示或隱藏輸入的密碼文字">顯示密碼</button>
             </div>
           </div>
-          <label class="cloud-gate-field">
-            <span>第二因素：6 位數動態驗證碼（或單次緊急恢復碼）</span>
+          <label id="cloud-2fa-wrap" class="cloud-gate-field">
+            <span id="cloud-2fa-label">第二因素：6 位數動態驗證碼（或單次緊急恢復碼）</span>
             <input type="text" id="cloud-login-2fa" required placeholder="6 位數驗證碼 或 XXXX-XXXX-XXXX" class="cloud-code-input" />
           </label>
           <div id="cloud-gate-error" class="cloud-gate-error" role="alert"></div>
@@ -242,11 +267,73 @@
     const errEl = overlay.querySelector("#cloud-gate-error");
     if (initialErr) errEl.textContent = initialErr;
 
+    let loginMode = "owner";
+    let editorRequire2fa = false;
+    const tabOwner = overlay.querySelector("#gate-tab-owner");
+    const tabEditor = overlay.querySelector("#gate-tab-editor");
+    const descEl = overlay.querySelector("#cloud-gate-desc");
+    const userWrap = overlay.querySelector("#cloud-username-wrap");
+    const userInput = overlay.querySelector("#cloud-login-username");
+    const pwLabel = overlay.querySelector("#cloud-pw-label");
+    const pwInputEl = overlay.querySelector("#cloud-login-pw");
+    const twoFaWrap = overlay.querySelector("#cloud-2fa-wrap");
+    const twoFaLabel = overlay.querySelector("#cloud-2fa-label");
+    const twoFaInput = overlay.querySelector("#cloud-login-2fa");
+
+    function setLoginMode(mode) {
+      loginMode = mode === "editor" ? "editor" : "owner";
+      errEl.textContent = "";
+      const isEd = loginMode === "editor";
+      tabOwner.classList.toggle("is-active", !isEd);
+      tabOwner.setAttribute("aria-selected", String(!isEd));
+      tabEditor.classList.toggle("is-active", isEd);
+      tabEditor.setAttribute("aria-selected", String(isEd));
+      userWrap.hidden = !isEd;
+      userInput.required = isEd;
+      if (isEd) {
+        descEl.innerHTML =
+          "小編採 <strong>PBKDF2-SHA256 專屬密碼</strong> 登入（僅開放主管理者勾選授權之模組）；若主管理者已為此帳號開啟 <strong>方案 B (2FA)</strong>，系統將自動要求 6 位數動態驗證碼。";
+        pwLabel.textContent = "小編專屬密碼";
+        pwInputEl.placeholder = "輸入小編專屬密碼⋯";
+        twoFaWrap.hidden = !editorRequire2fa;
+        twoFaInput.required = editorRequire2fa;
+        twoFaLabel.textContent = "安全強化 (方案 B)：6 位數 Google Authenticator 動態驗證碼";
+        twoFaInput.placeholder = "輸入 6 位數驗證碼⋯";
+        requestAnimationFrame(() => userInput.focus());
+      } else {
+        editorRequire2fa = false;
+        descEl.innerHTML =
+          "主管理者登入受 <strong>PBKDF2-SHA256 六十萬次雜湊 ＋ RFC 6238 TOTP 六位數動態驗證碼</strong> 嚴謹保護。連續失敗 5 次鎖定 15 分鐘，單次憑證 2 小時自動失效。";
+        pwLabel.textContent = "第一因素：主管理密碼 (Master Passphrase)";
+        pwInputEl.placeholder = "輸入主管理密碼⋯";
+        twoFaWrap.hidden = false;
+        twoFaInput.required = true;
+        twoFaLabel.textContent = "第二因素：6 位數動態驗證碼（或單次緊急恢復碼）";
+        twoFaInput.placeholder = "6 位數驗證碼 或 XXXX-XXXX-XXXX";
+        requestAnimationFrame(() => pwInputEl.focus());
+      }
+    }
+
+    tabOwner.addEventListener("click", () => setLoginMode("owner"));
+    tabEditor.addEventListener("click", () => setLoginMode("editor"));
+
+    // 帳號輸入完成失焦時先探測是否啟用方案 B (2FA)，即時展開驗證碼欄位
+    userInput.addEventListener("blur", async () => {
+      if (loginMode !== "editor") return;
+      const uname = userInput.value.trim();
+      if (!uname) return;
+      try {
+        const info = await postHubJson({ action: "studio_auth_salt", username: uname });
+        editorRequire2fa = Boolean(info && info.require2fa);
+        twoFaWrap.hidden = !editorRequire2fa;
+        twoFaInput.required = editorRequire2fa;
+      } catch (_) {}
+    });
+
     requestAnimationFrame(() => {
       document.getElementById("cloud-login-pw")?.focus();
     });
 
-    const pwInputEl = overlay.querySelector("#cloud-login-pw");
     const pwToggleBtn = overlay.querySelector("#toggle-cloud-pw-btn");
     pwToggleBtn?.addEventListener("click", () => {
       if (!pwInputEl) return;
@@ -266,30 +353,41 @@
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       errEl.textContent = "";
-      const pw = document.getElementById("cloud-login-pw").value;
-      const code = document.getElementById("cloud-login-2fa").value.trim();
+      const isEd = loginMode === "editor";
+      const uname = isEd ? userInput.value.trim() : "";
+      const pw = pwInputEl.value;
+      const code = twoFaInput.value.trim();
       const btn = overlay.querySelector("#cloud-gate-submit");
       btn.disabled = true;
-      btn.textContent = "密碼學雙重驗證中⋯";
+      btn.textContent = isEd ? "小編身分驗證中⋯" : "密碼學雙重驗證中⋯";
 
       try {
-        const saltInfo = await postHubJson({ action: "studio_auth_salt" });
+        const saltInfo = await postHubJson(isEd ? { action: "studio_auth_salt", username: uname } : { action: "studio_auth_salt" });
         if (!saltInfo || !saltInfo.ok || !saltInfo.configured || !saltInfo.saltHex) {
-          throw new Error(saltInfo?.message || "雲端雙重驗證金鑰尚未就緒");
+          throw new Error(saltInfo?.message || "雲端驗證金鑰尚未就緒");
+        }
+
+        if (isEd && saltInfo.require2fa && !code) {
+          editorRequire2fa = true;
+          twoFaWrap.hidden = false;
+          twoFaInput.required = true;
+          twoFaInput.focus();
+          throw new Error("此小編帳號已啟用「方案 B 雙重驗證」，請輸入 Google Authenticator 6 位數動態驗證碼。");
         }
 
         const dkHex = await derivePbkdf2Hex(pw, saltInfo.saltHex, saltInfo.iterations || 600000);
-        const loginRes = await postHubJson({
-          action: "studio_auth_login",
-          dkHex,
-          secondFactor: code,
-        });
+        const loginRes = await postHubJson(
+          isEd
+            ? { action: "studio_auth_login", loginMode: "editor", username: uname, dkHex, secondFactor: code }
+            : { action: "studio_auth_login", loginMode: "owner", dkHex, secondFactor: code }
+        );
 
         if (!loginRes || !loginRes.ok) {
-          throw new Error(loginRes?.message || "主管理密碼或 6 位數驗證碼不正確");
+          throw new Error(loginRes?.message || (isEd ? "小編帳號或密碼不正確" : "主管理密碼或 6 位數驗證碼不正確"));
         }
 
-        saveSession(loginRes.token, loginRes.csrfToken, loginRes.expiresAt);
+        saveSession(loginRes.token, loginRes.csrfToken, loginRes.expiresAt, loginRes.user);
+        window.__STUDIO_AUTH_USER__ = loginRes.user || null;
         window.__STUDIO_CLOUD_LOCKED__ = false;
         overlay.remove();
         document.documentElement.classList.remove("cloud-auth-locked");
@@ -306,11 +404,22 @@
     const sess = readSession();
     if (sess) {
       window.__STUDIO_CLOUD_LOCKED__ = false;
+      window.__STUDIO_AUTH_USER__ = sess.user || null;
       document.documentElement.classList.remove("cloud-auth-locked");
       const badge = document.querySelector(".studio-badge");
-      if (badge) badge.textContent = "CLOUD STUDIO · 2FA";
+      if (badge) {
+        badge.textContent =
+          sess.user && sess.user.role === "editor"
+            ? `EDITOR · ${sess.user.displayName || sess.user.username}`
+            : "CLOUD STUDIO · 2FA";
+      }
       const status = document.getElementById("studio-status");
-      if (status) status.textContent = "雲端即時直寫模式 · 存檔即同步";
+      if (status) {
+        status.textContent =
+          sess.user && sess.user.role === "editor"
+            ? "小編協作模式 · 依主管理者授權開放功能"
+            : "雲端即時直寫模式 · 存檔即同步";
+      }
     } else {
       showCloudAuthGate();
     }

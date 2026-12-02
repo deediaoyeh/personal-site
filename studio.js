@@ -130,6 +130,9 @@
       state.manifest = data.manifest;
       state.webFiles = data.webFiles || [];
       state.media = data.media || [];
+      if (data.authUser && typeof window.__STUDIO_APPLY_PERMISSIONS__ === "function") {
+        window.__STUDIO_APPLY_PERMISSIONS__(data.authUser);
+      }
 
       populateConfigForms();
       populateThemeForm();
@@ -368,6 +371,9 @@
           loadNewsletterRecords();
           renderUnsentArticlePicker();
           renderNewsletterAdsManager();
+        }
+        if (state.activeTab === "staff" && typeof window.__STUDIO_LOAD_STAFF__ === "function") {
+          window.__STUDIO_LOAD_STAFF__();
         }
       });
     });
@@ -2485,7 +2491,7 @@
       const res = await fetch("/api/studio/config", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(state.config)
+        body: JSON.stringify({ config: state.config, scope: "ads" })
       });
       const data = await res.json();
       if (!res.ok || data.ok === false) throw new Error(data.message || "儲存失敗");
@@ -3071,21 +3077,24 @@
     setStatus("正在寫入網站檔案⋯");
 
     try {
+      const authUser = window.__STUDIO_AUTH_USER__;
+      const isEditor = authUser && authUser.role === "editor";
       const saveContent = state.activeTab === "content" || state.dirtyScopes.content;
-      const saveHtml = state.activeTab === "html" || state.dirtyScopes.html;
-      const saveTheme = state.activeTab === "theme" || state.dirtyScopes.theme;
+      const saveHtml = !isEditor && (state.activeTab === "html" || state.dirtyScopes.html);
+      const saveTheme = !isEditor && (state.activeTab === "theme" || state.dirtyScopes.theme);
       const saveConfig =
-        state.activeTab === "brand" ||
+        (!isEditor && state.activeTab === "brand") ||
         state.activeTab === "about" ||
         state.activeTab === "sync" ||
         state.dirtyScopes.config;
 
       if (saveConfig) {
         const config = collectConfigFromForms();
+        const scope = isEditor ? (state.activeTab === "about" ? "about" : "ads") : "";
         const res = await fetch("/api/studio/config", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ config })
+          body: JSON.stringify(scope ? { config, scope } : { config })
         });
         const data = await res.json();
         if (!data.ok) throw new Error(data.message || "儲存網站設定失敗");

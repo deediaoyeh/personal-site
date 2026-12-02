@@ -62,6 +62,7 @@ EXCLUDED_STUDIO_FILES = {
     "studio-media.js",
     "studio-cloud-client.js",
     "studio-analytics.js",
+    "studio-staff.js",
 }
 
 # =========================================================================
@@ -1072,6 +1073,13 @@ class StudioHandler(SimpleHTTPRequestHandler):
                     {
                         "ok": True,
                         "csrfToken": sess["csrf"],
+                        "authUser": {
+                            "role": "owner",
+                            "username": "owner",
+                            "displayName": "主管理者",
+                            "permissions": ["*"],
+                            "require2fa": True,
+                        },
                         "config": read_site_config(),
                         "theme": read_theme_config(),
                         "manifest": manifest,
@@ -1080,6 +1088,37 @@ class StudioHandler(SimpleHTTPRequestHandler):
                         "git": get_git_status_summary(),
                     }
                 )
+                return
+
+            if clean_path == "/api/studio/me":
+                self._send_json(
+                    {
+                        "ok": True,
+                        "user": {
+                            "role": "owner",
+                            "username": "owner",
+                            "displayName": "主管理者",
+                            "permissions": ["*"],
+                            "require2fa": True,
+                        },
+                    }
+                )
+                return
+
+            if clean_path == "/api/studio/staff":
+                try:
+                    res = call_newsletter_hub_secure("staff_admin_proxy", {"op": "list"})
+                    self._send_json(res, HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST)
+                except Exception as exc:
+                    self._send_json({"ok": False, "message": f"讀取團隊小編名單失敗：{exc}"}, HTTPStatus.BAD_GATEWAY)
+                return
+
+            if clean_path == "/api/studio/audit":
+                try:
+                    res = call_newsletter_hub_secure("staff_admin_proxy", {"op": "audit"})
+                    self._send_json(res, HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST)
+                except Exception as exc:
+                    self._send_json({"ok": False, "message": f"讀取團隊操作紀錄失敗：{exc}"}, HTTPStatus.BAD_GATEWAY)
                 return
 
             if clean_path == "/api/studio/media":
@@ -1394,6 +1433,22 @@ class StudioHandler(SimpleHTTPRequestHandler):
                         "git": get_git_status_summary(),
                     }
                 )
+                return
+
+            if clean_path == "/api/studio/staff":
+                try:
+                    res = call_newsletter_hub_secure("staff_admin_proxy", {"op": "save", "staff": data})
+                    self._send_json(res, HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST)
+                except Exception as exc:
+                    self._send_json({"ok": False, "message": f"儲存小編設定失敗：{exc}"}, HTTPStatus.BAD_GATEWAY)
+                return
+
+            if clean_path == "/api/studio/staff/delete":
+                try:
+                    res = call_newsletter_hub_secure("staff_admin_proxy", {"op": "delete", "staff": data})
+                    self._send_json(res, HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST)
+                except Exception as exc:
+                    self._send_json({"ok": False, "message": f"移除小編失敗：{exc}"}, HTTPStatus.BAD_GATEWAY)
                 return
 
             if clean_path == "/api/studio/analytics/test-ping":

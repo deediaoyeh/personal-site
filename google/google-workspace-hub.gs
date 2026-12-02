@@ -52,6 +52,19 @@ const SHEET_RESONANCE = "Resonance";
 const SHEET_FEEDBACK = "ReaderFeedback";
 const SHEET_NEWSLETTER_OPENS = "NewsletterOpens";
 const SHEET_AD_CLICKS = "NewsletterAdClicks";
+const SHEET_STAFF = "StudioStaff";
+const SHEET_AUDIT = "StudioAuditLog";
+
+const ALL_EDITOR_PERMISSIONS = [
+  "post_create",
+  "post_delete",
+  "newsletter_draft",
+  "newsletter_send",
+  "newsletter_ads",
+  "newsletter_subscribers",
+  "site_about",
+  "analytics_view"
+];
 
 // ── 密碼學常數時間比對與試算表防公式注入工具 ─────────────────────────────
 function constantTimeEqual(inputStr, secretStr) {
@@ -227,6 +240,32 @@ function setupSheets() {
     fbSheet.appendRow(["時間 (ISO)", "文章標題", "文章路徑", "讀者稱呼或信箱", "私密回饋內容"]);
     fbSheet.getRange("A1:E1").setFontWeight("bold");
   }
+
+  let staffSheet = ss.getSheetByName(SHEET_STAFF);
+  if (!staffSheet) {
+    staffSheet = ss.insertSheet(SHEET_STAFF);
+    staffSheet.appendRow([
+      "帳號 (Username/Email)",
+      "顯示名稱",
+      "狀態 (active/disabled)",
+      "SaltHex",
+      "VerifierHex",
+      "啟用 2FA (true/false)",
+      "TOTP Secret",
+      "權限清單 (JSON)",
+      "建立時間 (ISO)",
+      "最後登入時間 (ISO)",
+      "備註"
+    ]);
+    staffSheet.getRange("A1:K1").setFontWeight("bold");
+  }
+
+  let auditSheet = ss.getSheetByName(SHEET_AUDIT);
+  if (!auditSheet) {
+    auditSheet = ss.insertSheet(SHEET_AUDIT);
+    auditSheet.appendRow(["時間 (ISO)", "操作者帳號", "角色", "動作", "對象與詳情"]);
+    auditSheet.getRange("A1:E1").setFontWeight("bold");
+  }
 }
 
 /**
@@ -286,8 +325,32 @@ function doPost(e) {
       return handleReaderFeedback(payload);
     }
 
-    // ── 雲端編輯工作台雙重驗證 (2FA) 與 GitHub 原子讀寫閘門 ────────────────
+    // ── 雲端編輯工作台雙重驗證 (2FA) 與小編權限閘門 ────────────────
     if (payload.action === "studio_auth_salt") {
+      const reqUser = normalizeStaffUsername(payload.username || "");
+      if (reqUser && reqUser !== "owner") {
+        const staff = findStaffByUsername(reqUser);
+        if (staff && staff.status === "active" && staff.saltHex) {
+          return jsonResponse({
+            ok: true,
+            configured: true,
+            mode: "editor",
+            saltHex: staff.saltHex,
+            require2fa: Boolean(staff.require2fa && staff.totpSecret),
+            iterations: 600000
+          });
+        }
+        // 帳號不存在時仍回傳決定性假 saltHex，防止外部枚舉小編名單
+        const fakeSalt = sha256HexUtf8("fake-staff-salt:" + reqUser + ":" + String(HUB_CONFIG.STUDIO_JWT_SECRET || "salt")).slice(0, 32);
+        return jsonResponse({
+          ok: true,
+          configured: true,
+          mode: "editor",
+          saltHex: fakeSalt,
+          require2fa: false,
+          iterations: 600000
+        });
+      }
       const configured = Boolean(
         HUB_CONFIG.STUDIO_SALT_HEX &&
           HUB_CONFIG.STUDIO_VERIFIER_HEX &&
@@ -297,7 +360,9 @@ function doPost(e) {
       return jsonResponse({
         ok: true,
         configured: configured,
+        mode: "owner",
         saltHex: configured ? HUB_CONFIG.STUDIO_SALT_HEX : "",
+        require2fa: true,
         iterations: 600000
       });
     }
@@ -310,7 +375,7 @@ function doPost(e) {
       return handleStudioCloudApi(payload);
     }
 
-    // 嚴格預設拒絕 (Fail-Closed)：必須持有正確 SYNC_TOKEN 方可寫入或發送電子報／教材上傳授權
+    // 嚴格預設拒絕 (Fail-Closed)：必須持有正確 SYNC_TOKEN 方可寫入或發送電子報／教材上傳授權／本機團隊管理代理
     if (
       payload.action === "save_draft" ||
       payload.action === "send_test_newsletter" ||
@@ -320,7 +385,8 @@ function doPost(e) {
       payload.action === "newsletter_records" ||
       payload.action === "resource_init_upload" ||
       payload.action === "resource_finalize_upload" ||
-      payload.action === "resource_upload_release_asset"
+      payload.action === "resource_upload_release_asset" ||
+      payload.action === "staff_admin_proxy"
     ) {
       if (!constantTimeEqual(String(payload.token || ""), HUB_CONFIG.SYNC_TOKEN)) {
         return jsonResponse({ ok: false, message: "拒絕存取：缺少或無效的同步金鑰 (SYNC_TOKEN)" });
@@ -335,6 +401,15 @@ function doPost(e) {
         if (payload.action === "resource_init_upload") return handleInitResourceResumableUpload(payload);
         if (payload.action === "resource_finalize_upload") return handleFinalizeResourceUpload(payload);
         if (payload.action === "resource_upload_release_asset") return handleUploadResourceReleaseAsset(payload);
+        if (payload.action === "staff_admin_proxy") {
+          const localOwnerAuth = { ok: true, role: "owner", username: "owner", displayName: "主管理者（本機）", permissions: ["*"] };
+          const op = String(payload.op || "");
+          if (op === "list") return handleStaffList();
+          if (op === "save") return handleStaffSave(payload.staff || {}, localOwnerAuth);
+          if (op === "delete") return handleStaffDelete(payload.staff || {}, localOwnerAuth);
+          if (op === "audit") return handleAuditList();
+          return jsonResponse({ ok: false, message: "未知的團隊管理操作" });
+        }
       } catch (authErr) {
         return jsonResponse({
           ok: false,
@@ -2189,13 +2264,319 @@ function verifyTotp6(secretB32, rawInput) {
   return false;
 }
 
-function signStudioJwt() {
+function normalizeStaffUsername(raw) {
+  return String(raw || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9._@\-]/g, "")
+    .slice(0, 80);
+}
+
+function sanitizeStaffPermissions(rawList) {
+  const arr = Array.isArray(rawList) ? rawList : [];
+  const out = [];
+  for (let i = 0; i < arr.length; i++) {
+    const p = String(arr[i] || "").trim();
+    if (ALL_EDITOR_PERMISSIONS.indexOf(p) >= 0 && out.indexOf(p) < 0) {
+      out.push(p);
+    }
+  }
+  return out;
+}
+
+function generateBase32Secret(len) {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  const count = len || 32;
+  let out = "";
+  const seed = Utilities.getUuid() + ":" + Utilities.getUuid() + ":" + String(Date.now());
+  const bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, seed, Utilities.Charset.UTF_8);
+  for (let i = 0; i < count; i++) {
+    const b = ((bytes[i % bytes.length] & 0xff) ^ Math.floor(Math.random() * 256)) & 31;
+    out += alphabet.charAt(b);
+  }
+  return out;
+}
+
+function getStaffRecords() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(SHEET_STAFF);
+  if (!sheet || sheet.getLastRow() < 2) return [];
+  const values = sheet.getRange(2, 1, sheet.getLastRow() - 1, 11).getValues();
+  const list = [];
+  for (let i = 0; i < values.length; i++) {
+    const r = values[i];
+    const username = normalizeStaffUsername(r[0]);
+    if (!username) continue;
+    let perms = [];
+    try {
+      perms = sanitizeStaffPermissions(JSON.parse(String(r[7] || "[]")));
+    } catch (_) {
+      perms = [];
+    }
+    list.push({
+      rowIndex: i + 2,
+      username: username,
+      displayName: String(r[1] || username).trim(),
+      status: String(r[2] || "active").trim().toLowerCase() === "disabled" ? "disabled" : "active",
+      saltHex: String(r[3] || "").trim().toLowerCase(),
+      verifierHex: String(r[4] || "").trim().toLowerCase(),
+      require2fa: String(r[5] || "").trim().toLowerCase() === "true",
+      totpSecret: String(r[6] || "").trim().toUpperCase(),
+      permissions: perms,
+      createdAt: String(r[8] || "").trim(),
+      lastLoginAt: String(r[9] || "").trim(),
+      note: String(r[10] || "").trim()
+    });
+  }
+  return list;
+}
+
+function findStaffByUsername(username) {
+  const target = normalizeStaffUsername(username);
+  if (!target) return null;
+  const list = getStaffRecords();
+  for (let i = 0; i < list.length; i++) {
+    if (list[i].username === target) return list[i];
+  }
+  return null;
+}
+
+function appendStudioAudit(auth, actionName, detail) {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName(SHEET_AUDIT);
+    if (!sheet) return;
+    appendSafeTextRow(
+      sheet,
+      [
+        new Date().toISOString(),
+        (auth && auth.username) || "owner",
+        (auth && auth.role) || "owner",
+        String(actionName || "").slice(0, 60),
+        String(detail || "").slice(0, 300)
+      ],
+      [40, 80, 20, 80, 320]
+    );
+  } catch (_) {}
+}
+
+function hasStudioPermission(auth, perm) {
+  if (!auth || !auth.ok) return false;
+  if (auth.role === "owner") return true;
+  const perms = Array.isArray(auth.permissions) ? auth.permissions : [];
+  return perms.indexOf("*") >= 0 || perms.indexOf(perm) >= 0;
+}
+
+function buildStaffPublicView(item, includeSecret) {
+  const issuer = encodeURIComponent("低調走過書齋");
+  const label = encodeURIComponent("低調走過書齋:" + item.username);
+  const otpauthUri = item.totpSecret
+    ? `otpauth://totp/${label}?secret=${item.totpSecret}&issuer=${issuer}&digits=6&period=30`
+    : "";
+  const obj = {
+    username: item.username,
+    displayName: item.displayName,
+    status: item.status,
+    require2fa: item.require2fa,
+    hasTotpSecret: Boolean(item.totpSecret),
+    permissions: item.permissions,
+    createdAt: item.createdAt,
+    lastLoginAt: item.lastLoginAt,
+    note: item.note
+  };
+  if (includeSecret && item.totpSecret) {
+    obj.totpSecret = item.totpSecret;
+    obj.otpauthUri = otpauthUri;
+  }
+  return obj;
+}
+
+function handleStaffList() {
+  const list = getStaffRecords().map((item) => buildStaffPublicView(item, true));
+  return jsonResponse({ ok: true, staff: list, availablePermissions: ALL_EDITOR_PERMISSIONS });
+}
+
+function handleStaffSave(data, auth) {
+  const username = normalizeStaffUsername(data.username || "");
+  if (!username || username.length < 2) {
+    return jsonResponse({ ok: false, message: "請填寫有效的小編帳號或 Email（至少 2 碼英數）" });
+  }
+  if (username === "owner" || username === "admin") {
+    return jsonResponse({ ok: false, message: "帳號名稱不可使用保留字 owner 或 admin" });
+  }
+
+  const displayName = String(data.displayName || username).trim().slice(0, 40) || username;
+  const status = String(data.status || "active").trim().toLowerCase() === "disabled" ? "disabled" : "active";
+  const require2fa = Boolean(data.require2fa);
+  const permissions = sanitizeStaffPermissions(data.permissions);
+  const note = String(data.note || "").trim().slice(0, 160);
+  const newSaltHex = String(data.saltHex || "").trim().toLowerCase();
+  const newDkHex = String(data.dkHex || "").trim().toLowerCase();
+  const resetTotp = Boolean(data.resetTotp);
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(SHEET_STAFF);
+  const existing = findStaffByUsername(username);
+  const nowIso = new Date().toISOString();
+
+  let saltHex = existing ? existing.saltHex : "";
+  let verifierHex = existing ? existing.verifierHex : "";
+  if (newDkHex) {
+    if (!/^[a-f0-9]{32,64}$/.test(newSaltHex) || !/^[a-f0-9]{64}$/.test(newDkHex)) {
+      return jsonResponse({ ok: false, message: "密碼雜湊格式不正確，請重新輸入密碼" });
+    }
+    saltHex = newSaltHex;
+    verifierHex = sha256HexUtf8("studio-v1:" + newDkHex);
+  } else if (!existing) {
+    return jsonResponse({ ok: false, message: "新增小編時必須設定初始登入密碼" });
+  }
+
+  let totpSecret = existing ? existing.totpSecret : "";
+  if (require2fa && (!totpSecret || resetTotp)) {
+    totpSecret = generateBase32Secret(32);
+  } else if (resetTotp && totpSecret) {
+    totpSecret = generateBase32Secret(32);
+  }
+
+  const rowValues = [
+    safeCell(username, 80),
+    safeCell(displayName, 40),
+    safeCell(status, 20),
+    safeCell(saltHex, 80),
+    safeCell(verifierHex, 80),
+    safeCell(require2fa ? "true" : "false", 10),
+    safeCell(totpSecret, 64),
+    safeCell(JSON.stringify(permissions), 500),
+    safeCell(existing ? existing.createdAt || nowIso : nowIso, 40),
+    safeCell(existing ? existing.lastLoginAt || "" : "", 40),
+    safeCell(note, 180)
+  ];
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(8000);
+  try {
+    if (existing) {
+      const range = sheet.getRange(existing.rowIndex, 1, 1, 11);
+      range.setNumberFormat("@");
+      range.setValues([rowValues]);
+    } else {
+      const nextRow = sheet.getLastRow() + 1;
+      const range = sheet.getRange(nextRow, 1, 1, 11);
+      range.setNumberFormat("@");
+      range.setValues([rowValues]);
+    }
+  } finally {
+    lock.releaseLock();
+  }
+
+  appendStudioAudit(
+    auth,
+    existing ? "更新小編權限" : "新增小編帳號",
+    `${displayName} (${username}) · 狀態:${status} · 2FA:${require2fa ? "開啟" : "關閉"} · 權限:[${permissions.join(",")}]`
+  );
+
+  const saved = findStaffByUsername(username);
+  return jsonResponse({
+    ok: true,
+    message: existing ? `已更新小編「${displayName}」設定` : `已建立小編「${displayName}」帳號`,
+    saved: saved ? buildStaffPublicView(saved, true) : null,
+    staff: getStaffRecords().map((item) => buildStaffPublicView(item, true))
+  });
+}
+
+function handleStaffDelete(data, auth) {
+  const username = normalizeStaffUsername(data.username || "");
+  if (!username) return jsonResponse({ ok: false, message: "缺少要刪除的小編帳號" });
+  const existing = findStaffByUsername(username);
+  if (!existing) return jsonResponse({ ok: false, message: "找不到此小編帳號" });
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(SHEET_STAFF);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(8000);
+  try {
+    sheet.deleteRow(existing.rowIndex);
+  } finally {
+    lock.releaseLock();
+  }
+  appendStudioAudit(auth, "刪除小編帳號", `${existing.displayName} (${username})`);
+  return jsonResponse({
+    ok: true,
+    message: `已移除小編「${existing.displayName}」`,
+    staff: getStaffRecords().map((item) => buildStaffPublicView(item, true))
+  });
+}
+
+function handleAuditList() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(SHEET_AUDIT);
+  if (!sheet || sheet.getLastRow() < 2) return jsonResponse({ ok: true, logs: [] });
+  const lastRow = sheet.getLastRow();
+  const startRow = Math.max(2, lastRow - 79);
+  const rows = sheet.getRange(startRow, 1, lastRow - startRow + 1, 5).getValues();
+  const logs = [];
+  for (let i = rows.length - 1; i >= 0; i--) {
+    logs.push({
+      time: String(rows[i][0] || ""),
+      username: String(rows[i][1] || ""),
+      role: String(rows[i][2] || ""),
+      action: String(rows[i][3] || ""),
+      detail: String(rows[i][4] || "")
+    });
+  }
+  return jsonResponse({ ok: true, logs: logs });
+}
+
+function handleEditorChangePassword(data, auth) {
+  if (!auth || auth.role !== "editor") {
+    return jsonResponse({ ok: false, message: "僅小編帳號可使用此功能變更密碼（主管理者請透過本機指令重設）" });
+  }
+  const staff = findStaffByUsername(auth.username);
+  if (!staff || staff.status !== "active") {
+    return jsonResponse({ ok: false, message: "找不到有效的小編帳號" });
+  }
+  const currentDkHex = String(data.currentDkHex || "").trim().toLowerCase();
+  const newSaltHex = String(data.newSaltHex || "").trim().toLowerCase();
+  const newDkHex = String(data.newDkHex || "").trim().toLowerCase();
+  const currentVerifier = sha256HexUtf8("studio-v1:" + currentDkHex);
+  if (!constantTimeEqual(currentVerifier, staff.verifierHex)) {
+    return jsonResponse({ ok: false, message: "目前密碼不正確" });
+  }
+  if (!/^[a-f0-9]{32,64}$/.test(newSaltHex) || !/^[a-f0-9]{64}$/.test(newDkHex)) {
+    return jsonResponse({ ok: false, message: "新密碼格式異常" });
+  }
+  const newVerifier = sha256HexUtf8("studio-v1:" + newDkHex);
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(SHEET_STAFF);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(8000);
+  try {
+    const range = sheet.getRange(staff.rowIndex, 4, 1, 2);
+    range.setNumberFormat("@");
+    range.setValues([[safeCell(newSaltHex, 80), safeCell(newVerifier, 80)]]);
+  } finally {
+    lock.releaseLock();
+  }
+  appendStudioAudit(auth, "小編變更密碼", `${staff.displayName} (${staff.username})`);
+  return jsonResponse({ ok: true, message: "專屬密碼已更新，下次登入請使用新密碼。" });
+}
+
+function signStudioJwt(userObj) {
+  const u = userObj || { role: "owner", username: "owner", displayName: "主管理者" };
   const now = Math.floor(Date.now() / 1000);
   const exp = now + 7200; // 2 小時效期
   const csrf = Utilities.getUuid().replace(/-/g, "") + Utilities.getUuid().replace(/-/g, "").slice(0, 16);
   const hdr = Utilities.base64EncodeWebSafe(JSON.stringify({ alg: "HS256", typ: "JWT" })).replace(/=+$/, "");
   const body = Utilities.base64EncodeWebSafe(
-    JSON.stringify({ sub: "studio-owner", iat: now, exp: exp, csrf: csrf })
+    JSON.stringify({
+      sub: u.role === "owner" ? "studio-owner" : "studio-editor:" + u.username,
+      role: u.role || "owner",
+      username: u.username || "owner",
+      displayName: u.displayName || "主管理者",
+      iat: now,
+      exp: exp,
+      csrf: csrf
+    })
   ).replace(/=+$/, "");
   const sigBytes = Utilities.computeHmacSha256Signature(`${hdr}.${body}`, HUB_CONFIG.STUDIO_JWT_SECRET);
   const sig = Utilities.base64EncodeWebSafe(sigBytes).replace(/=+$/, "");
@@ -2230,13 +2611,113 @@ function verifyStudioJwt(token, csrfToken, requireCsrf) {
   if (requireCsrf && !constantTimeEqual(String(csrfToken || ""), String(claims.csrf || ""))) {
     return { ok: false, error: "CSRF 權杖驗證失敗" };
   }
-  return { ok: true, csrf: claims.csrf };
+
+  const role = claims.role === "editor" ? "editor" : "owner";
+  if (role === "editor") {
+    const staff = findStaffByUsername(claims.username || "");
+    if (!staff || staff.status !== "active") {
+      return { ok: false, error: "此小編帳號已被主管理者停用或移除，請聯繫站長。" };
+    }
+    return {
+      ok: true,
+      csrf: claims.csrf,
+      role: "editor",
+      username: staff.username,
+      displayName: staff.displayName,
+      permissions: staff.permissions,
+      require2fa: Boolean(staff.require2fa && staff.totpSecret)
+    };
+  }
+
+  return {
+    ok: true,
+    csrf: claims.csrf,
+    role: "owner",
+    username: "owner",
+    displayName: "主管理者",
+    permissions: ["*"],
+    require2fa: true
+  };
 }
 
 function handleStudioCloudLogin(payload) {
   const cache = CacheService.getScriptCache();
-  const lockUntil = Number(cache.get("studio_lock_until") || "0");
+  const reqUser = normalizeStaffUsername(payload.username || "");
+  const isEditorLogin = Boolean(reqUser && reqUser !== "owner") || payload.loginMode === "editor";
   const nowSec = Math.floor(Date.now() / 1000);
+
+  if (isEditorLogin) {
+    if (!HUB_CONFIG.STUDIO_JWT_SECRET) {
+      return jsonResponse({ ok: false, message: "雲端工作台 JWT 金鑰尚未設定完成。" });
+    }
+    if (!reqUser) {
+      return jsonResponse({ ok: false, message: "請輸入小編帳號或 Email。" });
+    }
+    const lockKey = "staff_lock_" + sha256HexUtf8(reqUser).slice(0, 24);
+    const failKey = "staff_fail_" + sha256HexUtf8(reqUser).slice(0, 24);
+    const lockUntil = Number(cache.get(lockKey) || "0");
+    if (lockUntil > nowSec) {
+      return jsonResponse({
+        ok: false,
+        message: `此帳號連續登入失敗過多，已鎖定，請於 ${Math.ceil((lockUntil - nowSec) / 60)} 分鐘後再試。`
+      });
+    }
+
+    const staff = findStaffByUsername(reqUser);
+    const dkHex = String(payload.dkHex || "").trim().toLowerCase();
+    const secondFactor = String(payload.secondFactor || "").trim().toUpperCase();
+    const actualVerifier = sha256HexUtf8("studio-v1:" + dkHex);
+    const pwOk = Boolean(staff && staff.status === "active" && constantTimeEqual(actualVerifier, staff.verifierHex));
+
+    let factor2Ok = true;
+    const need2fa = Boolean(staff && staff.require2fa && staff.totpSecret);
+    if (pwOk && need2fa) {
+      factor2Ok = verifyTotp6(staff.totpSecret, secondFactor);
+    }
+
+    if (!pwOk || !factor2Ok) {
+      const fails = Number(cache.get(failKey) || "0") + 1;
+      if (fails >= 5) {
+        cache.put(lockKey, String(nowSec + 900), 920);
+        cache.remove(failKey);
+      } else {
+        cache.put(failKey, String(fails), 900);
+      }
+      return jsonResponse({
+        ok: false,
+        message: need2fa ? "小編帳號、密碼或 6 位數動態驗證碼不正確。" : "小編帳號或專屬密碼不正確（或帳號已停用）。"
+      });
+    }
+
+    cache.remove(failKey);
+    cache.remove(lockKey);
+
+    try {
+      const ss = SpreadsheetApp.getActiveSpreadsheet();
+      const sheet = ss.getSheetByName(SHEET_STAFF);
+      sheet.getRange(staff.rowIndex, 10).setNumberFormat("@").setValue(new Date().toISOString());
+    } catch (_) {}
+
+    const userObj = {
+      role: "editor",
+      username: staff.username,
+      displayName: staff.displayName,
+      permissions: staff.permissions,
+      require2fa: need2fa
+    };
+    const signed = signStudioJwt(userObj);
+    appendStudioAudit(userObj, "小編登入", need2fa ? "透過方案 B (2FA) 登入" : "透過方案 A (帳密) 登入");
+    return jsonResponse({
+      ok: true,
+      token: signed.token,
+      csrfToken: signed.csrfToken,
+      expiresAt: signed.expiresAt,
+      user: userObj
+    });
+  }
+
+  // 主管理者登入（維持原本 PBKDF2 + TOTP 2FA）
+  const lockUntil = Number(cache.get("studio_lock_until") || "0");
   if (lockUntil > nowSec) {
     return jsonResponse({
       ok: false,
@@ -2283,12 +2764,20 @@ function handleStudioCloudLogin(payload) {
 
   cache.remove("studio_fail_cnt");
   cache.remove("studio_lock_until");
-  const signed = signStudioJwt();
+  const ownerObj = {
+    role: "owner",
+    username: "owner",
+    displayName: "主管理者",
+    permissions: ["*"],
+    require2fa: true
+  };
+  const signed = signStudioJwt(ownerObj);
   return jsonResponse({
     ok: true,
     token: signed.token,
     csrfToken: signed.csrfToken,
-    expiresAt: signed.expiresAt
+    expiresAt: signed.expiresAt,
+    user: ownerObj
   });
 }
 
@@ -2826,6 +3315,17 @@ function handleStudioCloudApi(payload) {
     return jsonResponse({ ok: false, authRequired: true, message: auth.error || "未授權存取" });
   }
 
+  const isOwner = auth.role === "owner";
+  const authUser = {
+    role: auth.role,
+    username: auth.username,
+    displayName: auth.displayName,
+    permissions: auth.permissions,
+    require2fa: Boolean(auth.require2fa)
+  };
+  const actorTag = isOwner ? "owner" : `editor:${auth.username}`;
+  const forbid = (msg) => jsonResponse({ ok: false, forbidden: true, message: msg || "權限不足：主管理者尚未開啟此功能權限" });
+
   const gitInfo = {
     initialized: true,
     changedCount: 0,
@@ -2833,6 +3333,34 @@ function handleStudioCloudApi(payload) {
   };
 
   try {
+    if (method === "GET" && subPath === "/me") {
+      return jsonResponse({ ok: true, user: authUser });
+    }
+
+    if (method === "POST" && subPath === "/me/password") {
+      return handleEditorChangePassword(data, auth);
+    }
+
+    if (method === "GET" && subPath === "/staff") {
+      if (!isOwner) return forbid("僅限主管理者可檢視團隊小編名單");
+      return handleStaffList();
+    }
+
+    if (method === "POST" && subPath === "/staff") {
+      if (!isOwner) return forbid("僅限主管理者可新增或修改小編權限");
+      return handleStaffSave(data, auth);
+    }
+
+    if (method === "POST" && subPath === "/staff/delete") {
+      if (!isOwner) return forbid("僅限主管理者可移除小編帳號");
+      return handleStaffDelete(data, auth);
+    }
+
+    if (method === "GET" && subPath === "/audit") {
+      if (!isOwner) return forbid("僅限主管理者可查閱團隊操作紀錄");
+      return handleAuditList();
+    }
+
     if (method === "GET" && subPath === "/bootstrap") {
       const cfgRaw = ghReadTextFile("site.config.js");
       const mCfg = cfgRaw.match(/window\.SITE_CONFIG\s*=\s*(\{[\s\S]*\})\s*;?\s*$/);
@@ -2845,24 +3373,47 @@ function handleStudioCloudApi(payload) {
         ok: true,
         mode: "cloud",
         csrfToken: auth.csrf,
+        authUser: authUser,
         config: config,
         theme: theme,
         manifest: manifest,
-        webFiles: ghListEditableWebFiles(),
-        media: ghListMedia(),
+        webFiles: isOwner ? ghListEditableWebFiles() : [],
+        media: hasStudioPermission(auth, "post_create") || hasStudioPermission(auth, "newsletter_ads") ? ghListMedia() : [],
         git: gitInfo
       });
     }
 
     if (method === "GET" && subPath === "/media") {
+      if (!hasStudioPermission(auth, "post_create") && !hasStudioPermission(auth, "newsletter_ads")) {
+        return forbid("未開放媒體庫存取權限");
+      }
       return jsonResponse({ ok: true, media: ghListMedia() });
     }
 
     if (method === "GET" && subPath === "/analytics") {
-      return handleAnalyticsSummary();
+      const canAnalytics = hasStudioPermission(auth, "analytics_view");
+      const canSubs = hasStudioPermission(auth, "newsletter_subscribers");
+      const canAds = hasStudioPermission(auth, "newsletter_ads");
+      if (!canAnalytics && !canSubs && !canAds) {
+        return forbid("未開放站台點閱與訂戶報表權限");
+      }
+      if (canAnalytics) {
+        return handleAnalyticsSummary();
+      }
+      // 僅具備訂戶或廣告權限之小編：僅回傳授權範圍的欄位，遮蔽站長私密點閱與悄悄話
+      const rawRes = JSON.parse(handleAnalyticsSummary().getContent());
+      const filtered = {
+        ok: Boolean(rawRes.ok),
+        restrictedView: true,
+        subscribers: canSubs ? rawRes.subscribers || {} : { active: 0, pending: 0, unsubscribed: 0, list: [] },
+        newsletterOpens: canSubs ? rawRes.newsletterOpens || {} : {},
+        adClicks: canAds ? rawRes.adClicks || {} : {}
+      };
+      return jsonResponse(filtered);
     }
 
     if (method === "POST" && subPath === "/analytics/test-ping") {
+      if (!hasStudioPermission(auth, "analytics_view")) return forbid("未開放站台點閱驗證權限");
       return handleTrackPageview({
         route: "#/",
         title: "首頁 · 書齋總覽（雲端工作台驗證）",
@@ -2877,42 +3428,63 @@ function handleStudioCloudApi(payload) {
     }
 
     if (method === "POST" && subPath === "/newsletter/push-draft") {
+      if (!hasStudioPermission(auth, "newsletter_draft")) return forbid("未開放建立與推送電子報草稿權限");
+      appendStudioAudit(auth, "推送電子報草稿", String(data.issue || data.subject || ""));
       return handleSaveDraftFromStudio(data);
     }
 
     if (method === "POST" && subPath === "/newsletter/test-send") {
+      if (!hasStudioPermission(auth, "newsletter_draft") && !hasStudioPermission(auth, "newsletter_send")) {
+        return forbid("未開放寄送測試電子報權限");
+      }
+      appendStudioAudit(auth, "寄送測試電子報", `${String(data.testEmail || "")} · ${String(data.subject || "")}`);
       return handleSendTestNewsletter(data);
     }
 
     if (method === "POST" && subPath === "/newsletter/send-live") {
+      if (!hasStudioPermission(auth, "newsletter_send")) return forbid("未開放正式群發電子報權限（僅可編輯草稿）");
+      appendStudioAudit(auth, "正式群發電子報", String(data.issue || data.subject || ""));
       return handleSendLiveNewsletterFromStudio(data);
     }
 
     if (method === "GET" && subPath === "/newsletter/records") {
+      if (!hasStudioPermission(auth, "newsletter_draft") && !hasStudioPermission(auth, "newsletter_send") && !hasStudioPermission(auth, "newsletter_subscribers")) {
+        return forbid("未開放檢視電子報歷期紀錄權限");
+      }
       return handleGetNewsletterRecords();
     }
 
     if (method === "POST" && subPath === "/newsletter/schedule") {
+      if (!hasStudioPermission(auth, "newsletter_send")) return forbid("未開放預約排程電子報權限");
+      appendStudioAudit(auth, "預約排程電子報", `${String(data.issue || "")} @ ${String(data.scheduledAt || "")}`);
       return handleScheduleNewsletter(data);
     }
 
     if (method === "POST" && subPath === "/newsletter/cancel-schedule") {
+      if (!hasStudioPermission(auth, "newsletter_send")) return forbid("未開放取消電子報排程權限");
+      appendStudioAudit(auth, "取消電子報排程", String(data.issue || ""));
       return handleCancelNewsletterSchedule(data);
     }
 
     if (method === "POST" && subPath === "/resources/init-upload") {
+      if (!hasStudioPermission(auth, "post_create")) return forbid("未開放上傳附屬教材權限");
       return handleInitResourceResumableUpload(data);
     }
 
     if (method === "POST" && subPath === "/resources/finalize-upload") {
+      if (!hasStudioPermission(auth, "post_create")) return forbid("未開放上傳附屬教材權限");
       return handleFinalizeResourceUpload(data);
     }
 
     if (method === "POST" && subPath === "/resources/upload-release-asset") {
+      if (!hasStudioPermission(auth, "post_create")) return forbid("未開放上傳附屬教材權限");
       return handleUploadResourceReleaseAsset(data);
     }
 
     if (method === "GET" && subPath === "/item") {
+      if (!hasStudioPermission(auth, "post_create") && !hasStudioPermission(auth, "newsletter_draft")) {
+        return forbid("未開放讀取文章與電子報內容權限");
+      }
       const docType = query.type || "essay";
       const slug = query.slug || "";
       const folder = docType === "essay" ? "essays" : docType === "note" ? "notes" : "letters";
@@ -2925,6 +3497,14 @@ function handleStudioCloudApi(payload) {
       const meta = data.meta || {};
       const body = String(data.body || "");
       const docType = meta.type || "essay";
+      if (docType === "letter") {
+        if (!hasStudioPermission(auth, "newsletter_draft")) {
+          return forbid("未開放編輯電子報期數權限");
+        }
+      } else if (!hasStudioPermission(auth, "post_create")) {
+        return forbid("未開放新增與編輯文章（長文／筆記）權限");
+      }
+
       const slug = String(meta.slug || "")
         .replace(/[^a-zA-Z0-9_-]/g, "-")
         .replace(/^-+|-+$/g, "");
@@ -2946,40 +3526,73 @@ function handleStudioCloudApi(payload) {
 
       const manifest = ghBuildUpdatedManifest({ path: targetPath, rawMd: rawMd }, deleteOld || undefined);
       ghAtomicCommit(
-        `cloud-studio: save ${docType}/${slug}`,
+        `cloud-studio(${actorTag}): save ${docType}/${slug}`,
         [
           { path: targetPath, contentUtf8: rawMd },
           { path: "content/manifest.json", contentUtf8: JSON.stringify(manifest, null, 2) + "\n" }
         ],
         deleteOld ? [deleteOld] : []
       );
+      appendStudioAudit(auth, "儲存文章/電子報", `${docType}/${slug} · ${String(meta.title || "")}`);
       return jsonResponse({ ok: true, slug: slug, type: docType, manifest: manifest, git: gitInfo });
     }
 
     if (method === "DELETE" && subPath === "/item") {
+      if (!hasStudioPermission(auth, "post_delete")) {
+        return forbid("未開放刪除文章權限（如需刪除請聯繫主管理者）");
+      }
       const docType = query.type || "essay";
       const slug = query.slug || "";
       const folder = docType === "essay" ? "essays" : docType === "note" ? "notes" : "letters";
       const delPath = `content/${folder}/${slug}.md`;
       const manifest = ghBuildUpdatedManifest(undefined, delPath);
       ghAtomicCommit(
-        `cloud-studio: delete ${docType}/${slug}`,
+        `cloud-studio(${actorTag}): delete ${docType}/${slug}`,
         [{ path: "content/manifest.json", contentUtf8: JSON.stringify(manifest, null, 2) + "\n" }],
         [delPath]
       );
+      appendStudioAudit(auth, "刪除文章", `${docType}/${slug}`);
       return jsonResponse({ ok: true, manifest: manifest, git: gitInfo });
     }
 
     if (method === "POST" && subPath === "/config") {
+      const scope = String(data.scope || "").trim();
+      let finalConfig = data.config || {};
+      let commitLabel = "update site.config.js";
+
+      if (!isOwner) {
+        const cfgRaw = ghReadTextFile("site.config.js");
+        const mCfg = cfgRaw.match(/window\.SITE_CONFIG\s*=\s*(\{[\s\S]*\})\s*;?\s*$/);
+        const currentCfg = mCfg ? JSON.parse(mCfg[1]) : {};
+        if (scope === "ads" && hasStudioPermission(auth, "newsletter_ads")) {
+          currentCfg.newsletter = currentCfg.newsletter || {};
+          currentCfg.newsletter.ads =
+            data.config && data.config.newsletter && Array.isArray(data.config.newsletter.ads)
+              ? data.config.newsletter.ads
+              : [];
+          finalConfig = currentCfg;
+          commitLabel = "update newsletter ads";
+          appendStudioAudit(auth, "更新電子報廣告", `共 ${currentCfg.newsletter.ads.length} 則廣告`);
+        } else if (scope === "about" && hasStudioPermission(auth, "site_about")) {
+          currentCfg.about = (data.config && data.config.about) || currentCfg.about || {};
+          finalConfig = currentCfg;
+          commitLabel = "update about page";
+          appendStudioAudit(auth, "更新關於近況", "已更新 about 設定");
+        } else {
+          return forbid("權限不足：小編僅可依授權更新電子報廣告或關於近況，無法修改網站核心品牌設定");
+        }
+      }
+
       const cfgText =
         `/**\n * 網站全域設定檔 (site.config.js)\n */\nwindow.SITE_CONFIG = ` +
-        JSON.stringify(data.config || {}, null, 2) +
+        JSON.stringify(finalConfig, null, 2) +
         `;\n`;
-      ghAtomicCommit("cloud-studio: update site.config.js", [{ path: "site.config.js", contentUtf8: cfgText }]);
+      ghAtomicCommit(`cloud-studio(${actorTag}): ${commitLabel}`, [{ path: "site.config.js", contentUtf8: cfgText }]);
       return jsonResponse({ ok: true, git: gitInfo });
     }
 
     if (method === "POST" && subPath === "/theme") {
+      if (!isOwner) return forbid("僅限主管理者可修改全站視覺主題與字級");
       const t = data.theme || {};
       const css = `/* 由雲端工作台產生 */\n:root,\n[data-theme="paper"] {\n  --bg-paper: ${t.bgPaper};\n  --bg-subtle: ${t.bgSubtle};\n  --bg-elevated: ${t.bgElevated || "#faf8f4"};\n  --ink-primary: ${t.inkPrimary};\n  --ink-secondary: ${t.inkSecondary};\n  --ink-muted: ${t.inkMuted || "#857f73"};\n  --accent: ${t.accent};\n  --accent-hover: ${t.inkPrimary};\n  --accent-moss: ${t.accentMoss};\n}\nbody {\n  font-size: ${Number(t.fontSize) || 16}px;\n  line-height: ${Number(t.lineHeight) || 1.8};\n}\n.site-shell {\n  max-width: ${Number(t.maxWidth) || 980}px;\n}\n`;
       ghAtomicCommit("cloud-studio: update theme", [
@@ -2990,6 +3603,7 @@ function handleStudioCloudApi(payload) {
     }
 
     if (method === "GET" && subPath === "/web-file") {
+      if (!isOwner) return forbid("僅限主管理者可檢視 HTML 原始碼");
       const rel = String(query.path || "").replace(/^\/+/, "");
       if (!rel || rel.indexOf("..") >= 0 || rel.indexOf("studio") === 0) {
         return jsonResponse({ ok: false, message: "不允許讀取此檔案" });
@@ -3000,6 +3614,7 @@ function handleStudioCloudApi(payload) {
     }
 
     if (method === "POST" && subPath === "/web-file") {
+      if (!isOwner) return forbid("僅限主管理者可修改 HTML 原始碼");
       const rel = String(data.path || "")
         .trim()
         .replace(/^\/+/, "");
@@ -3011,6 +3626,7 @@ function handleStudioCloudApi(payload) {
     }
 
     if (method === "DELETE" && subPath === "/web-file") {
+      if (!isOwner) return forbid("僅限主管理者可刪除網頁檔案");
       const rel = String(query.path || "").replace(/^\/+/, "");
       if (["index.html", "styles.css", "theme.custom.css", "app.js"].indexOf(rel) >= 0) {
         return jsonResponse({ ok: false, message: "系統核心檔案不可刪除" });
@@ -3020,6 +3636,9 @@ function handleStudioCloudApi(payload) {
     }
 
     if (method === "POST" && subPath === "/upload") {
+      if (!hasStudioPermission(auth, "post_create") && !hasStudioPermission(auth, "newsletter_ads")) {
+        return forbid("未開放上傳圖片或媒體檔案權限");
+      }
       const rawName = String(data.filename || "upload.bin").trim();
       const dot = rawName.lastIndexOf(".");
       const ext = dot >= 0 ? rawName.slice(dot).toLowerCase() : "";
@@ -3037,7 +3656,8 @@ function handleStudioCloudApi(payload) {
         b64 = b64.split(",", 2)[1];
       }
       const rawBytes = Utilities.base64Decode(b64);
-      ghAtomicCommit(`cloud-studio: upload ${finalName}`, [{ path: `assets/uploads/${finalName}`, contentBase64: b64 }]);
+      ghAtomicCommit(`cloud-studio(${actorTag}): upload ${finalName}`, [{ path: `assets/uploads/${finalName}`, contentBase64: b64 }]);
+      appendStudioAudit(auth, "上傳媒體檔案", finalName);
 
       const sz = rawBytes.length;
       const szLabel =
@@ -3056,8 +3676,9 @@ function handleStudioCloudApi(payload) {
       });
     }
 
-    // 雲端工作台亦直接支援瀏覽與匯入個人 Google Drive 檔案！
+    // 站長個人 Google Drive 僅限主管理者存取，保護站長私人雲端硬碟
     if (method === "GET" && subPath === "/gdrive/list") {
+      if (!isOwner) return forbid("站長個人 Google Drive 僅限主管理者瀏覽");
       const qStr = String(query.query || "").trim();
       const folderId = String(query.folderId || "root");
       const mode = String(query.mode || "folder");
@@ -3111,6 +3732,7 @@ function handleStudioCloudApi(payload) {
     }
 
     if (method === "POST" && subPath === "/gdrive/import") {
+      if (!isOwner) return forbid("站長個人 Google Drive 僅限主管理者匯入");
       const fileId = String(data.fileId || "").trim();
       if (!fileId) return jsonResponse({ ok: false, message: "缺少檔案 ID" });
       const file = DriveApp.getFileById(fileId);
