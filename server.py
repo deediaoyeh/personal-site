@@ -12,6 +12,7 @@ import os
 import re
 import secrets
 import shutil
+import ssl
 import subprocess
 import sys
 import urllib.request
@@ -34,6 +35,30 @@ THEME_JSON_PATH = ROOT_DIR / "theme.config.json"
 
 AUTH = StudioAuthManager(ROOT_DIR)
 COOKIE_NAME = "__studio_session"
+
+
+def build_ssl_context() -> ssl.SSLContext:
+    """自動載入 macOS 系統或 certifi 根憑證，避免本機 Python 發生 CERTIFICATE_VERIFY_FAILED。"""
+    try:
+        import certifi  # type: ignore
+        return ssl.create_default_context(cafile=certifi.where())
+    except Exception:
+        pass
+    for ca_path in (
+        "/etc/ssl/cert.pem",
+        "/private/etc/ssl/cert.pem",
+        "/opt/homebrew/etc/openssl@3/cert.pem",
+        "/usr/local/etc/openssl/cert.pem",
+    ):
+        if os.path.exists(ca_path):
+            try:
+                return ssl.create_default_context(cafile=ca_path)
+            except Exception:
+                pass
+    return ssl.create_default_context()
+
+
+HTTPS_SSL_CONTEXT = build_ssl_context()
 
 TYPE_TO_FOLDER = {
     "essay": CONTENT_DIR / "essays",
@@ -344,7 +369,7 @@ def upload_large_file_to_github_release(filepath: Path, raw_name: str, mime_type
     rel_obj = None
     try:
         req = urllib.request.Request(f"https://api.github.com/repos/{owner}/{repo}/releases/tags/{tag}", headers=headers_json)
-        with urllib.request.urlopen(req, timeout=15) as r:
+        with urllib.request.urlopen(req, timeout=15, context=HTTPS_SSL_CONTEXT) as r:
             rel_obj = json.loads(r.read().decode("utf-8"))
     except Exception:
         create_payload = json.dumps(
@@ -362,7 +387,7 @@ def upload_large_file_to_github_release(filepath: Path, raw_name: str, mime_type
             headers={**headers_json, "Content-Type": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(creq, timeout=20) as r:
+        with urllib.request.urlopen(creq, timeout=20, context=HTTPS_SSL_CONTEXT) as r:
             rel_obj = json.loads(r.read().decode("utf-8"))
 
     if not rel_obj or not rel_obj.get("id"):
@@ -386,7 +411,7 @@ def upload_large_file_to_github_release(filepath: Path, raw_name: str, mime_type
             },
             method="POST",
         )
-        with urllib.request.urlopen(up_req, timeout=600) as up_resp:
+        with urllib.request.urlopen(up_req, timeout=600, context=HTTPS_SSL_CONTEXT) as up_resp:
             asset_data = json.loads(up_resp.read().decode("utf-8"))
             dl_url = asset_data.get("browser_download_url", "")
             if dl_url:
@@ -429,7 +454,7 @@ def call_newsletter_hub_secure(action_name: str, extra: dict) -> dict:
         headers={"Content-Type": "text/plain;charset=utf-8"},
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=30) as resp:
+    with urllib.request.urlopen(req, timeout=30, context=HTTPS_SSL_CONTEXT) as resp:
         return json.loads(resp.read().decode("utf-8"))
 
 
@@ -466,7 +491,7 @@ def fetch_owner_analytics_summary() -> dict:
         headers={"Content-Type": "text/plain;charset=utf-8"},
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=25) as resp:
+    with urllib.request.urlopen(req, timeout=25, context=HTTPS_SSL_CONTEXT) as resp:
         return json.loads(resp.read().decode("utf-8"))
 
 
@@ -495,7 +520,7 @@ def send_test_analytics_ping() -> dict:
         headers={"Content-Type": "text/plain;charset=utf-8"},
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=20) as resp:
+    with urllib.request.urlopen(req, timeout=20, context=HTTPS_SSL_CONTEXT) as resp:
         return json.loads(resp.read().decode("utf-8"))
 
 
@@ -1630,7 +1655,7 @@ def start_newsletter_scheduler_watcher():
                         headers={"Content-Type": "text/plain;charset=utf-8"},
                         method="POST",
                     )
-                    urllib.request.urlopen(req, timeout=20).read()
+                    urllib.request.urlopen(req, timeout=20, context=HTTPS_SSL_CONTEXT).read()
             except Exception:
                 pass
 

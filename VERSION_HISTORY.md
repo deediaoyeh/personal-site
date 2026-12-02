@@ -4,6 +4,11 @@
 
 ---
 
+## v1.11.5 — 2026-12-02 13:44
+- **變更摘要**：修復本機 server.py 在 macOS Python 環境下呼叫 HTTPS 發生 SSL CERTIFICATE_VERIFY_FAILED 錯誤，自動載入系統根憑證 /etc/ssl/cert.pem
+- **對應完整備份檔**：`backup-v1.11.5-20261202-134438-release.zip`
+- **Git 標籤 / Commit**：`v1.11.5` (`c6e50a4`)
+
 ## v1.11.4 — 2026-12-02 13:41
 - **變更摘要**：工作台內容與網站同步更新 (2026-12-02 13:41)
 - **對應完整備份檔**：`backup-v1.11.4-20261202-134136-release.zip`
