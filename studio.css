@@ -2580,3 +2580,69 @@ a.rank-title:hover {
   color: var(--ink-secondary, #534f46);
   font-size: 0.82rem;
 }
+
+/* === 防截斷與全視窗自適應補強 === */
+.content-studio-grid,
+.studio-sidebar,
+.sidebar-top,
+.editor-pane,
+.meta-form-grid,
+.editor-mode-bar,
+.md-toolbar,
+.doc-more-fields,
+.tag-suggestions-bar {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.new-item-actions .studio-btn {
+  padding: 6px 3px;
+  font-size: 0.74rem;
+  gap: 2px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mode-seg-group {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
+.wikilink-picker-wrap {
+  min-width: 0;
+  max-width: 100%;
+  flex: 0 1 auto;
+}
+
+.tool-select {
+  max-width: min(220px, 100%);
+}
+
+@media (max-width: 1340px) {
+  .studio-topbar {
+    padding: 8px 14px;
+  }
+
+  .studio-tabs {
+    order: 3;
+    flex: 1 1 100%;
+    width: 100%;
+    padding-top: 6px;
+    border-top: 1px solid var(--rule);
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+}
+
+@media (max-width: 1240px) {
+  .content-studio-grid {
+    grid-template-columns: 244px minmax(0, 1fr);
+  }
+
+  .sidebar-top {
+    padding: 12px;
+  }
+}
+
