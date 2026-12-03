@@ -1687,17 +1687,42 @@
       return;
     }
 
-    const docType = document.getElementById("doc-type").value;
-    const title = document.getElementById("doc-title").value.trim();
-    const body =
+    let docType = document.getElementById("doc-type").value;
+    let title = document.getElementById("doc-title").value.trim();
+    let body =
       state.editorMode === "wysiwyg"
         ? document.getElementById("doc-wysiwyg").innerHTML.trim()
         : document.getElementById("doc-body").value.trim();
-    const issue = document.getElementById("doc-issue").value.trim() || "01";
+    let issue = document.getElementById("doc-issue").value.trim() || "01";
 
     if (docType !== "letter" || !body) {
-      setStatus("請先在「內容寫作」點選一期電子報（或點「✨ 自動彙整本期電子報」）再執行寄信", "is-dirty");
-      return;
+      if (!isLive) {
+        // 寄送測試信時若目前寫作台不是開著電子報，自動抓最新一期電子報來寄試閱信（含最新廣告）
+        const letters = (state.manifest?.items || []).filter((it) => it.type === "letter");
+        if (letters.length > 0) {
+          const latest = letters[0];
+          try {
+            setStatus(`自動載入最新一期電子報「${latest.title}」準備寄送試閱信⋯`);
+            const itemRes = await fetch(`/api/studio/item?type=letter&slug=${encodeURIComponent(latest.slug)}`);
+            const itemData = await itemRes.json();
+            if (itemRes.ok && itemData.ok && itemData.body) {
+              docType = "letter";
+              title = itemData.meta?.title || latest.title || `每週電子報 第 ${latest.issue || "01"} 期`;
+              body = String(itemData.body || "").trim();
+              issue = String(itemData.meta?.issue || latest.issue || "01");
+            }
+          } catch (_) {}
+        }
+        if (docType !== "letter" || !body) {
+          docType = "letter";
+          title = `${state.config?.newsletter?.title || "《低調走過》每週電子報"} 試閱測試信`;
+          issue = "01";
+          body = "週六午安，\n\n## 一、電子報排版與廣告試閱\n\n這是一封由工作台自動產生的試閱預覽信，用來檢視信紙排版與已啟用之廣告推薦卡。\n\n## 二、近期文章精選\n\n正式寄出時會自動帶入本期電子報完整內容。\n\n祝你有個安靜而充實的週末，";
+        }
+      } else {
+        setStatus("請先在「內容寫作」點選一期電子報（或點「✨ 自動彙整本期電子報」）再執行正式群發", "is-dirty");
+        return;
+      }
     }
 
     if (isLive) {
@@ -1742,6 +1767,7 @@
         state.config?.brand?.email ||
         (window.SITE_CONFIG && window.SITE_CONFIG.brand && window.SITE_CONFIG.brand.email) ||
         "";
+      const activeAdsNow = getActiveNewsletterAds(todayStr());
       const res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1750,18 +1776,20 @@
           subject: title,
           content: body,
           toEmail,
-          ads: getActiveNewsletterAds(todayStr())
+          ads: activeAdsNow
         })
       });
       const data = await res.json();
       if (!res.ok || data.ok === false) throw new Error(data.message || "寄送失敗");
-      setStatus(data.message || (isLive ? "🎉 已成功群發本期電子報！" : "✓ 測試信已寄出！"), "is-saved");
+      const adNote = activeAdsNow.length > 0 ? `（已自動嵌入 ${activeAdsNow.length} 則啟用中廣告）` : "";
+      setStatus((data.message || (isLive ? "🎉 已成功群發本期電子報！" : "✓ 測試信已寄出！")) + adNote, "is-saved");
       if (Array.isArray(data.records)) {
         state.nlRecords = data.records;
         renderNewsletterRecordsTable();
       }
     } catch (err) {
       setStatus(`寄送失敗：${err.message}`, "is-dirty");
+      window.alert(`電子報寄送失敗：${err.message}`);
     } finally {
       if (triggerBtn) triggerBtn.disabled = false;
     }

@@ -994,6 +994,64 @@ function getActiveNewsletterAdsFromConfig(refDateStr) {
   }
 }
 
+function fetchAdImageBlobFromGitHubOrWeb(imgUrl, siteBase, cidKey) {
+  const cleanUrl = String(imgUrl || "").trim();
+  if (!cleanUrl) return null;
+  let relPath = "";
+  if (cleanUrl.indexOf("./assets/") === 0) {
+    relPath = cleanUrl.slice(2);
+  } else if (cleanUrl.indexOf("/assets/") === 0) {
+    relPath = cleanUrl.slice(1);
+  } else if (siteBase && cleanUrl.indexOf(siteBase + "/assets/") === 0) {
+    relPath = cleanUrl.slice(siteBase.length + 1);
+  }
+
+  // 1. 優先直接透過 GitHub Contents API 讀取倉庫圖片（0 秒延遲、100% 支援中文檔名）
+  if (relPath && HUB_CONFIG.GITHUB_PAT) {
+    try {
+      let decodedRel = relPath;
+      try {
+        decodedRel = decodeURIComponent(relPath);
+      } catch (_) {}
+      const encodedPath = decodedRel
+        .split("/")
+        .map((seg) => encodeURIComponent(seg))
+        .join("/");
+      const ghRes = ghRepoRequest(`/contents/${encodedPath}`, "get");
+      if (ghRes && ghRes.content) {
+        const b64 = String(ghRes.content).replace(/\s+/g, "");
+        const bytes = Utilities.base64Decode(b64);
+        if (bytes && bytes.length > 0 && bytes.length <= 4 * 1024 * 1024) {
+          const lower = decodedRel.toLowerCase();
+          const mime = lower.endsWith(".jpg") || lower.endsWith(".jpeg")
+            ? "image/jpeg"
+            : lower.endsWith(".gif")
+              ? "image/gif"
+              : lower.endsWith(".webp")
+                ? "image/webp"
+                : "image/png";
+          return Utilities.newBlob(bytes, mime, cidKey);
+        }
+      }
+    } catch (_) {}
+  }
+
+  // 2. 外部網址以 encodeURI 安全抓取並轉為內嵌 Blob
+  if (/^https?:\/\//i.test(cleanUrl)) {
+    try {
+      const resp = UrlFetchApp.fetch(encodeURI(cleanUrl), { muteHttpExceptions: true });
+      if (resp.getResponseCode() === 200) {
+        const blob = resp.getBlob();
+        if (blob && blob.getBytes().length <= 4 * 1024 * 1024) {
+          blob.setName(cidKey);
+          return blob;
+        }
+      }
+    } catch (_) {}
+  }
+  return null;
+}
+
 function buildNewsletterAdsBlockHtml(adsList, position, trackMeta, isTestPreview, inlineImagesOut) {
   if (!Array.isArray(adsList) || !adsList.length) return "";
   const matched = adsList.filter((ad) => ad && (ad.position || "bottom") === position && (ad.title || ad.imageUrl));
@@ -1031,22 +1089,16 @@ function buildNewsletterAdsBlockHtml(adsList, position, trackMeta, isTestPreview
             inlineImagesOut[cidKey] = blob;
             finalImgSrc = `cid:${cidKey}`;
           } catch (_) {}
-        } else if (imgUrl && /^https?:\/\//i.test(imgUrl)) {
-          try {
-            const resp = UrlFetchApp.fetch(imgUrl, { muteHttpExceptions: true });
-            if (resp.getResponseCode() === 200) {
-              const blob = resp.getBlob();
-              if (blob && blob.getBytes().length <= 4 * 1024 * 1024) {
-                blob.setName(cidKey);
-                inlineImagesOut[cidKey] = blob;
-                finalImgSrc = `cid:${cidKey}`;
-              }
-            }
-          } catch (_) {}
+        } else if (imgUrl) {
+          const fetchedBlob = fetchAdImageBlobFromGitHubOrWeb(imgUrl, siteBase, cidKey);
+          if (fetchedBlob) {
+            inlineImagesOut[cidKey] = fetchedBlob;
+            finalImgSrc = `cid:${cidKey}`;
+          }
         }
       }
       if (!finalImgSrc && imgUrl && /^https?:\/\//i.test(imgUrl)) {
-        finalImgSrc = imgUrl;
+        finalImgSrc = encodeURI(imgUrl);
       }
       const imgHtml = finalImgSrc
         ? `<img src="${escHtml(finalImgSrc)}" alt="${escHtml(ad.title || "")}" style="display:block;width:100%;max-width:560px;height:auto;margin:0 0 12px;border:1px solid #e2ddd2;" />`

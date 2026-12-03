@@ -936,6 +936,7 @@
           }
         </div>
       </section>
+      ${renderWebNewsletterAdsHtml("all") ? `<section class="letters-page-ads-section" style="margin-top:44px;">${renderWebNewsletterAdsHtml("all")}</section>` : ""}
     `;
 
     container.querySelector('[data-sort-kind="letter"]')?.addEventListener("change", (e) => {
@@ -1061,7 +1062,7 @@
   function renderWebNewsletterAdsHtml(position) {
     const ads = (CONFIG?.newsletter?.ads || []).filter((ad) => {
       if (!ad || !ad.enabled || !ad.showOnWeb) return false;
-      if ((ad.position || "bottom") !== position) return false;
+      if (position && position !== "all" && (ad.position || "bottom") !== position) return false;
       const today = new Date().toISOString().slice(0, 10);
       if (ad.startDate && today < ad.startDate) return false;
       if (ad.endDate && today > ad.endDate) return false;
