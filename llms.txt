@@ -36,7 +36,7 @@
 - [用AI訓練閩南語可行嗎？](https://deediaoyeh.github.io/personal-site/s/note-20261128-8.html) (2026-11-28) [AI, 工具應用]: 有老師提出使用AI訓練英語已經變得很稀鬆平常，但是訓練閩南語
 - [AntiGravity-查閱資料的應用](https://deediaoyeh.github.io/personal-site/s/note-20261128-7.html) (2026-11-28) [工具應用, AI, AI協作]: 最近有一些查資料的需求，所以我就使用這個工具去協助我進入我的雲端硬碟裡面去查找 程序： 需求方提出的需求：文件+圖片 讓AI工具連結我的雲端硬碟 查找的資料⋯
 - [AntiGravity用光了...](https://deediaoyeh.github.io/personal-site/s/note-20261127-6.html) (2026-11-27) [工具應用]: 一次用太兇，拿來寫程式，拿來看 Google 雲端硬碟裡面的哪些檔案符合我擷取檔案的需求（最近以前的老長官拜託處理一些索資，我自己記得我有一些資料放在雲端硬⋯
-- [逆向工程](https://deediaoyeh.github.io/personal-site/s/note-20261126-5.html) (2026-11-26) [工具應用, AI, 自主學習]: 自造軟體 心智圖
+- [逆向工程](https://deediaoyeh.github.io/personal-site/s/note-20261126-5.html) (2026-11-26) [工具應用, AI, 自主學習, Antigravity]: 自造軟體 心智圖
 - [Gemini Notebook使用心得](https://deediaoyeh.github.io/personal-site/s/note-20261125-4.html) (2026-11-25) [思維模型, 自主學習, 專題, AI, 工具應用]: 將Gemini Notebook 用得讓高中老師驚訝
 - [銀齡的族群需要哪些法律相關知識呢？](https://deediaoyeh.github.io/personal-site/s/note-20261125-3.html) (2026-11-25) [銀齡, 法律, 思維]: 思考銀齡法律需求
 - [Antigravity深度應用-網站設計](https://deediaoyeh.github.io/personal-site/s/note-20261125-2.html) (2026-11-25) [工具應用, 思維, AI, Antigravity]: 深度掌握 AntiGravity 這個工具，然後開始去思考各種應用的可能性，邁向 AI 協作的一小步
