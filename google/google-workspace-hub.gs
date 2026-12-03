@@ -1067,7 +1067,22 @@ function handleSendTestNewsletter(payload) {
   if (!content) return jsonResponse({ ok: false, message: "電子報內容不可為空" });
   const issueStr = String(payload.issue || "01").padStart(2, "0");
   const subject = "【試閱預覽】" + (String(payload.subject || "").trim() || `${HUB_CONFIG.NEWSLETTER_TITLE} 第 ${issueStr} 期`);
-  const ownerEmail = String(payload.toEmail || "").trim() || Session.getEffectiveUser().getEmail();
+  let ownerEmail = String(payload.toEmail || "").trim();
+  if (!ownerEmail) {
+    try {
+      ownerEmail = String(Session.getEffectiveUser().getEmail() || "").trim();
+    } catch (_) {
+      ownerEmail = "";
+    }
+  }
+  if (!ownerEmail && HUB_CONFIG.GITHUB_PAT) {
+    try {
+      const cfgRaw = ghReadTextFile("site.config.js");
+      const mCfg = cfgRaw.match(/window\.SITE_CONFIG\s*=\s*(\{[\s\S]*\})\s*;?\s*$/);
+      const cfgObj = mCfg ? JSON.parse(mCfg[1]) : {};
+      ownerEmail = String((cfgObj.brand && cfgObj.brand.email) || "").trim();
+    } catch (_) {}
+  }
   if (!ownerEmail || ownerEmail.indexOf("@") === -1) {
     return jsonResponse({ ok: false, message: "找不到收件信箱，請先於「門面品牌」設定聯絡 Email" });
   }

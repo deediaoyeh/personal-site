@@ -1737,7 +1737,11 @@
 
     try {
       const endpoint = isLive ? "/api/studio/newsletter/send-live" : "/api/studio/newsletter/test-send";
-      const toEmail = document.getElementById("cfg-brand-email")?.value.trim() || state.config?.brand?.email || "";
+      const toEmail =
+        document.getElementById("cfg-brand-email")?.value.trim() ||
+        state.config?.brand?.email ||
+        (window.SITE_CONFIG && window.SITE_CONFIG.brand && window.SITE_CONFIG.brand.email) ||
+        "";
       const res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
