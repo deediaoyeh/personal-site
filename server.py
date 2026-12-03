@@ -16,8 +16,10 @@ import ssl
 import subprocess
 import sys
 import urllib.request
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from http import HTTPStatus
+
+TW_TZ = timezone(timedelta(hours=8))
 from http.cookies import SimpleCookie
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -207,7 +209,7 @@ def unique_upload_path(filename: str) -> Path:
         return candidate
     stem = candidate.stem
     ext = candidate.suffix
-    ts = datetime.now().strftime("%H%M%S")
+    ts = datetime.now(TW_TZ).strftime("%H%M%S")
     return UPLOADS_DIR / f"{stem}-{ts}{ext}"
 
 
@@ -395,7 +397,7 @@ def upload_large_file_to_github_release(filepath: Path, raw_name: str, mime_type
 
     ext = Path(raw_name).suffix.lower()
     stem = re.sub(r"[^\w\u4e00-\u9fa5\-]+", "-", Path(raw_name).stem).strip("-")[:60] or "material"
-    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    stamp = datetime.now(TW_TZ).strftime("%Y%m%d-%H%M%S")
     asset_name = f"{stem}-{stamp}{ext}"
     size_bytes = filepath.stat().st_size
     up_url = f"https://uploads.github.com/repos/{owner}/{repo}/releases/{rel_obj['id']}/assets?name={urllib.parse.quote(asset_name)}"
@@ -543,7 +545,7 @@ def send_test_analytics_ping() -> dict:
             "device": "desktop",
             "host": "deediaoyeh.github.io",
             "dwellSec": 85,
-            "visitId": f"verify-{int(datetime.now().timestamp())}",
+            "visitId": f"verify-{int(datetime.now(TW_TZ).timestamp())}",
         }
     ).encode("utf-8")
     req = urllib.request.Request(

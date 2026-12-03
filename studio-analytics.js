@@ -223,7 +223,7 @@
       loadedOnce = true;
       latestData = data;
       renderDashboard(data);
-      const tStr = new Date().toLocaleTimeString("zh-TW", { hour12: false });
+      const tStr = new Date().toLocaleTimeString("zh-TW", { hour12: false, timeZone: "Asia/Taipei" });
       document.getElementById("analytics-updated-at").textContent = `最後更新：${tStr}`;
     } catch (err) {
       if (!silent) {
@@ -767,8 +767,23 @@
     if (!iso) return "—";
     const d = new Date(iso);
     if (isNaN(d.getTime())) return String(iso).slice(0, 19);
-    const pad = (n) => String(n).padStart(2, "0");
-    return `${d.getMonth() + 1}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    try {
+      const parts = new Intl.DateTimeFormat("en-US", {
+        timeZone: "Asia/Taipei",
+        month: "numeric",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false
+      }).formatToParts(d);
+      const get = (t) => (parts.find((p) => p.type === t) || {}).value || "00";
+      const hh = get("hour") === "24" ? "00" : get("hour");
+      return `${get("month")}/${get("day")} ${hh}:${get("minute")}:${get("second")}`;
+    } catch (_) {
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${d.getMonth() + 1}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
   }
 
   function fmtNum(n) {

@@ -12,8 +12,10 @@ import subprocess
 import sys
 import time
 import urllib.request
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
+
+TW_TZ = timezone(timedelta(hours=8))
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 CONTENT_DIR = ROOT_DIR / "content"
@@ -183,7 +185,7 @@ def _sync_git_and_netlify_locked(logs: list, env: dict):
         diff = subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=str(ROOT_DIR), env=env)
         released_ver = ""
         if diff.returncode != 0:
-            ts = datetime.now().strftime("%Y-%m-%d %H:%M")
+            ts = datetime.now(TW_TZ).strftime("%Y-%m-%d %H:%M")
             try:
                 import version_manager
                 released_ver, snap = version_manager.release_new_version(

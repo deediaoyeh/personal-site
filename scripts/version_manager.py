@@ -18,8 +18,10 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
+
+TW_TZ = timezone(timedelta(hours=8))
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 BACKUP_DIR = ROOT_DIR.parent / "backups" / "personal-site"
@@ -185,7 +187,7 @@ def sync_version_into_html(version_str: str):
 def create_backup_archive(kind: str, note: str, version_override: str = "") -> dict:
     ensure_backup_vault()
     ver = version_override or get_current_version()
-    now = datetime.now()
+    now = datetime.now(TW_TZ)
     ts_slug = now.strftime("%Y%m%d-%H%M%S")
     ts_human = now.strftime("%Y-%m-%d %H:%M:%S")
     safe_kind = re.sub(r"[^a-zA-Z0-9_-]", "-", kind).strip("-") or "snapshot"
@@ -228,7 +230,7 @@ def create_backup_archive(kind: str, note: str, version_override: str = "") -> d
 
 
 def prepend_version_history(new_ver: str, note: str, backup_filename: str, commit_ref: str = ""):
-    now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
+    now_str = datetime.now(TW_TZ).strftime("%Y-%m-%d %H:%M")
     block = (
         f"## {new_ver} — {now_str}\n"
         f"- **變更摘要**：{note.strip() or '例行內容與系統更新'}\n"

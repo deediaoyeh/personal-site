@@ -45,6 +45,7 @@ const HUB_CONFIG = {
   STUDIO_JWT_SECRET: ""
 };
 
+const HUB_TIMEZONE = "Asia/Taipei";
 const SHEET_SUBSCRIBERS = "Subscribers";
 const SHEET_ISSUES = "NewsletterDrafts";
 const SHEET_PAGEVIEWS = "PageViews";
@@ -1460,7 +1461,7 @@ function handleScheduleNewsletter(payload) {
     lock.releaseLock();
   }
 
-  const tz = Session.getScriptTimeZone() || "Asia/Taipei";
+  const tz = HUB_TIMEZONE;
   const humanTime = Utilities.formatDate(schedDate, tz, "yyyy/MM/dd HH:mm");
   return jsonResponse({
     ok: true,
@@ -1801,7 +1802,7 @@ function convertGoogleDocToMarkdown(docId, fallbackSlug, docType, updatedDate) {
     }
   }
 
-  const dateStr = Utilities.formatDate(updatedDate, Session.getScriptTimeZone(), "yyyy-MM-dd");
+  const dateStr = Utilities.formatDate(updatedDate, HUB_TIMEZONE, "yyyy-MM-dd");
   const frontmatter = [
     "---",
     `title: ${doc.getName()}`,
@@ -1857,7 +1858,7 @@ function handleTrackPageview(payload) {
 
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const pvSheet = ss.getSheetByName(SHEET_PAGEVIEWS);
-  const tz = Session.getScriptTimeZone() || "Asia/Taipei";
+  const tz = HUB_TIMEZONE;
   const isoStr = now.toISOString();
   const dateStr = Utilities.formatDate(now, tz, "yyyy-MM-dd");
 
@@ -1968,7 +1969,7 @@ function handleAddResonance(payload) {
 
   const cache = CacheService.getScriptCache();
   const now = new Date();
-  const tz = Session.getScriptTimeZone() || "Asia/Taipei";
+  const tz = HUB_TIMEZONE;
   const dateStr = Utilities.formatDate(now, tz, "yyyy-MM-dd");
   const vHash = String(payload.visitorHash || "anon").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 48);
   const title = String(payload.title || slug).slice(0, 160);
@@ -2066,7 +2067,7 @@ function handleTrackResourceDownload(payload) {
 
   const cache = CacheService.getScriptCache();
   const now = new Date();
-  const tz = Session.getScriptTimeZone() || "Asia/Taipei";
+  const tz = HUB_TIMEZONE;
   const dateStr = Utilities.formatDate(now, tz, "yyyy-MM-dd");
   const vHash = String(payload.visitorHash || "anon").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 48);
   const label = String(payload.label || resKey).slice(0, 160);
@@ -2147,7 +2148,7 @@ function handleAnalyticsSummary() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const pvSheet = ss.getSheetByName(SHEET_PAGEVIEWS);
   const subSheet = ss.getSheetByName(SHEET_SUBSCRIBERS);
-  const tz = Session.getScriptTimeZone() || "Asia/Taipei";
+  const tz = HUB_TIMEZONE;
   const now = new Date();
   const todayStr = Utilities.formatDate(now, tz, "yyyy-MM-dd");
 

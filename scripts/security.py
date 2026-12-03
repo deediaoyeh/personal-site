@@ -19,8 +19,10 @@ import os
 import secrets
 import struct
 import time
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
+
+TW_TZ = timezone(timedelta(hours=8))
 from urllib.parse import quote
 
 PBKDF2_ITERATIONS = 600_000
@@ -43,7 +45,7 @@ class StudioAuthManager:
 
     # ── 稽核日誌 ───────────────────────────────────────────────────────────
     def audit(self, event: str, ip: str, detail: str = ""):
-        ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        ts = datetime.now(TW_TZ).strftime("%Y-%m-%d %H:%M:%S")
         line = f"[{ts}] ip={ip} event={event} {detail}\n"
         try:
             with open(self.audit_file, "a", encoding="utf-8") as f:
@@ -135,7 +137,7 @@ class StudioAuthManager:
 
         vault = {
             "version": 1,
-            "createdAt": datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "createdAt": datetime.now(TW_TZ).strftime("%Y-%m-%dT%H:%M:%S+08:00"),
             "kdf": "pbkdf2_hmac_sha256",
             "iterations": PBKDF2_ITERATIONS,
             "saltHex": salt.hex(),

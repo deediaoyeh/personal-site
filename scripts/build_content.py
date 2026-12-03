@@ -23,9 +23,11 @@ import struct
 import sys
 import urllib.request
 import zlib
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from html import escape
 from pathlib import Path
+
+TW_TZ = timezone(timedelta(hours=8))
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 CONTENT_DIR = ROOT_DIR / "content"
@@ -367,7 +369,7 @@ def build_llms_files(items: list, raw_bodies: dict, site_url: str, brand_name: s
         f"# {studio_title} — 全站知識庫全文彙整",
         "",
         f"> {studio_desc}",
-        f"作者：{brand_name} ({brand_latin})" + (f"（{brand_role}）" if brand_role else "") + f" | 主站：{site_url}/ | 更新時間：{datetime.utcnow().strftime('%Y-%m-%d')}",
+        f"作者：{brand_name} ({brand_latin})" + (f"（{brand_role}）" if brand_role else "") + f" | 主站：{site_url}/ | 更新時間：{datetime.now(TW_TZ).strftime('%Y-%m-%d')}",
         ("核心專業領域：" + "、".join(expertise)) if expertise else "",
         "",
         "---",
@@ -853,7 +855,7 @@ def build_manifest_and_rss():
     )
 
     manifest = {
-        "updatedAt": datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "updatedAt": datetime.now(TW_TZ).strftime("%Y-%m-%dT%H:%M:%S+08:00"),
         "count": len(items),
         "items": items,
     }
@@ -902,7 +904,7 @@ def build_manifest_and_rss():
 
     index_path = ROOT_DIR / "index.html"
     if index_path.exists():
-        ver = datetime.utcnow().strftime("%Y%m%d%H%M%S")
+        ver = datetime.now(TW_TZ).strftime("%Y%m%d%H%M%S")
         idx_html = index_path.read_text(encoding="utf-8")
         idx_html = re.sub(r"<title>.*?</title>", f"<title>{escape(studio_title)}</title>", idx_html)
         idx_html = re.sub(
@@ -980,7 +982,7 @@ def build_manifest_and_rss():
 
     studio_path = ROOT_DIR / "studio.html"
     if studio_path.exists():
-        ver = datetime.utcnow().strftime("%Y%m%d%H%M%S")
+        ver = datetime.now(TW_TZ).strftime("%Y%m%d%H%M%S")
         site_ver = (
             (ROOT_DIR / "VERSION").read_text(encoding="utf-8").strip()
             if (ROOT_DIR / "VERSION").exists()

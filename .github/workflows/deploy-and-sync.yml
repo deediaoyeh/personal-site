@@ -36,6 +36,7 @@ jobs:
 
       - name: Pull from Google Workspace & rebuild manifest + RSS + clean public bundle
         env:
+          TZ: Asia/Taipei
           GOOGLE_WORKSPACE_FEED_URL: ${{ secrets.GOOGLE_WORKSPACE_FEED_URL }}
           GOOGLE_WORKSPACE_SYNC_TOKEN: ${{ secrets.GOOGLE_WORKSPACE_SYNC_TOKEN }}
           SKIP_WORKSPACE_SYNC: ${{ github.event_name == 'push' && '1' || '0' }}

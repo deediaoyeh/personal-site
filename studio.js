@@ -199,7 +199,7 @@
       const snap = collectCurrentDraftSnapshot();
       if (!snap.title.trim() && !snap.body.trim()) return;
       localStorage.setItem(AUTODRAFT_KEY, JSON.stringify(snap));
-      const tStr = new Date().toLocaleTimeString("zh-TW", { hour12: false });
+      const tStr = new Date().toLocaleTimeString("zh-TW", { hour12: false, timeZone: "Asia/Taipei" });
       setStatus(`尚有未儲存修改（已於 ${tStr} 自動暫存草稿 · 按 ⌘S 正式寫入網站）`, "is-dirty");
     } catch (_) {}
   }
@@ -3388,7 +3388,7 @@
 
       reloadPreviewIframes();
       state.dirty = false;
-      const timeStr = new Date().toLocaleTimeString("zh-TW", { hour12: false });
+      const timeStr = new Date().toLocaleTimeString("zh-TW", { hour12: false, timeZone: "Asia/Taipei" });
 
       if (window.__STUDIO_IS_CLOUD__) {
         setStatus(`✓ 已於 ${timeStr} 即時寫入雲端（前台 1–3 秒內自動同步）`, "is-saved");
