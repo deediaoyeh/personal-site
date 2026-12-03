@@ -438,6 +438,38 @@ def read_private_sync_token() -> str:
     return ""
 
 
+def enrich_ads_with_local_inline_images(ads_list: list) -> list:
+    """若廣告圖片指向本機 assets/ 檔案（尚未推上 GitHub 或含中文檔名），自動附帶 Base64 供 Gmail inlineImages 內嵌顯示。"""
+    if not isinstance(ads_list, list):
+        return []
+    cfg = read_site_config()
+    site_url = ((cfg.get("brand", {}) or {}).get("siteUrl", "") or "").rstrip("/")
+    out = []
+    for ad in ads_list:
+        if not isinstance(ad, dict):
+            continue
+        item = dict(ad)
+        raw_url = str(item.get("imageUrl", "") or "").strip()
+        rel_path = ""
+        if raw_url.startswith("./assets/"):
+            rel_path = raw_url[2:]
+        elif raw_url.startswith("/assets/"):
+            rel_path = raw_url[1:]
+        elif site_url and raw_url.startswith(site_url + "/assets/"):
+            rel_path = raw_url[len(site_url) + 1 :]
+        if rel_path:
+            local_file = (ROOT_DIR / urllib.parse.unquote(rel_path)).resolve()
+            try:
+                if local_file.is_relative_to((ROOT_DIR / "assets").resolve()) and local_file.is_file() and local_file.stat().st_size <= 4 * 1024 * 1024:
+                    mime, _ = mimetypes.guess_type(str(local_file))
+                    item["imageBase64"] = base64.b64encode(local_file.read_bytes()).decode("ascii")
+                    item["imageMime"] = mime or "image/png"
+            except Exception:
+                pass
+        out.append(item)
+    return out
+
+
 def call_newsletter_hub_secure(action_name: str, extra: dict) -> dict:
     cfg = read_site_config()
     script_url = (cfg.get("newsletter", {}) or {}).get("googleScriptUrl", "").strip()
@@ -1500,7 +1532,7 @@ class StudioHandler(SimpleHTTPRequestHandler):
                         "subject": str(data.get("subject", "")),
                         "content": str(data.get("content", "")),
                         "toEmail": str(data.get("toEmail") or default_email),
-                        "ads": data.get("ads") if isinstance(data.get("ads"), list) else [],
+                        "ads": enrich_ads_with_local_inline_images(data.get("ads") if isinstance(data.get("ads"), list) else []),
                     },
                 )
                 self._send_json(test_res, HTTPStatus.OK if test_res.get("ok") else HTTPStatus.BAD_REQUEST)
@@ -1514,7 +1546,7 @@ class StudioHandler(SimpleHTTPRequestHandler):
                         "subject": str(data.get("subject", "")),
                         "content": str(data.get("content", "")),
                         "createdAt": str(data.get("createdAt", "")),
-                        "ads": data.get("ads") if isinstance(data.get("ads"), list) else [],
+                        "ads": enrich_ads_with_local_inline_images(data.get("ads") if isinstance(data.get("ads"), list) else []),
                     },
                 )
                 self._send_json(live_res, HTTPStatus.OK if live_res.get("ok") else HTTPStatus.BAD_REQUEST)
@@ -1530,7 +1562,7 @@ class StudioHandler(SimpleHTTPRequestHandler):
                         "scheduledAt": str(data.get("scheduledAt", "")),
                         "slug": str(data.get("slug", "")),
                         "rawMd": str(data.get("rawMd", "")),
-                        "ads": data.get("ads") if isinstance(data.get("ads"), list) else [],
+                        "ads": enrich_ads_with_local_inline_images(data.get("ads") if isinstance(data.get("ads"), list) else []),
                     },
                 )
                 self._send_json(sched_res, HTTPStatus.OK if sched_res.get("ok") else HTTPStatus.BAD_REQUEST)

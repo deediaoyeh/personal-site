@@ -994,7 +994,7 @@ function getActiveNewsletterAdsFromConfig(refDateStr) {
   }
 }
 
-function buildNewsletterAdsBlockHtml(adsList, position, trackMeta, isTestPreview) {
+function buildNewsletterAdsBlockHtml(adsList, position, trackMeta, isTestPreview, inlineImagesOut) {
   if (!Array.isArray(adsList) || !adsList.length) return "";
   const matched = adsList.filter((ad) => ad && (ad.position || "bottom") === position && (ad.title || ad.imageUrl));
   if (!matched.length) return "";
@@ -1004,8 +1004,9 @@ function buildNewsletterAdsBlockHtml(adsList, position, trackMeta, isTestPreview
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
+  const siteBase = String(HUB_CONFIG.SITE_URL || "").replace(/\/+$/, "");
   return matched
-    .map((ad) => {
+    .map((ad, idx) => {
       const rawTarget = String(ad.targetUrl || "").trim();
       let clickHref = rawTarget;
       if (!isTestPreview && rawTarget && /^https?:\/\//i.test(rawTarget) && trackMeta && trackMeta.scriptUrl && ad.id) {
@@ -1016,11 +1017,40 @@ function buildNewsletterAdsBlockHtml(adsList, position, trackMeta, isTestPreview
           `&email=${encodeURIComponent(trackMeta.email || "")}` +
           `&to=${encodeURIComponent(rawTarget)}`;
       }
-      const imgUrl = String(ad.imageUrl || "").trim();
-      const imgHtml =
-        imgUrl && /^https?:\/\//i.test(imgUrl)
-          ? `<img src="${escHtml(imgUrl)}" alt="${escHtml(ad.title || "")}" style="display:block;width:100%;max-width:560px;height:auto;margin:0 0 12px;border:1px solid #e2ddd2;" />`
-          : "";
+      let imgUrl = String(ad.imageUrl || "").trim();
+      if (imgUrl.indexOf("./") === 0 && siteBase) {
+        imgUrl = siteBase + "/" + imgUrl.slice(2);
+      }
+      let finalImgSrc = "";
+      const cidKey = `adimg_${position}_${idx}`;
+      if (inlineImagesOut && typeof inlineImagesOut === "object") {
+        if (ad.imageBase64) {
+          try {
+            const bytes = Utilities.base64Decode(String(ad.imageBase64));
+            const blob = Utilities.newBlob(bytes, String(ad.imageMime || "image/png"), cidKey);
+            inlineImagesOut[cidKey] = blob;
+            finalImgSrc = `cid:${cidKey}`;
+          } catch (_) {}
+        } else if (imgUrl && /^https?:\/\//i.test(imgUrl)) {
+          try {
+            const resp = UrlFetchApp.fetch(imgUrl, { muteHttpExceptions: true });
+            if (resp.getResponseCode() === 200) {
+              const blob = resp.getBlob();
+              if (blob && blob.getBytes().length <= 4 * 1024 * 1024) {
+                blob.setName(cidKey);
+                inlineImagesOut[cidKey] = blob;
+                finalImgSrc = `cid:${cidKey}`;
+              }
+            }
+          } catch (_) {}
+        }
+      }
+      if (!finalImgSrc && imgUrl && /^https?:\/\//i.test(imgUrl)) {
+        finalImgSrc = imgUrl;
+      }
+      const imgHtml = finalImgSrc
+        ? `<img src="${escHtml(finalImgSrc)}" alt="${escHtml(ad.title || "")}" style="display:block;width:100%;max-width:560px;height:auto;margin:0 0 12px;border:1px solid #e2ddd2;" />`
+        : "";
       const ctaHtml = clickHref
         ? `<div style="margin-top:14px;"><a href="${escHtml(clickHref)}" style="display:inline-block;padding:9px 18px;background:#6e5039;color:#faf8f4;text-decoration:none;font-size:14px;border-radius:2px;">${escHtml(
             ad.ctaText || "了解詳情 →"
@@ -1039,7 +1069,7 @@ function buildNewsletterAdsBlockHtml(adsList, position, trackMeta, isTestPreview
     .join("");
 }
 
-function buildWrappedNewsletterHtml(innerHtml, unsubUrl, isTestPreview, trackMeta, activeAds) {
+function buildWrappedNewsletterHtml(innerHtml, unsubUrl, isTestPreview, trackMeta, activeAds, inlineImagesOut) {
   const siteBase = String(HUB_CONFIG.SITE_URL || "").replace(/\/+$/, "");
   const testBanner = isTestPreview
     ? `<div style="background:#ece7dd;border:1px solid #cbbba8;padding:10px 14px;margin-bottom:20px;font-size:13px;color:#6e5039;">🧪 <strong>站長試閱預覽信</strong>：正式群發時此提示框不會出現，且底部會自動帶入每位訂戶專屬的一鍵退訂連結。</div>`
@@ -1055,9 +1085,9 @@ function buildWrappedNewsletterHtml(innerHtml, unsubUrl, isTestPreview, trackMet
     readOnlineUrl = `${trackMeta.scriptUrl}?action=click&${qs}`;
     openPixelHtml = `<img src="${openUrl}" width="1" height="1" alt="" style="display:block;width:1px;height:1px;border:0;opacity:0;" />`;
   }
-  const topAdsHtml = buildNewsletterAdsBlockHtml(activeAds, "top", trackMeta, isTestPreview);
-  const midAdsHtml = buildNewsletterAdsBlockHtml(activeAds, "middle", trackMeta, isTestPreview);
-  const botAdsHtml = buildNewsletterAdsBlockHtml(activeAds, "bottom", trackMeta, isTestPreview);
+  const topAdsHtml = buildNewsletterAdsBlockHtml(activeAds, "top", trackMeta, isTestPreview, inlineImagesOut);
+  const midAdsHtml = buildNewsletterAdsBlockHtml(activeAds, "middle", trackMeta, isTestPreview, inlineImagesOut);
+  const botAdsHtml = buildNewsletterAdsBlockHtml(activeAds, "bottom", trackMeta, isTestPreview, inlineImagesOut);
   let bodyWithMidAd = innerHtml;
   if (midAdsHtml) {
     // 優先插在第二個 H2 段落之前（長文與筆記之間），否則置於內文末端
@@ -1118,11 +1148,16 @@ function handleSendTestNewsletter(payload) {
 
   const rendered = renderNewsletterEmailBodies(content);
   const activeAds = Array.isArray(payload.ads) && payload.ads.length > 0 ? payload.ads : getActiveNewsletterAdsFromConfig();
-  const htmlMail = buildWrappedNewsletterHtml(rendered.innerHtml, "", true, null, activeAds);
-  GmailApp.sendEmail(ownerEmail, subject, rendered.plainText, {
+  const inlineImages = {};
+  const htmlMail = buildWrappedNewsletterHtml(rendered.innerHtml, "", true, null, activeAds, inlineImages);
+  const mailOpts = {
     name: HUB_CONFIG.SENDER_NAME,
     htmlBody: htmlMail
-  });
+  };
+  if (Object.keys(inlineImages).length > 0) {
+    mailOpts.inlineImages = inlineImages;
+  }
+  GmailApp.sendEmail(ownerEmail, subject, rendered.plainText, mailOpts);
   return jsonResponse({
     ok: true,
     message: `✓ 已寄出試閱信至 ${ownerEmail}！請打開信箱確認排版與文章連結。`
@@ -1163,17 +1198,20 @@ function handleSendLiveNewsletterFromStudio(payload) {
     const token = String(sub[4] || "").replace(/^'/, "").trim();
     if (!email) return;
     const unsubUrl = `${scriptUrl}?action=unsubscribe&email=${encodeURIComponent(email)}&token=${encodeURIComponent(token)}`;
+    const inlineImages = {};
     const htmlMail = buildWrappedNewsletterHtml(rendered.innerHtml, unsubUrl, false, {
       scriptUrl: scriptUrl,
       email: email,
       token: token,
       issue: issueStr
-    }, activeAds);
+    }, activeAds, inlineImages);
     const plainFallback = `${rendered.plainText}\n\n——\n線上閱讀：${siteBase}/#/letters\n取消訂閱：${unsubUrl}`;
-    GmailApp.sendEmail(email, subject, plainFallback, {
+    const mailOpts = {
       name: HUB_CONFIG.SENDER_NAME,
       htmlBody: htmlMail
-    });
+    };
+    if (Object.keys(inlineImages).length > 0) mailOpts.inlineImages = inlineImages;
+    GmailApp.sendEmail(email, subject, plainFallback, mailOpts);
   });
 
   const nowIso = new Date().toISOString();
@@ -1504,17 +1542,20 @@ function processScheduledNewsletters() {
           const token = String(sub[4] || "").replace(/^'/, "").trim();
           if (!email) return;
           const unsubUrl = `${scriptUrl}?action=unsubscribe&email=${encodeURIComponent(email)}&token=${encodeURIComponent(token)}`;
+          const inlineImages = {};
           const htmlMail = buildWrappedNewsletterHtml(rendered.innerHtml, unsubUrl, false, {
             scriptUrl: scriptUrl,
             email: email,
             token: token,
             issue: String(rows[i][0] || "").replace(/^'/, "").trim()
-          }, activeAds);
+          }, activeAds, inlineImages);
           const plainFallback = `${rendered.plainText}\n\n——\n線上閱讀：${siteBase}/#/letters\n取消訂閱：${unsubUrl}`;
-          GmailApp.sendEmail(email, subject, plainFallback, {
+          const mailOpts = {
             name: HUB_CONFIG.SENDER_NAME,
             htmlBody: htmlMail
-          });
+          };
+          if (Object.keys(inlineImages).length > 0) mailOpts.inlineImages = inlineImages;
+          GmailApp.sendEmail(email, subject, plainFallback, mailOpts);
         });
       }
 
@@ -1580,17 +1621,20 @@ function sendLatestNewsletter() {
     const email = String(sub[0] || "").replace(/^'/, "").trim();
     const token = String(sub[4] || "").replace(/^'/, "").trim();
     const unsubUrl = `${scriptUrl}?action=unsubscribe&email=${encodeURIComponent(email)}&token=${encodeURIComponent(token)}`;
+    const inlineImages = {};
     const htmlMail = buildWrappedNewsletterHtml(rendered.innerHtml, unsubUrl, false, {
       scriptUrl: scriptUrl,
       email: email,
       token: token,
       issue: String(drafts[targetRowIndex][0] || "").replace(/^'/, "").trim()
-    }, activeAds);
+    }, activeAds, inlineImages);
     const plainFallback = `${rendered.plainText}\n\n——\n線上閱讀與歷史歸檔：${siteBase}/#/letters\n取消訂閱：${unsubUrl}`;
-    GmailApp.sendEmail(email, subject, plainFallback, {
+    const mailOpts = {
       name: HUB_CONFIG.SENDER_NAME,
       htmlBody: htmlMail
-    });
+    };
+    if (Object.keys(inlineImages).length > 0) mailOpts.inlineImages = inlineImages;
+    GmailApp.sendEmail(email, subject, plainFallback, mailOpts);
   });
 
   draftSheet.getRange(targetRowIndex + 1, 4).setNumberFormat("@").setValue("sent");
