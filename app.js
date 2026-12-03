@@ -533,7 +533,7 @@
     if (route === "about") return { title: "關於與近況 (/about)", pageType: "關於" };
     if (route === "essays" && !slug) return { title: "深度長文列表", pageType: "列表" };
     if (route === "notes" && !slug) return { title: "知識筆記列表", pageType: "列表" };
-    if (route === "letters" && !slug) return { title: "雙週電子報歸檔", pageType: "列表" };
+    if (route === "letters" && !slug) return { title: "每週電子報歸檔", pageType: "列表" };
 
     if (slug && state.manifest?.items) {
       const targetType = route === "essays" ? "essay" : route === "notes" ? "note" : "letter";
@@ -918,7 +918,7 @@
         <div>
           ${
             letters.length === 0
-              ? `<p style="color:var(--ink-muted); padding:20px 0;">首期雙週電子報正在彙整撰寫中。歡迎先於上方留下常用信箱，出刊週日早晨將第一時間寄送給你。</p>`
+              ? `<p style="color:var(--ink-muted); padding:20px 0;">首期每週電子報正在彙整撰寫中。歡迎先於上方留下常用信箱，每週六中午 12:00 出刊將第一時間寄送給你。</p>`
               : letters
                   .map(
                     (item) => `

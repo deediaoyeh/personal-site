@@ -319,7 +319,7 @@ def build_llms_files(items: list, raw_bodies: dict, site_url: str, brand_name: s
     groups = [
         ("essay", "深度長文 (Essays)"),
         ("note", "知識筆記 (Notes)"),
-        ("letter", "雙週電子報 (Letters)"),
+        ("letter", "每週電子報 (Letters)"),
     ]
     lines = [
         f"# {studio_title}",
@@ -420,7 +420,7 @@ def build_share_pages_and_sitemap(
 
     og_img_url = f"{site_url}/assets/og-card.png"
     type_routes = {"essay": "essays", "note": "notes", "letter": "letters"}
-    type_labels = {"essay": "深度長文", "note": "知識筆記", "letter": "雙週電子報"}
+    type_labels = {"essay": "深度長文", "note": "知識筆記", "letter": "每週電子報"}
     slug_titles = {it["slug"]: it["title"] for it in items}
 
     sitemap_urls = [

@@ -19,7 +19,7 @@
 // ── 基本設定區（公開倉庫內金鑰保持空白，部署至私人 Apps Script 時填入亂數金鑰）──
 const HUB_CONFIG = {
   SENDER_NAME: "低調走過 · Deediao",
-  NEWSLETTER_TITLE: "《低調走過》雙週電子報",
+  NEWSLETTER_TITLE: "《低調走過》每週電子報",
   SITE_URL: "https://deediaoyeh.github.io/personal-site",
   MIRROR_URL: "https://deediao-studio.netlify.app",
 
@@ -538,7 +538,7 @@ function handleSubscribe(payload) {
     "你好，",
     "",
     `我們收到了以這個信箱訂閱${HUB_CONFIG.NEWSLETTER_TITLE}的申請。`,
-    "為確保是你本人操作，請點擊下方連結完成訂閱確認（點擊後即正式加入雙週電子報名單）：",
+    "為確保是你本人操作，請點擊下方連結完成訂閱確認（點擊後即正式加入每週電子報名單）：",
     "",
     confirmUrl,
     "",
@@ -598,7 +598,7 @@ function handleConfirmSubscribe(email, token) {
   return HtmlService.createHtmlOutput(
     '<div style="font-family:Georgia,serif;max-width:500px;margin:80px auto;padding:36px;background:#f5f2eb;border:1px solid #d6d1c7;color:#1d1c19;line-height:1.85;">' +
       '<h2 style="font-weight:500;margin-top:0;color:#485643;">✓ 訂閱確認成功！</h2>' +
-      `<p>謝謝你正式訂閱${HUB_CONFIG.NEWSLETTER_TITLE}。我們雙週日早晨信箱見。</p>` +
+      `<p>謝謝你正式訂閱${HUB_CONFIG.NEWSLETTER_TITLE}。我們每週六中午 12:00 信箱見。</p>` +
       `<p><a href="${HUB_CONFIG.SITE_URL}" style="color:#6e5039;">← 返回《低調走過》個人網站</a></p>` +
       "</div>"
   );
@@ -685,7 +685,7 @@ function autoCompileBiweeklyDraft() {
     : `${HUB_CONFIG.NEWSLETTER_TITLE} № ${nextIssueNum}：${rangeLabel} 新內容整理`;
 
   const lines = [];
-  lines.push("週日早安，");
+  lines.push("週六午安，");
   lines.push("");
   lines.push(`這封信完整彙整了上期發報後至本期發報前一日（${rangeLabel}）的所有新長文與筆記，與你分享：`);
   lines.push("");
@@ -718,7 +718,7 @@ function autoCompileBiweeklyDraft() {
   lines.push("【三、本週留給你思考的一個問題】");
   lines.push("• 在你目前投入最多時間的議題裡，哪一個假設如果其實是錯的，會徹底改變你的做法？");
   lines.push("");
-  lines.push("祝你有個安靜充實的週日，");
+  lines.push("祝你有個安靜充實的週末，");
   lines.push("低調走過 · Deediao");
 
   appendSafeTextRow(draftSheet, [nextIssueNum, subject, lines.join("\n"), "draft", ""], [12, 200, 45000, 20, 40]);

@@ -617,7 +617,7 @@
           ? "## 問題背景\n\n在這裡開始書寫你的核心推論⋯\n"
           : docType === "note"
           ? "寫下單一原子概念或讀書摘錄⋯\n"
-          : "週日早安，歡迎讀到新一期的電子報。\n\n## 一、本期短論\n\n";
+          : "週六午安，歡迎讀到新一期的電子報。\n\n## 一、本期短論\n\n";
       document.getElementById("doc-body").value = starterMd;
       document.getElementById("doc-wysiwyg").innerHTML = simplePreviewMarkdown(starterMd);
     }
@@ -1454,7 +1454,7 @@
             body
               .split(/\r?\n/)
               .map((x) => x.trim())
-              .filter((x) => x.length >= 16 && !x.startsWith("---") && !x.startsWith("週日早安") && !x.startsWith("祝你有個"))
+              .filter((x) => x.length >= 16 && !x.startsWith("---") && !x.startsWith("週六午安") && !x.startsWith("週日早安") && !x.startsWith("祝你有個"))
           );
           if (lines.size > 0) sentLineSets.push({ label: lbl, lines });
         }
@@ -1492,7 +1492,7 @@
     const curLines = String(body || "")
       .split(/\r?\n/)
       .map((x) => x.trim())
-      .filter((x) => x.length >= 16 && !x.startsWith("---") && !x.startsWith("週日早安") && !x.startsWith("祝你有個"));
+      .filter((x) => x.length >= 16 && !x.startsWith("---") && !x.startsWith("週六午安") && !x.startsWith("週日早安") && !x.startsWith("祝你有個"));
     let highOverlapIssue = "";
     let highOverlapPct = 0;
     if (curLines.length >= 3) {
@@ -1554,7 +1554,7 @@
 
     const issueCount = items.filter((i) => i.type === "letter").length + 1;
     const issuePad = String(issueCount).padStart(2, "0");
-    const nlTitle = state.config?.newsletter?.title || "《低調走過》雙週電子報";
+    const nlTitle = state.config?.newsletter?.title || "《低調走過》每週電子報";
     const rangeLabel = lastSentDate ? `${lastSentDate} 後 ～ ${cutoffDate}` : `截至 ${cutoffDate}`;
     const leadEssay = periodEssays[0];
 
@@ -1562,14 +1562,14 @@
     document.getElementById("doc-title").value = leadEssay
       ? `${nlTitle} № ${issuePad}：${leadEssay.title}`
       : `${nlTitle} № ${issuePad}：${rangeLabel} 全部新內容彙整`;
-    document.getElementById("doc-tags").value = "雙週電子報, 研究整理";
+    document.getElementById("doc-tags").value = "每週電子報, 研究整理";
     document.getElementById("doc-summary").value =
       periodEssays.length + periodNotes.length > 0
         ? `完整彙整 ${rangeLabel} 期間所有新發佈內容（共 ${periodEssays.length} 篇深度長文、${periodNotes.length} 則知識筆記），不限篇幅、已排除過往重複內容。`
         : `目前 ${rangeLabel} 期間尚無未發送過的新文章，可自行補充近況後發報。`;
 
     const mdLines = [];
-    mdLines.push("週日早安，");
+    mdLines.push("週六午安，");
     mdLines.push("");
     mdLines.push(
       `這封信完整彙整了自上期電子報發報後至本期發報前一日（${rangeLabel}）之間的所有新文章與筆記，陪你安靜開啟新的一週。`
@@ -1612,7 +1612,7 @@
     mdLines.push("");
     mdLines.push("---");
     mdLines.push("");
-    mdLines.push("祝你有個安靜而充實的週日，");
+    mdLines.push("祝你有個安靜而充實的週末，");
     mdLines.push(`${state.config?.brand?.name || "低調走過"} (${state.config?.brand?.latinName || "Deediao"})`);
 
     const compiledMd = mdLines.join("\n");
@@ -2063,20 +2063,23 @@
   // =========================================================================
   // 電子報手動預設排程時間上傳＋派送 ＆ 派送狀態看板
   // =========================================================================
-  function defaultNextSundayMorningLocal() {
+  function defaultNextSaturdayNoonLocal() {
     const now = new Date();
-    const daysUntilSun = (7 - now.getDay()) % 7 || 7;
-    const target = new Date(now.getTime() + daysUntilSun * 86400000);
-    target.setHours(8, 0, 0, 0);
+    let daysUntilSat = (6 - now.getDay() + 7) % 7;
+    if (daysUntilSat === 0 && (now.getHours() > 12 || (now.getHours() === 12 && now.getMinutes() > 0))) {
+      daysUntilSat = 7;
+    }
+    const target = new Date(now.getTime() + daysUntilSat * 86400000);
+    target.setHours(12, 0, 0, 0);
     const pad = (n) => String(n).padStart(2, "0");
-    return `${target.getFullYear()}-${pad(target.getMonth() + 1)}-${pad(target.getDate())}T08:00`;
+    return `${target.getFullYear()}-${pad(target.getMonth() + 1)}-${pad(target.getDate())}T12:00`;
   }
 
   function populateScheduleLetterPicker() {
     const sel = document.getElementById("nl-schedule-target-select");
     const dtInp = document.getElementById("nl-schedule-datetime");
     if (dtInp && !dtInp.value) {
-      dtInp.value = defaultNextSundayMorningLocal();
+      dtInp.value = defaultNextSaturdayNoonLocal();
     }
     if (!sel) return;
     const letters = (state.manifest?.items || []).filter((it) => it.type === "letter");
@@ -2511,7 +2514,7 @@
     const periodNotes = selectedItems.filter((i) => i.type === "note");
     const issueCount = items.filter((i) => i.type === "letter").length + 1;
     const issuePad = String(issueCount).padStart(2, "0");
-    const nlTitle = state.config?.newsletter?.title || "《低調走過》雙週電子報";
+    const nlTitle = state.config?.newsletter?.title || "《低調走過》每週電子報";
     const leadEssay = periodEssays[0] || periodNotes[0];
 
     const title = leadEssay
@@ -2523,7 +2526,7 @@
         : "近期研究與讀書筆記整理。";
 
     const mdLines = [];
-    mdLines.push("週日早安，");
+    mdLines.push("週六午安，");
     mdLines.push("");
     mdLines.push(
       rangeLabel
@@ -2563,7 +2566,7 @@
     mdLines.push("");
     mdLines.push("---");
     mdLines.push("");
-    mdLines.push("祝你有個安靜而充實的週日，");
+    mdLines.push("祝你有個安靜而充實的週末，");
     mdLines.push(`${state.config?.brand?.name || "低調走過"} (${state.config?.brand?.latinName || "Deediao"})`);
 
     return {
@@ -2658,7 +2661,7 @@
     startNewDoc("letter");
     document.getElementById("doc-issue").value = draft.issue;
     document.getElementById("doc-title").value = draft.title;
-    document.getElementById("doc-tags").value = "雙週電子報, 研究整理";
+    document.getElementById("doc-tags").value = "每週電子報, 研究整理";
     document.getElementById("doc-summary").value = draft.summary;
     applyEditorModeUI("markdown", false);
     document.getElementById("doc-body").value = draft.markdown;
@@ -2705,7 +2708,7 @@
             format: "markdown",
             issue: draft.issue,
             date: todayStr(),
-            tags: "雙週電子報, 研究整理",
+            tags: "每週電子報, 研究整理",
             links: picked.map((p) => p.slug).join(", "),
             summary: draft.summary
           },
@@ -2773,7 +2776,7 @@
           return;
         }
         issue = document.getElementById("doc-issue").value.trim() || "01";
-        subject = document.getElementById("doc-title").value.trim() || `雙週電子報 第 ${issue} 期`;
+        subject = document.getElementById("doc-title").value.trim() || `每週電子報 第 ${issue} 期`;
         slug = document.getElementById("doc-slug").value.trim() || `letter-${todayStr().replace(/-/g, "")}-${issue}`;
         content =
           state.editorMode === "wysiwyg"
@@ -2788,7 +2791,7 @@
           `format: ${state.docFormat || "markdown"}`,
           `issue: ${issue}`,
           `date: ${dtVal.slice(0, 10)}`,
-          "tags: 雙週電子報",
+          "tags: 每週電子報",
           `summary: ${summary}`,
           "---",
           "",
@@ -2814,7 +2817,7 @@
           `format: ${itemData.meta?.format || "markdown"}`,
           `issue: ${issue}`,
           `date: ${itemData.meta?.date || dtVal.slice(0, 10)}`,
-          `tags: ${itemData.meta?.tags || "雙週電子報"}`,
+          `tags: ${itemData.meta?.tags || "每週電子報"}`,
           `summary: ${itemData.meta?.summary || subject}`,
           "---",
           "",
