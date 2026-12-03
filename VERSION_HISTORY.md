@@ -4,6 +4,11 @@
 
 ---
 
+## v1.12.34 — 2026-12-03 15:47
+- **變更摘要**：修復 studio.js 中 getActiveNewsletterAds / ensureNewsletterAdsArray 誤置於 bindNewsletterScheduleEvents 子函式內導致 ReferenceError 之 BUG
+- **對應完整備份檔**：`backup-v1.12.34-20261203-154752-release.zip`
+- **Git 標籤 / Commit**：`v1.12.34` (`1082c27`)
+
 ## v1.12.33 — 2026-12-03 15:36
 - **變更摘要**：徹底修復電子報分頁點擊測試信未開電子報時靜默失敗、新增 Apps Script 直接透過 GitHub API 讀取中文檔名廣告圖轉 CID 內嵌，並於公開電子報列表頁下方同步呈現廣告卡
 - **對應完整備份檔**：`backup-v1.12.33-20261203-153620-release.zip`
