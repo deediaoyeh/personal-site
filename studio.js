@@ -2296,13 +2296,54 @@
     return `${getPublicSiteBaseUrl()}/${u}`;
   }
 
+  const ADS_DRAFT_KEY = "__deediao_studio_ads_draft_v1";
+  let adsAutoSaveTimer = null;
+
   function ensureNewsletterAdsArray() {
     if (!state.config) state.config = {};
     if (!state.config.newsletter) state.config.newsletter = {};
     if (!Array.isArray(state.config.newsletter.ads)) {
       state.config.newsletter.ads = [];
     }
+    if (state.config.newsletter.ads.length === 0) {
+      try {
+        const cached = localStorage.getItem(ADS_DRAFT_KEY);
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            state.config.newsletter.ads = parsed;
+          }
+        }
+      } catch (_) {}
+    }
     return state.config.newsletter.ads;
+  }
+
+  function persistAdsDraftAndAutoSave(skipRemoteSave = false) {
+    const ads = ensureNewsletterAdsArray();
+    try {
+      localStorage.setItem(ADS_DRAFT_KEY, JSON.stringify(ads));
+    } catch (_) {}
+    if (skipRemoteSave) return;
+    clearTimeout(adsAutoSaveTimer);
+    adsAutoSaveTimer = setTimeout(async () => {
+      try {
+        const res = await fetch("/api/studio/config", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ config: state.config, scope: "ads" })
+        });
+        const data = await res.json();
+        if (res.ok && data.ok !== false) {
+          state.dirtyScopes.config = false;
+          if (window.SITE_CONFIG && window.SITE_CONFIG.newsletter) {
+            window.SITE_CONFIG.newsletter.ads = ads;
+          }
+          updateGitBadge(data.git);
+          setStatus("✓ 廣告設定已自動儲存（手動與自動發報皆會套用）", "is-saved");
+        }
+      } catch (_) {}
+    }, 1200);
   }
 
   function getActiveNewsletterAds(refDateStr) {
@@ -2457,6 +2498,7 @@
           if (!ads[i]) return;
           ads[i][key] = isCheck ? Boolean(e.target.checked) : e.target.value;
           markDirty("config");
+          persistAdsDraftAndAutoSave();
           if (key === "enabled") renderNewsletterAdsManager();
           else renderNewsletterAdsPreview();
         });
@@ -2479,6 +2521,7 @@
         const i = Number(btn.dataset.adRemove);
         ads.splice(i, 1);
         markDirty("config");
+        persistAdsDraftAndAutoSave();
         renderNewsletterAdsManager();
       });
     });
@@ -2518,6 +2561,7 @@
           if (ads[i]) {
             ads[i].imageUrl = data.url || "";
             markDirty("config");
+            persistAdsDraftAndAutoSave();
             renderNewsletterAdsManager();
           }
           setStatus(`✓ 廣告圖片已上傳：${data.url}`, "is-saved");
@@ -2551,13 +2595,16 @@
       showOnWeb: false
     });
     markDirty("config");
+    persistAdsDraftAndAutoSave();
     renderNewsletterAdsManager();
   });
 
   document.getElementById("nl-ad-save-btn")?.addEventListener("click", async () => {
     const btn = document.getElementById("nl-ad-save-btn");
     btn.disabled = true;
-    setStatus("正在儲存電子報廣告設定至站台設定檔⋯");
+    clearTimeout(adsAutoSaveTimer);
+    persistAdsDraftAndAutoSave(true);
+    setStatus("正在儲存電子報廣告設定並同步雲端⋯");
     try {
       const res = await fetch("/api/studio/config", {
         method: "POST",
@@ -2572,7 +2619,10 @@
       }
       updateGitBadge(data.git);
       renderNewsletterAdsManager();
-      setStatus("✓ 電子報廣告設定已儲存！手動與自動發報皆會自動套用啟用中之廣告", "is-saved");
+      if (!window.__STUDIO_IS_CLOUD__) {
+        fetch("/api/studio/sync?fast=1", { method: "POST" }).catch(() => {});
+      }
+      setStatus("✓ 電子報廣告設定已儲存並同步！手動與自動發報皆會自動套用", "is-saved");
     } catch (err) {
       setStatus(`儲存廣告設定失敗：${err.message}`, "is-dirty");
     } finally {

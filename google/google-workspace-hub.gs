@@ -1052,9 +1052,10 @@ function buildNewsletterAdsBlockHtml(adsList, position, trackMeta, isTestPreview
         ? `<img src="${escHtml(finalImgSrc)}" alt="${escHtml(ad.title || "")}" style="display:block;width:100%;max-width:560px;height:auto;margin:0 0 12px;border:1px solid #e2ddd2;" />`
         : "";
       const ctaHtml = clickHref
-        ? `<div style="margin-top:14px;"><a href="${escHtml(clickHref)}" style="display:inline-block;padding:9px 18px;background:#6e5039;color:#faf8f4;text-decoration:none;font-size:14px;border-radius:2px;">${escHtml(
+        ? `<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin-top:14px;"><tr><td bgcolor="#6e5039" style="background:#6e5039;border-radius:3px;"><a href="${escHtml(clickHref)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:10px 20px;font-family:'PingFang TC','Noto Sans TC',sans-serif;font-size:14px;font-weight:600;color:#faf8f4;text-decoration:none;">${escHtml(
             ad.ctaText || "了解詳情 →"
-          )}</a></div>`
+          )}</a></td></tr></table>` +
+          (rawTarget ? `<div style="margin-top:8px;font-size:12px;color:#857f73;word-break:break-all;">相關連結：<a href="${escHtml(clickHref)}" style="color:#6e5039;">${escHtml(rawTarget)}</a></div>` : "")
         : "";
       return (
         `<div style="margin:26px 0;padding:18px 20px;background:#f5f2eb;border:1px solid #d6cbb9;border-left:4px solid #6e5039;">` +
