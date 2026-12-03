@@ -23,6 +23,7 @@
 - [持續不斷引導與思考](https://deediaoyeh.github.io/personal-site/s/essay-20261125-1.html) (2026-11-25) [自主學習, 思維模型]: 在工作坊中怎麼引導老師做自主學習
 
 ## 知識筆記 (Notes)
+- [根據我的實測，Antigravity 寫一些小程式不用太大算力](https://deediaoyeh.github.io/personal-site/s/note-20261203-17.html) (2026-12-03) [AI, 工具應用]: 用Hydrogen cover大部分應用
 - [2027研習規劃](https://deediaoyeh.github.io/personal-site/s/note-20261202-16.html) (2026-12-02) [AI, 研究整理, 研習]: Antigravity實作，帶小白打怪
 - [Antigravity改版-加入SEO、GEO 或者是 AEO](https://deediaoyeh.github.io/personal-site/s/note-20261201-15.html) (2026-12-01) [想法, AI]: 我要加入新的設計，有機會在裡面加入 SEO、GEO 或者是 AEO 的架構嗎？昨天看到一個商業平臺有提供這些選項，而且特別強調這些選項，我想我自己做的平臺應⋯
 - [20261202中山大學師培-AI備課與教學設計](https://deediaoyeh.github.io/personal-site/s/note-20261201-14.html) (2026-12-01) [AI, 工具應用]: 以完整的模組引導師培學生，希望即便是在學校無法找到資深教師諮詢時，也可以透過AI先行提升教學設計能力
