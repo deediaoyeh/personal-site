@@ -39,7 +39,7 @@
 - [逆向工程](https://deediaoyeh.github.io/personal-site/s/note-20261126-5.html) (2026-11-26) [工具應用, AI, 自主學習]: 自造軟體 心智圖
 - [Gemini Notebook使用心得](https://deediaoyeh.github.io/personal-site/s/note-20261125-4.html) (2026-11-25) [思維模型, 自主學習, 專題, AI, 工具應用]: 將Gemini Notebook 用得讓高中老師驚訝
 - [銀齡的族群需要哪些法律相關知識呢？](https://deediaoyeh.github.io/personal-site/s/note-20261125-3.html) (2026-11-25) [銀齡, 法律, 思維]: 思考銀齡法律需求
-- [Antigravity深度應用-網站設計](https://deediaoyeh.github.io/personal-site/s/note-20261125-2.html) (2026-11-25) [工具應用, 思維, AI]: 深度掌握 AntiGravity 這個工具，然後開始去思考各種應用的可能性，邁向 AI 協作的一小步
+- [Antigravity深度應用-網站設計](https://deediaoyeh.github.io/personal-site/s/note-20261125-2.html) (2026-11-25) [工具應用, 思維, AI, Antigravity]: 深度掌握 AntiGravity 這個工具，然後開始去思考各種應用的可能性，邁向 AI 協作的一小步
 - [這次我把AI當作SA來協作](https://deediaoyeh.github.io/personal-site/s/note-20261125-1.html) (2026-11-25) [AI, 想法, 工具應用, Antigravity]: 開始動手思考跟AI協作各種可能
 
 ## 每週電子報 (Letters)
