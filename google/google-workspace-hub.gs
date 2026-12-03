@@ -965,6 +965,35 @@ function handleNewsletterAdClick(rawAdId, rawIssue, rawEmail, rawTo) {
   );
 }
 
+function getActiveNewsletterAdsFromConfig(refDateStr) {
+  if (!HUB_CONFIG.GITHUB_PAT) return [];
+  try {
+    const cfgRaw = ghReadTextFile("site.config.js");
+    const mCfg = cfgRaw.match(/window\.SITE_CONFIG\s*=\s*(\{[\s\S]*\})\s*;?\s*$/);
+    const cfgObj = mCfg ? JSON.parse(mCfg[1]) : {};
+    const rawAds = (cfgObj.newsletter && Array.isArray(cfgObj.newsletter.ads)) ? cfgObj.newsletter.ads : [];
+    const today = refDateStr || Utilities.formatDate(new Date(), "Asia/Taipei", "yyyy-MM-dd");
+    const siteBase = String(HUB_CONFIG.SITE_URL || "").replace(/\/+$/, "");
+    return rawAds
+      .filter((ad) => {
+        if (!ad || !ad.enabled) return false;
+        if (!String(ad.title || "").trim() && !String(ad.imageUrl || "").trim()) return false;
+        if (ad.startDate && today < ad.startDate) return false;
+        if (ad.endDate && today > ad.endDate) return false;
+        return true;
+      })
+      .map((ad) => {
+        let imgUrl = String(ad.imageUrl || "").trim();
+        if (imgUrl.indexOf("./") === 0 && siteBase) {
+          imgUrl = siteBase + "/" + imgUrl.slice(2);
+        }
+        return Object.assign({}, ad, { imageUrl: imgUrl });
+      });
+  } catch (_) {
+    return [];
+  }
+}
+
 function buildNewsletterAdsBlockHtml(adsList, position, trackMeta, isTestPreview) {
   if (!Array.isArray(adsList) || !adsList.length) return "";
   const matched = adsList.filter((ad) => ad && (ad.position || "bottom") === position && (ad.title || ad.imageUrl));
@@ -1088,7 +1117,7 @@ function handleSendTestNewsletter(payload) {
   }
 
   const rendered = renderNewsletterEmailBodies(content);
-  const activeAds = Array.isArray(payload.ads) ? payload.ads : [];
+  const activeAds = Array.isArray(payload.ads) && payload.ads.length > 0 ? payload.ads : getActiveNewsletterAdsFromConfig();
   const htmlMail = buildWrappedNewsletterHtml(rendered.innerHtml, "", true, null, activeAds);
   GmailApp.sendEmail(ownerEmail, subject, rendered.plainText, {
     name: HUB_CONFIG.SENDER_NAME,
@@ -1125,7 +1154,7 @@ function handleSendLiveNewsletterFromStudio(payload) {
   }
 
   const rendered = renderNewsletterEmailBodies(content);
-  const activeAds = Array.isArray(payload.ads) ? payload.ads : [];
+  const activeAds = Array.isArray(payload.ads) && payload.ads.length > 0 ? payload.ads : getActiveNewsletterAdsFromConfig();
   const scriptUrl = ScriptApp.getService().getUrl();
   const siteBase = String(HUB_CONFIG.SITE_URL || "").replace(/\/+$/, "");
 
@@ -1467,6 +1496,7 @@ function processScheduledNewsletters() {
 
       if (subs.length > 0 && content) {
         const rendered = renderNewsletterEmailBodies(content);
+        const activeAds = Array.isArray(scheduledAds) && scheduledAds.length > 0 ? scheduledAds : getActiveNewsletterAdsFromConfig();
         const scriptUrl = ScriptApp.getService().getUrl();
         const siteBase = String(HUB_CONFIG.SITE_URL || "").replace(/\/+$/, "");
         subs.forEach((sub) => {
@@ -1479,7 +1509,7 @@ function processScheduledNewsletters() {
             email: email,
             token: token,
             issue: String(rows[i][0] || "").replace(/^'/, "").trim()
-          }, scheduledAds);
+          }, activeAds);
           const plainFallback = `${rendered.plainText}\n\n——\n線上閱讀：${siteBase}/#/letters\n取消訂閱：${unsubUrl}`;
           GmailApp.sendEmail(email, subject, plainFallback, {
             name: HUB_CONFIG.SENDER_NAME,
@@ -1542,6 +1572,7 @@ function sendLatestNewsletter() {
   if (confirm !== ui.Button.YES) return;
 
   const rendered = renderNewsletterEmailBodies(content);
+  const activeAds = getActiveNewsletterAdsFromConfig();
   const scriptUrl = ScriptApp.getService().getUrl();
   const siteBase = String(HUB_CONFIG.SITE_URL || "").replace(/\/+$/, "");
 
@@ -1554,7 +1585,7 @@ function sendLatestNewsletter() {
       email: email,
       token: token,
       issue: String(drafts[targetRowIndex][0] || "").replace(/^'/, "").trim()
-    });
+    }, activeAds);
     const plainFallback = `${rendered.plainText}\n\n——\n線上閱讀與歷史歸檔：${siteBase}/#/letters\n取消訂閱：${unsubUrl}`;
     GmailApp.sendEmail(email, subject, plainFallback, {
       name: HUB_CONFIG.SENDER_NAME,

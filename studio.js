@@ -2567,8 +2567,12 @@
       const data = await res.json();
       if (!res.ok || data.ok === false) throw new Error(data.message || "儲存失敗");
       state.dirtyScopes.config = false;
+      if (window.SITE_CONFIG && window.SITE_CONFIG.newsletter) {
+        window.SITE_CONFIG.newsletter.ads = ensureNewsletterAdsArray();
+      }
       updateGitBadge(data.git);
-      setStatus("✓ 電子報廣告設定已儲存！下次寄出電子報將自動套用啟用中之廣告", "is-saved");
+      renderNewsletterAdsManager();
+      setStatus("✓ 電子報廣告設定已儲存！手動與自動發報皆會自動套用啟用中之廣告", "is-saved");
     } catch (err) {
       setStatus(`儲存廣告設定失敗：${err.message}`, "is-dirty");
     } finally {
@@ -2988,7 +2992,8 @@
         promise: document.getElementById("cfg-nl-promise").value.trim(),
         inputPlaceholder: document.getElementById("cfg-nl-placeholder").value.trim(),
         buttonText: document.getElementById("cfg-nl-buttontext").value.trim(),
-        googleScriptUrl: document.getElementById("cfg-nl-scripturl").value.trim()
+        googleScriptUrl: document.getElementById("cfg-nl-scripturl").value.trim(),
+        ads: ensureNewsletterAdsArray()
       },
       about: {
         headline: document.getElementById("cfg-about-headline").value.trim(),
