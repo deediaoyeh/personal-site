@@ -1188,7 +1188,7 @@ NotebookLM 的重要價值在於可以限制資料來源、追溯引用依據，
 ## 這次我把AI當作SA來協作
 - 網址：https://deediaoyeh.github.io/personal-site/s/note-20261125-1.html
 - 分類：note | 日期：2026-11-25 | 閱讀時間：1 min
-- 主題標籤：AI, 想法, 工具應用
+- 主題標籤：AI, 想法, 工具應用, Antigravity
 
 使用Gemini Carbon建置網站測試中
 我不是技術咖
