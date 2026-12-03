@@ -23,6 +23,7 @@
 - [持續不斷引導與思考](https://deediaoyeh.github.io/personal-site/s/essay-20261125-1.html) (2026-11-25) [自主學習, 思維模型]: 在工作坊中怎麼引導老師做自主學習
 
 ## 知識筆記 (Notes)
+- [1202中山大學師培-AI輔助教學設計](https://deediaoyeh.github.io/personal-site/s/note-20261203-20.html) (2026-12-03) [AI, 工具應用, 研習, AI協作]: 這是第四次上這個課程，每次上完之後都會有一些調整，對AI輔助教學設計有興趣的人可以參考一下
 - [Antigravity研習簡報（附贈PDF檔案）](https://deediaoyeh.github.io/personal-site/s/note-20261203-19.html) (2026-12-03) [Antigravity, 專題]: 讓老師實際操作 Antigravity 完成一個作品之後，慢慢地從回溯整個歷程，瞭解設計程式需要注意的相關事項
 - [Google應用整合，現在我說了算](https://deediaoyeh.github.io/personal-site/s/note-20261203-18.html) (2026-12-03) [想法, 研究整理, Antigravity]: 最近對於 Google 應用的整合，越來越能夠得心應手，而且寫程式的時候，整合度也變得特別高
 - [根據我的實測，Antigravity 寫一些小程式不用太大算力](https://deediaoyeh.github.io/personal-site/s/note-20261203-17.html) (2026-12-03) [AI, 工具應用, Antigravity]: 用Hydrogen cover大部分應用

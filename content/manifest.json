@@ -1,7 +1,39 @@
 {
-  "updatedAt": "2026-12-03T23:04:26Z",
-  "count": 33,
+  "updatedAt": "2026-12-03T23:55:19Z",
+  "count": 34,
   "items": [
+    {
+      "title": "1202中山大學師培-AI輔助教學設計",
+      "slug": "note-20261203-20",
+      "type": "note",
+      "format": "markdown",
+      "date": "2026-12-03",
+      "readingTime": "1 min",
+      "summary": "這是第四次上這個課程，每次上完之後都會有一些調整，對AI輔助教學設計有興趣的人可以參考一下",
+      "tags": [
+        "AI",
+        "工具應用",
+        "研習",
+        "AI協作"
+      ],
+      "links": [
+        "essay-20261127-7"
+      ],
+      "path": "./content/notes/note-20261203-20.md",
+      "searchText": "教學流程 學習單與課堂發展重點更新 全程紀錄整理，放在上面檔案區 相關教學設計內容 20261113高雄師範大學AI輔助教學設計課程紀錄",
+      "resourceUrl": "https://docs.google.com/document/d/1l4zx6xFmy90YuxyXXSSlMvi2HBgj-FnLkPFo_2EDsjQ/edit?tab=t.0",
+      "resourceLabel": "開啟本篇研習教材／資料庫",
+      "resources": [
+        {
+          "label": "開啟本篇研習教材／資料庫",
+          "url": "https://docs.google.com/document/d/1l4zx6xFmy90YuxyXXSSlMvi2HBgj-FnLkPFo_2EDsjQ/edit?tab=t.0",
+          "ext": "LINK",
+          "sizeLabel": ""
+        }
+      ],
+      "stage": "seedling",
+      "noteCode": "NOTE · 040"
+    },
     {
       "title": "Antigravity研習簡報（附贈PDF檔案）",
       "slug": "note-20261203-19",
