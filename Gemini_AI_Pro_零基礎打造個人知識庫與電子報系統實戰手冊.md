@@ -70,7 +70,7 @@ Gemini AI Pro 的 5 小時動態算力配額非常珍貴。如果每次對話 AI
 ### 📋 可直接複製的提示詞（第 1 步）
 ```text
 請幫我建立個人品牌知識庫網站的第一版（純靜態前端 HTML + CSS + Vanilla JS，放上 GitHub Pages 就能跑）：
-1. 視覺風格：護眼米白紙感底色（Warm Paper）、清楚的閱讀排版與右欄章節目錄，支援一鍵切換深色夜讀模式。
+1. 視覺風格：護眼米白紙感底色（Warm Paper）、清楚的閱讀排版與右欄章節目錄，支援一鍵切換深色夜讀模式；網站與分享頁標題右方可嵌入去背透明 PNG 品牌 LOGO（assets/brand-logo.png），並於夜讀模式自動適配對比。
 2. 內容分成三大類並存成 Markdown 檔案：
    - 深度長文（content/essays/）
    - 知識卡片筆記（content/notes/），可標註成熟度（萌芽／整理中／常青）

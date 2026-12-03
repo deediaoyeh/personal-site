@@ -90,7 +90,8 @@
     body { font-family: "Noto Serif TC", Georgia, serif; background: #f5f2eb; color: #1d1c19; margin: 0; line-height: 1.9; }
     .wrap { max-width: 740px; margin: 0 auto; padding: 28px 22px 64px; }
     .topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid rgba(29,28,25,0.12); margin-bottom: 28px; font-size: 0.88rem; }
-    .topbar a { color: #6e5039; text-decoration: none; }
+    .topbar a { color: #6e5039; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; }
+    .topbar .brand-logo { height: 34px; width: auto; display: block; object-fit: contain; }
     .topbar .cta { background: #1d1c19; color: #f5f2eb; padding: 6px 14px; border-radius: 2px; }
     .crumb { font-size: 0.82rem; color: #6e6a61; margin-bottom: 10px; }
     .crumb a { color: #6e5039; text-decoration: none; }
@@ -123,7 +124,7 @@
 <body>
   <div class="wrap">
     <header class="topbar">
-      <a href="../"><strong>低調走過</strong> · Deediao</a>
+      <a href="../"><span><strong>低調走過</strong> · Deediao</span><img src="../assets/brand-logo.png" alt="低調走過標誌" class="brand-logo" /></a>
       <a class="cta" href="../#/essays/essay-20261127-5">在互動書齋版閱讀（目錄／夜讀／悄悄話）→</a>
     </header>
     <article>
