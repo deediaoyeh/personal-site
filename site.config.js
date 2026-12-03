@@ -32,7 +32,7 @@ window.SITE_CONFIG = {
       {
         "id": "ad-mx78blu5",
         "enabled": true,
-        "badge": "SPONSORED · 站長推薦",
+        "badge": "站長推薦",
         "title": "數位學習好夥伴-謙懿科技",
         "imageUrl": "./assets/uploads/截圖-2026-12-03-上午9-41-59-072437.png",
         "description": "龜毛如我，推薦一樣龜的謙懿科技，陪著教育夥伴一起打造數位學習應用",
