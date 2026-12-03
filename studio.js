@@ -2151,7 +2151,12 @@
 
     tbody.innerHTML = merged
       .map((r) => {
-        const issueBadge = `№ ${String(r.issue || "01").padStart(2, "0")}`;
+        const issuePad = String(r.issue || "01").padStart(2, "0");
+        const issueBadge = `№ ${issuePad}`;
+        const matchedLetter = (state.manifest?.items || []).find(
+          (it) => it.type === "letter" && String(it.issue || "").padStart(2, "0") === issuePad
+        );
+        const matchedSlug = r.slug || (matchedLetter ? matchedLetter.slug : "");
         const createdText = formatLedgerTime(r.createdAt);
         let dispatchTimeHtml = "—";
         let statusHtml = "";
@@ -2166,11 +2171,17 @@
             <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
               <span class="nl-dispatch-pill mono-label is-scheduled">⏰ 排程等待派送</span>
               <button type="button" class="tool-btn danger-btn" style="margin-left:0;" data-cancel-sched-row="${r.rowNumber || 0}" data-cancel-sched-issue="${escapeAttr(r.issue)}">取消</button>
+              <button type="button" class="tool-btn danger-btn" style="margin-left:0;" data-del-nl-row="${r.rowNumber || 0}" data-del-nl-issue="${escapeAttr(issuePad)}" data-del-nl-slug="${escapeAttr(matchedSlug)}" data-del-nl-title="${escapeAttr(r.subject || "")}">刪除</button>
             </div>
           `;
         } else {
           dispatchTimeHtml = `<span style="color:var(--ink-muted);">尚未排程</span>`;
-          statusHtml = `<span class="nl-dispatch-pill mono-label is-draft">否 · 草稿未派送</span>`;
+          statusHtml = `
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <span class="nl-dispatch-pill mono-label is-draft">否 · 草稿未派送</span>
+              <button type="button" class="tool-btn danger-btn" style="margin-left:0;" data-del-nl-row="${r.rowNumber || 0}" data-del-nl-issue="${escapeAttr(issuePad)}" data-del-nl-slug="${escapeAttr(matchedSlug)}" data-del-nl-title="${escapeAttr(r.subject || "")}">刪除</button>
+            </div>
+          `;
         }
 
         return `
@@ -2184,6 +2195,59 @@
         `;
       })
       .join("");
+
+    tbody.querySelectorAll("[data-del-nl-issue]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const rowNumber = Number(btn.getAttribute("data-del-nl-row") || 0);
+        const issue = btn.getAttribute("data-del-nl-issue") || "";
+        const slug = btn.getAttribute("data-del-nl-slug") || "";
+        const title = btn.getAttribute("data-del-nl-title") || "未命名電子報";
+        if (!confirm(`確定要刪除尚未發出的電子報「№ ${issue} · ${title}」？\n（將同步刪除雲端草稿與對應電子報檔案，已發出的電子報不受影響）`)) {
+          return;
+        }
+        btn.disabled = true;
+        setStatus(`正在刪除第 ${issue} 期未發送電子報⋯`);
+        try {
+          if (rowNumber > 0) {
+            const res = await fetch("/api/studio/newsletter/delete-draft", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ rowNumber, issue })
+            });
+            const data = await res.json();
+            if (!res.ok || data.ok === false) {
+              throw new Error(data.message || "刪除雲端草稿失敗");
+            }
+            if (Array.isArray(data.records)) {
+              state.nlRecords = data.records;
+            }
+          }
+          if (slug) {
+            const delRes = await fetch(`/api/studio/item?type=letter&slug=${encodeURIComponent(slug)}`, {
+              method: "DELETE"
+            });
+            const delData = await delRes.json();
+            if (delRes.ok && delData.ok && delData.manifest) {
+              state.manifest = delData.manifest;
+              updateGitBadge(delData.git);
+              renderSidebarList();
+              populateWikilinkPicker();
+              if (state.currentDoc.originalSlug === slug && state.currentDoc.originalType === "letter") {
+                startNewDoc("essay");
+              }
+            }
+          }
+          populateScheduleLetterPicker();
+          renderNewsletterRecordsTable();
+          renderUnsentArticlePicker();
+          setStatus(`✓ 已刪除第 ${issue} 期尚未發出的電子報`, "is-saved");
+        } catch (err) {
+          setStatus(`刪除電子報失敗：${err.message}`, "is-dirty");
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    });
 
     tbody.querySelectorAll("[data-cancel-sched-issue]").forEach((btn) => {
       btn.addEventListener("click", async () => {

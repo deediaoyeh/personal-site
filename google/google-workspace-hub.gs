@@ -382,6 +382,7 @@ function doPost(e) {
       payload.action === "send_live_newsletter" ||
       payload.action === "schedule_newsletter" ||
       payload.action === "cancel_newsletter_schedule" ||
+      payload.action === "delete_newsletter_draft" ||
       payload.action === "newsletter_records" ||
       payload.action === "resource_init_upload" ||
       payload.action === "resource_finalize_upload" ||
@@ -397,6 +398,7 @@ function doPost(e) {
         if (payload.action === "send_live_newsletter") return handleSendLiveNewsletterFromStudio(payload);
         if (payload.action === "schedule_newsletter") return handleScheduleNewsletter(payload);
         if (payload.action === "cancel_newsletter_schedule") return handleCancelNewsletterSchedule(payload);
+        if (payload.action === "delete_newsletter_draft") return handleDeleteNewsletterDraft(payload);
         if (payload.action === "newsletter_records") return handleGetNewsletterRecords();
         if (payload.action === "resource_init_upload") return handleInitResourceResumableUpload(payload);
         if (payload.action === "resource_finalize_upload") return handleFinalizeResourceUpload(payload);
@@ -1338,6 +1340,53 @@ function handleCancelNewsletterSchedule(payload) {
     ok: true,
     records: buildNewsletterRecordsList(),
     message: "已取消排程，恢復為草稿狀態。"
+  });
+}
+
+function handleDeleteNewsletterDraft(payload) {
+  const rowNum = Number(payload.rowNumber || 0);
+  const issueTarget = String(payload.issue || "").replace(/^0+/, "").padStart(2, "0");
+  const lock = LockService.getScriptLock();
+  lock.waitLock(8000);
+  let deletedCount = 0;
+  let blockedSent = false;
+  try {
+    const draftSheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_ISSUES);
+    if (draftSheet && draftSheet.getLastRow() >= 2) {
+      const rows = draftSheet.getDataRange().getValues();
+      let stillScheduled = 0;
+      for (let i = rows.length - 1; i >= 1; i--) {
+        const curRow = i + 1;
+        const rIssue = String(rows[i][0] || "").replace(/^'/, "").trim().padStart(2, "0");
+        const rStatus = String(rows[i][3] || "").replace(/^'/, "").trim().toLowerCase();
+        const isSent = rStatus === "sent" || rStatus.indexOf("已發") >= 0;
+        const isMatch = rowNum > 0 ? curRow === rowNum : rIssue === issueTarget;
+        if (isMatch) {
+          if (isSent) {
+            blockedSent = true;
+          } else {
+            draftSheet.deleteRow(curRow);
+            deletedCount++;
+          }
+        } else if (rStatus === "scheduled") {
+          stillScheduled++;
+        }
+      }
+      if (stillScheduled === 0) {
+        ensureNewsletterScheduleTrigger(false);
+      }
+    }
+  } finally {
+    lock.releaseLock();
+  }
+  if (blockedSent && deletedCount === 0) {
+    return jsonResponse({ ok: false, message: "已正式發出的電子報不可刪除，以保留發報紀錄與防重複比對。" });
+  }
+  return jsonResponse({
+    ok: true,
+    deletedCount: deletedCount,
+    records: buildNewsletterRecordsList(),
+    message: deletedCount > 0 ? `已刪除第 ${issueTarget} 期尚未發出的電子報草稿。` : "已清理草稿紀錄。"
   });
 }
 
@@ -3464,6 +3513,14 @@ function handleStudioCloudApi(payload) {
       if (!hasStudioPermission(auth, "newsletter_send")) return forbid("未開放取消電子報排程權限");
       appendStudioAudit(auth, "取消電子報排程", String(data.issue || ""));
       return handleCancelNewsletterSchedule(data);
+    }
+
+    if (method === "POST" && subPath === "/newsletter/delete-draft") {
+      if (!hasStudioPermission(auth, "newsletter_draft") && !hasStudioPermission(auth, "newsletter_send")) {
+        return forbid("未開放刪除未發送電子報草稿權限");
+      }
+      appendStudioAudit(auth, "刪除未發送電子報草稿", `第 ${String(data.issue || "")} 期`);
+      return handleDeleteNewsletterDraft(data);
     }
 
     if (method === "POST" && subPath === "/resources/init-upload") {

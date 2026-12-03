@@ -1547,6 +1547,17 @@ class StudioHandler(SimpleHTTPRequestHandler):
                 self._send_json(cancel_res, HTTPStatus.OK if cancel_res.get("ok") else HTTPStatus.BAD_REQUEST)
                 return
 
+            if clean_path == "/api/studio/newsletter/delete-draft":
+                del_res = call_newsletter_hub_secure(
+                    "delete_newsletter_draft",
+                    {
+                        "rowNumber": int(data.get("rowNumber", 0)),
+                        "issue": str(data.get("issue", "")),
+                    },
+                )
+                self._send_json(del_res, HTTPStatus.OK if del_res.get("ok") else HTTPStatus.BAD_REQUEST)
+                return
+
             if clean_path == "/api/studio/resources/init-upload":
                 init_res = call_newsletter_hub_secure(
                     "resource_init_upload",
