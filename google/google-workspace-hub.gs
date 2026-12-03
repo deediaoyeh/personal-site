@@ -2452,6 +2452,73 @@ function handleAnalyticsSummary() {
     };
   });
 
+  const dlSheet = ss.getSheetByName(SHEET_RESOURCE_DOWNLOADS);
+  let totalDownloads = 0;
+  let todayDownloads = 0;
+  const allDownloadVisitorSet = {};
+  const downloadStatsMap = {};
+  if (dlSheet && dlSheet.getLastRow() >= 2) {
+    const dlRows = dlSheet.getDataRange().getValues();
+    for (let d = 1; d < dlRows.length; d++) {
+      const dr = dlRows[d];
+      const dTime = dr[0] instanceof Date ? dr[0].toISOString() : unquote(dr[0]).trim();
+      const dStr =
+        dr[1] instanceof Date
+          ? Utilities.formatDate(dr[1], tz, "yyyy-MM-dd")
+          : unquote(dr[1]).slice(0, 10) || (dTime ? dTime.slice(0, 10) : "");
+      const dSlug = unquote(dr[2]).trim();
+      const dResKey = normalizeResourceKey(unquote(dr[3]).trim() || unquote(dr[5]).trim());
+      if (!dResKey) continue;
+      const dLabel = unquote(dr[4]).trim() || dResKey;
+      const dUrl = unquote(dr[5]).trim();
+      const dVHash = unquote(dr[6]).trim() || "anon";
+
+      totalDownloads++;
+      if (dStr === todayStr) todayDownloads++;
+      allDownloadVisitorSet[`${dStr}:${dVHash}`] = true;
+
+      const mapKey = dResKey;
+      if (!downloadStatsMap[mapKey]) {
+        downloadStatsMap[mapKey] = {
+          slug: dSlug,
+          resourceKey: dResKey,
+          label: dLabel,
+          url: dUrl,
+          downloads: 0,
+          todayDownloads: 0,
+          visitorSet: {},
+          lastDownloadedAt: ""
+        };
+      }
+      const ds = downloadStatsMap[mapKey];
+      ds.downloads++;
+      if (dStr === todayStr) ds.todayDownloads++;
+      ds.visitorSet[`${dStr}:${dVHash}`] = true;
+      if (dSlug && !ds.slug) ds.slug = dSlug;
+      if (dLabel && ds.label === ds.resourceKey) ds.label = dLabel;
+      if (dUrl && !ds.url) ds.url = dUrl;
+      if (dTime && (!ds.lastDownloadedAt || String(dTime) > String(ds.lastDownloadedAt))) {
+        ds.lastDownloadedAt = dTime;
+      }
+    }
+  }
+  const resourceDownloads = Object.keys(downloadStatsMap)
+    .map((k) => {
+      const ds = downloadStatsMap[k];
+      return {
+        slug: ds.slug,
+        resourceKey: ds.resourceKey,
+        label: ds.label,
+        url: ds.url,
+        downloads: ds.downloads,
+        todayDownloads: ds.todayDownloads,
+        visitors: Object.keys(ds.visitorSet).length,
+        lastDownloadedAt: ds.lastDownloadedAt
+      };
+    })
+    .sort((a, b) => b.downloads - a.downloads || b.visitors - a.visitors)
+    .slice(0, 20);
+
   return jsonResponse({
     ok: true,
     generatedAt: now.toISOString(),
@@ -2472,13 +2539,17 @@ function handleAnalyticsSummary() {
       totalSubscribers: totalSubscribers,
       openedSubscribers: openedSubscribers,
       totalResonances: totalResonances,
-      totalFeedbacks: totalFeedbacks
+      totalFeedbacks: totalFeedbacks,
+      totalDownloads: totalDownloads,
+      todayDownloads: todayDownloads,
+      uniqueDownloaders: Object.keys(allDownloadVisitorSet).length
     },
     dailySeries: dailySeries,
     hourlySeries: hourlySeries,
     subscribers: subscribers.slice(0, 500),
     readerFeedbacks: readerFeedbacks,
     topPages: topPages,
+    resourceDownloads: resourceDownloads,
     referrers: referrers,
     devices: deviceStats,
     recentVisits: recentVisits

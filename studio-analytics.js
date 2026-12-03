@@ -279,6 +279,7 @@
       renderDailyChart(data.dailySeries || []);
       renderHourlySection(data.hourlySeries || []);
       renderTopPages(data.topPages || [], tot.totalViews || 0);
+      renderResourceDownloads(data.resourceDownloads || [], tot);
       renderReferrers(data.referrers || [], tot.totalViews || 0);
       renderDevices(data.devices || {}, tot.totalViews || 0);
       renderFeedbacksSection(data.readerFeedbacks || [], tot);
@@ -593,6 +594,65 @@
               <span class="rank-metrics mono-label"><strong>${fmtNum(p.views)}</strong> 次 · ${fmtNum(
           p.visitors
         )} 人 (${sharePct}%)${esc(dwellLabel)}${esc(resLabel)}</span>
+            </div>
+            <div class="rank-bar-bg"><div class="rank-bar-fill" style="width:${widthPct}%;"></div></div>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  function resolveResourceBadge(item) {
+    const raw = String(item.resourceKey || item.url || item.label || "").toLowerCase();
+    const m = raw.match(/\.([a-z0-9]{2,5})(?:[?#]|$)/);
+    if (m && m[1]) return m[1].toUpperCase();
+    return "檔案";
+  }
+
+  function renderResourceDownloads(items, totals) {
+    const wrap = document.getElementById("analytics-top-downloads");
+    const summaryEl = document.getElementById("analytics-downloads-summary");
+    const totalDl = Number((totals && totals.totalDownloads) || 0);
+    const todayDl = Number((totals && totals.todayDownloads) || 0);
+    const uniqueDl = Number((totals && totals.uniqueDownloaders) || 0);
+    if (summaryEl) {
+      summaryEl.textContent =
+        totalDl > 0
+          ? `累計 ${fmtNum(totalDl)} 次下載 · 今日 +${fmtNum(todayDl)} · ${fmtNum(uniqueDl)} 位訪客`
+          : "尚無下載紀錄";
+    }
+    if (!wrap) return;
+    if (!items.length) {
+      wrap.innerHTML = `<div class="analytics-empty">目前尚無附加檔案被下載的紀錄。待讀者於文章頁或靜態分享頁點擊下載講義後，將即時彙整於此。</div>`;
+      return;
+    }
+    const maxDl = Math.max(1, items[0]?.downloads || 1);
+    const denom = Math.max(1, totalDl || items.reduce((s, x) => s + (x.downloads || 0), 0));
+    wrap.innerHTML = items
+      .map((item) => {
+        const dl = Number(item.downloads || 0);
+        const visitors = Number(item.visitors || 0);
+        const today = Number(item.todayDownloads || 0);
+        const widthPct = Math.max(4, Math.round((dl / maxDl) * 100));
+        const sharePct = Math.round((dl / denom) * 100);
+        const badge = resolveResourceBadge(item);
+        const href = item.slug ? `./#/essays/${item.slug}` : item.url || "#";
+        const isNote = String(item.slug || "").startsWith("note-");
+        const targetHref = item.slug ? `./#/${isNote ? "notes" : "essays"}/${item.slug}` : href;
+        const todayLabel = today > 0 ? ` · 今日 +${fmtNum(today)}` : "";
+        const slugSuffix = item.slug ? ` (${item.slug})` : "";
+        return `
+          <div class="rank-row">
+            <div class="rank-top">
+              <div class="rank-title-group">
+                <span class="rank-badge mono-label">${esc(badge)}</span>
+                <a href="${esc(targetHref)}" target="_blank" rel="noopener noreferrer" class="rank-title" title="${esc(
+          item.url || item.resourceKey || ""
+        )}">${esc(item.label || item.resourceKey)}${esc(slugSuffix)}</a>
+              </div>
+              <span class="rank-metrics mono-label"><strong>${fmtNum(dl)}</strong> 次 · ${fmtNum(
+          visitors
+        )} 人 (${sharePct}%)${esc(todayLabel)}</span>
             </div>
             <div class="rank-bar-bg"><div class="rank-bar-fill" style="width:${widthPct}%;"></div></div>
           </div>
