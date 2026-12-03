@@ -528,13 +528,21 @@ def build_share_pages_and_sitemap(
       <p>{escape(it['takeaway'])}</p>
     </aside>"""
 
+        def fix_subdir_url(u: str) -> str:
+            u = str(u or "").strip()
+            if u.startswith("./assets/") or u.startswith("./content/"):
+                return "../" + u[2:]
+            if u.startswith("assets/"):
+                return "../" + u
+            return u
+
         resources_html = ""
         res_list = it.get("resources") or []
         if not res_list and it.get("resourceUrl"):
             res_list = [{"label": it.get("resourceLabel") or "開啟附屬教材", "url": it["resourceUrl"]}]
         if res_list:
             res_links = "".join(
-                f'<li><a href="{escape(r.get("url", ""))}" target="_blank" rel="noopener noreferrer">{escape(r.get("label", "附屬教材"))}</a></li>'
+                f'<li><a href="{escape(fix_subdir_url(r.get("url", "")))}" target="_blank" rel="noopener noreferrer">{escape(r.get("label", "附屬教材"))}</a></li>'
                 for r in res_list if r.get("url")
             )
             if res_links:
@@ -543,6 +551,14 @@ def build_share_pages_and_sitemap(
       <div class="aeo-kicker">RESOURCES · 附屬教材與連結</div>
       <ul>{res_links}</ul>
     </section>"""
+
+        # 靜態頁位於 s/ 子目錄下，將內文中的 ./assets/ 與 ./content/ 相對路徑改寫為 ../assets/
+        article_html = re.sub(
+            r'((?:src|href)=["\'])\./(assets|content)/',
+            r'\1../\2/',
+            article_html,
+            flags=re.I,
+        )
 
         faq_html = ""
         if faqs:
