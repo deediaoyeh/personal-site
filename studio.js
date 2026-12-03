@@ -2307,8 +2307,7 @@
     });
   }
 
-  function bindNewsletterScheduleEvents() {
-    // =========================================================================
+  // =========================================================================
   // 電子報廣告／推薦卡管理系統（圖片上傳、連結、介紹、版位檔期、即時預覽與點擊成效）
   // =========================================================================
   function getPublicSiteBaseUrl() {
@@ -2606,58 +2605,6 @@
 
   window.__STUDIO_REFRESH_AD_CLICKS__ = renderNewsletterAdsManager;
 
-  document.getElementById("nl-ad-add-btn")?.addEventListener("click", () => {
-    const ads = ensureNewsletterAdsArray();
-    ads.unshift({
-      id: `ad-${Date.now().toString(36)}`,
-      enabled: true,
-      badge: "SPONSORED · 站長推薦",
-      title: "",
-      imageUrl: "",
-      description: "",
-      ctaText: "了解詳情 →",
-      targetUrl: "",
-      position: "bottom",
-      startDate: "",
-      endDate: "",
-      showOnWeb: false
-    });
-    markDirty("config");
-    persistAdsDraftAndAutoSave();
-    renderNewsletterAdsManager();
-  });
-
-  document.getElementById("nl-ad-save-btn")?.addEventListener("click", async () => {
-    const btn = document.getElementById("nl-ad-save-btn");
-    btn.disabled = true;
-    clearTimeout(adsAutoSaveTimer);
-    persistAdsDraftAndAutoSave(true);
-    setStatus("正在儲存電子報廣告設定並同步雲端⋯");
-    try {
-      const res = await fetch("/api/studio/config", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ config: state.config, scope: "ads" })
-      });
-      const data = await res.json();
-      if (!res.ok || data.ok === false) throw new Error(data.message || "儲存失敗");
-      state.dirtyScopes.config = false;
-      if (window.SITE_CONFIG && window.SITE_CONFIG.newsletter) {
-        window.SITE_CONFIG.newsletter.ads = ensureNewsletterAdsArray();
-      }
-      updateGitBadge(data.git);
-      renderNewsletterAdsManager();
-      if (!window.__STUDIO_IS_CLOUD__) {
-        fetch("/api/studio/sync?fast=1", { method: "POST" }).catch(() => {});
-      }
-      setStatus("✓ 電子報廣告設定已儲存並同步！手動與自動發報皆會自動套用", "is-saved");
-    } catch (err) {
-      setStatus(`儲存廣告設定失敗：${err.message}`, "is-dirty");
-    } finally {
-      btn.disabled = false;
-    }
-  });
-
   function buildNewsletterDraftFromItems(selectedItems, rangeLabel) {
     const items = state.manifest?.items || [];
     const periodEssays = selectedItems.filter((i) => i.type === "essay");
@@ -2782,7 +2729,60 @@
     return (state.manifest?.items || []).filter((i) => (i.type === "essay" || i.type === "note") && slugs.has(i.slug));
   }
 
-  document.getElementById("nl-picker-select-unsent-btn")?.addEventListener("click", () => {
+  function bindNewsletterScheduleEvents() {
+    document.getElementById("nl-ad-add-btn")?.addEventListener("click", () => {
+      const ads = ensureNewsletterAdsArray();
+      ads.unshift({
+        id: `ad-${Date.now().toString(36)}`,
+        enabled: true,
+        badge: "SPONSORED · 站長推薦",
+        title: "",
+        imageUrl: "",
+        description: "",
+        ctaText: "了解詳情 →",
+        targetUrl: "",
+        position: "bottom",
+        startDate: "",
+        endDate: "",
+        showOnWeb: false
+      });
+      markDirty("config");
+      persistAdsDraftAndAutoSave();
+      renderNewsletterAdsManager();
+    });
+
+    document.getElementById("nl-ad-save-btn")?.addEventListener("click", async () => {
+      const btn = document.getElementById("nl-ad-save-btn");
+      btn.disabled = true;
+      clearTimeout(adsAutoSaveTimer);
+      persistAdsDraftAndAutoSave(true);
+      setStatus("正在儲存電子報廣告設定並同步雲端⋯");
+      try {
+        const res = await fetch("/api/studio/config", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ config: state.config, scope: "ads" })
+        });
+        const data = await res.json();
+        if (!res.ok || data.ok === false) throw new Error(data.message || "儲存失敗");
+        state.dirtyScopes.config = false;
+        if (window.SITE_CONFIG && window.SITE_CONFIG.newsletter) {
+          window.SITE_CONFIG.newsletter.ads = ensureNewsletterAdsArray();
+        }
+        updateGitBadge(data.git);
+        renderNewsletterAdsManager();
+        if (!window.__STUDIO_IS_CLOUD__) {
+          fetch("/api/studio/sync?fast=1", { method: "POST" }).catch(() => {});
+        }
+        setStatus("✓ 電子報廣告設定已儲存並同步！手動與自動發報皆會自動套用", "is-saved");
+      } catch (err) {
+        setStatus(`儲存廣告設定失敗：${err.message}`, "is-dirty");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById("nl-picker-select-unsent-btn")?.addEventListener("click", () => {
     document.querySelectorAll("#nl-unsent-picker-list .nl-picker-chk").forEach((c) => {
       c.checked = c.dataset.unsent === "1";
     });
