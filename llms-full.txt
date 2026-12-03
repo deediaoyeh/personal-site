@@ -6,6 +6,16 @@
 
 ---
 
+## Antigravity研習簡報（附贈PDF檔案）
+- 網址：https://deediaoyeh.github.io/personal-site/s/note-20261203-19.html
+- 分類：note | 日期：2026-12-03 | 閱讀時間：1 min
+- 主題標籤：Antigravity, 專題
+- 核心結論：讓老師實際操作 Antigravity 完成一個作品之後，慢慢地從回溯整個歷程，瞭解設計程式需要注意的相關事項
+
+目前你看到的PDF教學文件是透過 Gemini Notebook 轉換為簡報格式，看起來有點難，但是實際上裡面有很多東西是一般老師不需要理解的，只要大概有概念就可以了，我們實際上課的時候會用比較簡單的文字來引導老師完成這樣的任務，主要的操作過程是模仿，但是也會去掌握一些重要的概念，這樣子下次自己生成程式的時候，就容易避掉很多的坑。
+
+---
+
 ## Google應用整合，現在我說了算
 - 網址：https://deediaoyeh.github.io/personal-site/s/note-20261203-18.html
 - 分類：note | 日期：2026-12-03 | 閱讀時間：1 min
