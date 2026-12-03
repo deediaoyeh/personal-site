@@ -4,6 +4,11 @@
 
 ---
 
+## v1.13.0 — 2026-12-03 18:59
+- **變更摘要**：新增獨立《開發對話提示語與實作紀錄.md》與自動打包腳本 export_prompt_log.py（含 108 則完整提示語、預期結果分析與 AI 回覆），並納入 GEMINI.md 與 version_manager.py 每次更新自動同步
+- **對應完整備份檔**：`backup-v1.13.0-20261203-185952-release.zip`
+- **Git 標籤 / Commit**：`v1.13.0` (`25f90b1`)
+
 ## v1.12.34 — 2026-12-03 15:47
 - **變更摘要**：修復 studio.js 中 getActiveNewsletterAds / ensureNewsletterAdsArray 誤置於 bindNewsletterScheduleEvents 子函式內導致 ReferenceError 之 BUG
 - **對應完整備份檔**：`backup-v1.12.34-20261203-154752-release.zip`

@@ -259,6 +259,12 @@ def release_new_version(bump: str, note: str, create_git_tag: bool = False) -> t
     new_ver = bump_semver(old_ver, bump)
     VERSION_FILE.write_text(new_ver + "\n", encoding="utf-8")
     sync_version_into_html(new_ver)
+    try:
+        exporter = ROOT_DIR / "scripts" / "export_prompt_log.py"
+        if exporter.exists():
+            subprocess.run([sys.executable, str(exporter)], check=False, capture_output=True)
+    except Exception:
+        pass
 
     snap = create_backup_archive("release", note, version_override=new_ver)
     prepend_version_history(new_ver, note, snap["filename"], snap.get("gitCommit", ""))
