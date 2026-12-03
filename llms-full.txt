@@ -172,7 +172,7 @@
 ## Antigravity進階設定
 - 網址：https://deediaoyeh.github.io/personal-site/s/note-20261129-11.html
 - 分類：note | 日期：2026-11-29 | 閱讀時間：2 min
-- 主題標籤：AI, 工具應用
+- 主題標籤：AI, 工具應用, Antigravity
 
 # Global Rules: 繁體中文與高效率算力節約模式
 
