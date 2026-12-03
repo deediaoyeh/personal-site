@@ -52,6 +52,7 @@ const SHEET_RESONANCE = "Resonance";
 const SHEET_FEEDBACK = "ReaderFeedback";
 const SHEET_NEWSLETTER_OPENS = "NewsletterOpens";
 const SHEET_AD_CLICKS = "NewsletterAdClicks";
+const SHEET_RESOURCE_DOWNLOADS = "ResourceDownloads";
 const SHEET_STAFF = "StudioStaff";
 const SHEET_AUDIT = "StudioAuditLog";
 
@@ -266,6 +267,21 @@ function setupSheets() {
     auditSheet.appendRow(["時間 (ISO)", "操作者帳號", "角色", "動作", "對象與詳情"]);
     auditSheet.getRange("A1:E1").setFontWeight("bold");
   }
+
+  let dlSheet = ss.getSheetByName(SHEET_RESOURCE_DOWNLOADS);
+  if (!dlSheet) {
+    dlSheet = ss.insertSheet(SHEET_RESOURCE_DOWNLOADS);
+    dlSheet.appendRow([
+      "時間 (ISO)",
+      "日期 (YYYY-MM-DD)",
+      "文章識別碼 (Slug)",
+      "檔案識別碼 (ResourceKey)",
+      "檔案名稱",
+      "檔案連結",
+      "當日匿名訪客雜湊"
+    ]);
+    dlSheet.getRange("A1:G1").setFontWeight("bold");
+  }
 }
 
 /**
@@ -287,6 +303,8 @@ function doPost(e) {
         payload.action === "pageview_engagement" ||
         payload.action === "get_resonance" ||
         payload.action === "resonance" ||
+        payload.action === "get_resource_downloads" ||
+        payload.action === "track_resource_download" ||
         payload.action === "reader_feedback") &&
       rawBody.length > 50000
     ) {
@@ -319,6 +337,14 @@ function doPost(e) {
 
     if (payload.action === "resonance") {
       return handleAddResonance(payload);
+    }
+
+    if (payload.action === "get_resource_downloads") {
+      return handleGetResourceDownloads(payload);
+    }
+
+    if (payload.action === "track_resource_download") {
+      return handleTrackResourceDownload(payload);
     }
 
     if (payload.action === "reader_feedback") {
@@ -1980,6 +2006,94 @@ function handleAddResonance(payload) {
   cache.put(dedupKey, "1", 21600);
   cache.remove("res_cnt_" + slug);
   return handleGetResonance({ slug: slug });
+}
+
+function normalizeResourceKey(rawKeyOrUrl) {
+  let s = String(rawKeyOrUrl || "").trim();
+  if (!s) return "";
+  try {
+    s = decodeURIComponent(s);
+  } catch (_) {}
+  s = s.replace(/^\.\.\//, "").replace(/^\.\//, "").replace(/^\/+/, "");
+  const siteBase = String(HUB_CONFIG.SITE_URL || "").replace(/\/+$/, "");
+  if (siteBase && s.indexOf(siteBase + "/") === 0) {
+    s = s.slice(siteBase.length + 1);
+  }
+  return s.slice(0, 240);
+}
+
+/**
+ * 查詢單篇文章附屬檔案之累計下載次數（含 20 秒快取）
+ */
+function handleGetResourceDownloads(payload) {
+  const slug = String(payload.slug || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 80);
+  if (!slug) return jsonResponse({ ok: true, counts: {} });
+
+  const cache = CacheService.getScriptCache();
+  const cKey = "res_dl_" + slug;
+  const cached = cache.get(cKey);
+  if (cached !== null) {
+    try {
+      return jsonResponse({ ok: true, slug: slug, counts: JSON.parse(cached) || {} });
+    } catch (_) {}
+  }
+
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_RESOURCE_DOWNLOADS);
+  const counts = {};
+  if (sheet && sheet.getLastRow() >= 2) {
+    const vals = sheet.getRange(2, 3, sheet.getLastRow() - 1, 2).getValues();
+    for (let i = 0; i < vals.length; i++) {
+      const rSlug = String(vals[i][0] || "").replace(/^'/, "").trim();
+      const rKey = normalizeResourceKey(String(vals[i][1] || "").replace(/^'/, "").trim());
+      if (rKey && (rSlug === slug || !rSlug)) {
+        counts[rKey] = (counts[rKey] || 0) + 1;
+      }
+    }
+  }
+  try {
+    cache.put(cKey, JSON.stringify(counts), 20);
+  } catch (_) {}
+  return jsonResponse({ ok: true, slug: slug, counts: counts });
+}
+
+/**
+ * 記錄附屬教材／檔案點擊下載次數（同一訪客 10 秒內連續誤觸去重）
+ */
+function handleTrackResourceDownload(payload) {
+  const slug = String(payload.slug || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 80);
+  const resKey = normalizeResourceKey(payload.resourceKey || payload.url || "");
+  if (!resKey) return jsonResponse({ ok: false, message: "缺少檔案識別碼" });
+
+  const cache = CacheService.getScriptCache();
+  const now = new Date();
+  const tz = Session.getScriptTimeZone() || "Asia/Taipei";
+  const dateStr = Utilities.formatDate(now, tz, "yyyy-MM-dd");
+  const vHash = String(payload.visitorHash || "anon").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 48);
+  const label = String(payload.label || resKey).slice(0, 160);
+  const url = String(payload.url || "").slice(0, 400);
+
+  const rateKey = "dl_m_" + Utilities.formatDate(now, "UTC", "yyyyMMddHHmm");
+  const mCnt = Number(cache.get(rateKey) || "0");
+  if (mCnt >= 60) return jsonResponse({ ok: true, throttled: true });
+  cache.put(rateKey, String(mCnt + 1), 70);
+
+  const dedupKey = ("dl_u_" + sha256HexUtf8(slug + "|" + resKey + "|" + vHash)).slice(0, 120);
+  if (cache.get(dedupKey)) {
+    return handleGetResourceDownloads({ slug: slug });
+  }
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(SHEET_RESOURCE_DOWNLOADS);
+  if (sheet) {
+    appendSafeTextRow(
+      sheet,
+      [now.toISOString(), dateStr, slug, resKey, label, url, vHash],
+      [40, 16, 80, 240, 160, 400, 48]
+    );
+  }
+  cache.put(dedupKey, "1", 10);
+  if (slug) cache.remove("res_dl_" + slug);
+  return handleGetResourceDownloads({ slug: slug });
 }
 
 /**

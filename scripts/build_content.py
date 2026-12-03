@@ -536,13 +536,22 @@ def build_share_pages_and_sitemap(
                 return "../" + u
             return u
 
+        def normalize_res_key(u: str) -> str:
+            s = str(u or "").strip()
+            s = re.sub(r"^\.\./", "", s)
+            s = re.sub(r"^\./", "", s).lstrip("/")
+            if site_url and s.startswith(site_url + "/"):
+                s = s[len(site_url) + 1 :]
+            return s[:240]
+
         resources_html = ""
         res_list = it.get("resources") or []
         if not res_list and it.get("resourceUrl"):
             res_list = [{"label": it.get("resourceLabel") or "開啟附屬教材", "url": it["resourceUrl"]}]
         if res_list:
             res_links = "".join(
-                f'<li><a href="{escape(fix_subdir_url(r.get("url", "")))}" target="_blank" rel="noopener noreferrer">{escape(r.get("label", "附屬教材"))}</a></li>'
+                f'<li><a href="{escape(fix_subdir_url(r.get("url", "")))}" target="_blank" rel="noopener noreferrer" data-resource-key="{escape(normalize_res_key(r.get("url", "")))}" data-resource-label="{escape(r.get("label", "附屬教材"))}">{escape(r.get("label", "附屬教材"))}</a> '
+                f'<span class="dl-badge" data-dl-count-for="{escape(normalize_res_key(r.get("url", "")))}">已下載 0 次</span></li>'
                 for r in res_list if r.get("url")
             )
             if res_links:
@@ -587,6 +596,53 @@ def build_share_pages_and_sitemap(
         tags_html = ""
         if it.get("tags"):
             tags_html = '<div class="tags">' + "".join(f'<span>#{escape(t)}</span>' for t in it["tags"]) + "</div>"
+
+        dl_tracker_script = ""
+        hub_url = ""
+        try:
+            cfg_path = ROOT_DIR / "site.config.js"
+            if cfg_path.exists():
+                m_cfg = re.search(r"window\.SITE_CONFIG\s*=\s*(\{[\s\S]*\})\s*;?\s*$", cfg_path.read_text(encoding="utf-8"))
+                if m_cfg:
+                    hub_url = str((json.loads(m_cfg.group(1)).get("newsletter") or {}).get("googleScriptUrl") or "").strip()
+        except Exception:
+            hub_url = ""
+        if resources_html and hub_url:
+            hub_url_js = json.dumps(hub_url)
+            slug_js = json.dumps(slug)
+            dl_tracker_script = (
+                "<script>\n"
+                "(function() {\n"
+                f"  var url = {hub_url_js};\n"
+                f"  var slug = {slug_js};\n"
+                "  var badges = document.querySelectorAll('.dl-badge[data-dl-count-for]');\n"
+                "  if (!url || !badges.length) return;\n"
+                "  var vh = '';\n"
+                "  try { vh = localStorage.getItem('deediao_anon_vh') || ('s-' + Math.random().toString(36).slice(2, 10)); localStorage.setItem('deediao_anon_vh', vh); } catch (e) { vh = 'static'; }\n"
+                "  function applyCounts(c) {\n"
+                "    if (!c) return;\n"
+                "    badges.forEach(function(b) {\n"
+                "      var k = b.getAttribute('data-dl-count-for') || '';\n"
+                "      var n = Number(c[k] || 0);\n"
+                "      b.dataset.count = String(n);\n"
+                "      b.textContent = '已下載 ' + n + ' 次';\n"
+                "    });\n"
+                "  }\n"
+                "  fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'get_resource_downloads', slug: slug }) })\n"
+                "    .then(function(r) { return r.json(); }).then(function(d) { if (d && d.ok && d.counts) applyCounts(d.counts); }).catch(function() {});\n"
+                "  document.querySelectorAll('a[data-resource-key]').forEach(function(a) {\n"
+                "    a.addEventListener('click', function() {\n"
+                "      var k = a.getAttribute('data-resource-key') || '';\n"
+                "      if (!k) return;\n"
+                "      var b = document.querySelector('.dl-badge[data-dl-count-for=\"' + k.replace(/\"/g, '\\\\\"') + '\"]');\n"
+                "      if (b) { var n = Number(b.dataset.count || '0') + 1; b.dataset.count = String(n); b.textContent = '已下載 ' + n + ' 次'; }\n"
+                "      fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'track_resource_download', slug: slug, resourceKey: k, label: a.getAttribute('data-resource-label') || '', url: a.getAttribute('href') || '', visitorHash: vh }), keepalive: true })\n"
+                "        .then(function(r) { return r.json(); }).then(function(d) { if (d && d.ok && d.counts) applyCounts(d.counts); }).catch(function() {});\n"
+                "    });\n"
+                "  });\n"
+                "})();\n"
+                "</script>"
+            )
 
         share_html = f"""<!DOCTYPE html>
 <html lang="zh-Hant" data-target-route="{escape(target_hash_rel)}">
@@ -645,6 +701,7 @@ def build_share_pages_and_sitemap(
     .static-box ul {{ margin: 8px 0 0; padding-left: 20px; }}
     .static-box li {{ margin: 6px 0; }}
     .static-box a {{ color: #6e5039; }}
+    .dl-badge {{ display: inline-block; margin-left: 8px; padding: 2px 8px; font-size: 0.76rem; color: #534f46; background: #ece7dd; border: 1px solid rgba(29,28,25,0.14); border-radius: 999px; vertical-align: middle; }}
     .muted {{ color: #6e6a61; font-size: 0.84rem; }}
     footer {{ margin-top: 44px; padding-top: 18px; border-top: 1px solid rgba(29,28,25,0.12); font-size: 0.84rem; color: #6e6a61; }}
     footer a {{ color: #6e5039; }}
@@ -673,6 +730,7 @@ def build_share_pages_and_sitemap(
       作者：{escape(brand_name)}（{escape(studio_title)}）｜原始出處：<a href="{escape(share_page_url)}">{escape(share_page_url)}</a>｜<a href="../llms.txt">AI 知識索引 (llms.txt)</a>
     </footer>
   </div>
+  {dl_tracker_script}
 </body>
 </html>
 """

@@ -1428,6 +1428,20 @@
     return list;
   }
 
+  function normalizeResourceKey(rawUrl) {
+    let s = String(rawUrl || "").trim();
+    if (!s) return "";
+    try {
+      s = decodeURIComponent(s);
+    } catch (_) {}
+    s = s.replace(/^\.\.\//, "").replace(/^\.\//, "").replace(/^\/+/, "");
+    const siteBase = String(CONFIG?.brand?.siteUrl || "").replace(/\/+$/, "");
+    if (siteBase && s.startsWith(siteBase + "/")) {
+      s = s.slice(siteBase.length + 1);
+    }
+    return s.slice(0, 240);
+  }
+
   function renderAttachedResourcesHtml(meta, item) {
     const list = resolveArticleResources(meta, item);
     if (!list.length) return "";
@@ -1443,12 +1457,16 @@
               const metaBadge = [r.ext && r.ext !== "LINK" ? r.ext : "", r.sizeLabel || ""].filter(Boolean).join(" · ");
               const isLocalUpload = String(r.url || "").startsWith("./assets/uploads/");
               const dlAttr = isLocalUpload ? ` download="${escapeHtml(r.label || "")}"` : "";
+              const resKey = normalizeResourceKey(r.url || "");
               return `
-                <a href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer"${dlAttr} class="resource-cta-btn">
-                  <span>📂 ${escapeHtml(r.label || "開啟教材檔案")}</span>
-                  ${metaBadge ? `<span class="resource-meta-tag mono-label">${escapeHtml(metaBadge)}</span>` : ""}
-                  <span aria-hidden="true">↗</span>
-                </a>
+                <div class="resource-cta-item">
+                  <a href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer"${dlAttr} class="resource-cta-btn" data-resource-key="${escapeHtml(resKey)}" data-resource-label="${escapeHtml(r.label || "開啟教材檔案")}">
+                    <span>📂 ${escapeHtml(r.label || "開啟教材檔案")}</span>
+                    ${metaBadge ? `<span class="resource-meta-tag mono-label">${escapeHtml(metaBadge)}</span>` : ""}
+                    <span aria-hidden="true">↗</span>
+                  </a>
+                  <span class="resource-dl-count mono-label" data-dl-count-for="${escapeHtml(resKey)}">已下載 0 次</span>
+                </div>
               `;
             })
             .join("")}
@@ -1537,6 +1555,63 @@
           if (d && d.ok) updateResonanceCountUI(d.count || 0);
         })
         .catch(() => {});
+
+      const dlBadges = container.querySelectorAll(".resource-dl-count[data-dl-count-for]");
+      if (dlBadges.length > 0) {
+        const applyDlCounts = (countsObj) => {
+          if (!countsObj || typeof countsObj !== "object") return;
+          dlBadges.forEach((el) => {
+            const k = el.getAttribute("data-dl-count-for") || "";
+            const n = Number(countsObj[k] || 0);
+            el.dataset.count = String(n);
+            el.textContent = `已下載 ${n} 次`;
+          });
+        };
+        fetch(scriptUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "get_resource_downloads", slug: item.slug })
+        })
+          .then((r) => r.json())
+          .then((d) => {
+            if (d && d.ok && d.counts) applyDlCounts(d.counts);
+          })
+          .catch(() => {});
+
+        container.querySelectorAll(".resource-cta-btn[data-resource-key]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const resKey = btn.getAttribute("data-resource-key") || "";
+            if (!resKey) return;
+            const label = btn.getAttribute("data-resource-label") || "";
+            const url = btn.getAttribute("href") || "";
+            const badge = container.querySelector(`.resource-dl-count[data-dl-count-for="${CSS.escape(resKey)}"]`);
+            if (badge) {
+              const cur = Number(badge.dataset.count || "0");
+              const next = cur + 1;
+              badge.dataset.count = String(next);
+              badge.textContent = `已下載 ${next} 次`;
+            }
+            fetch(scriptUrl, {
+              method: "POST",
+              headers: { "Content-Type": "text/plain;charset=utf-8" },
+              body: JSON.stringify({
+                action: "track_resource_download",
+                slug: item.slug,
+                resourceKey: resKey,
+                label,
+                url,
+                visitorHash: getAnonVisitorHash()
+              }),
+              keepalive: true
+            })
+              .then((r) => r.json())
+              .then((d) => {
+                if (d && d.ok && d.counts) applyDlCounts(d.counts);
+              })
+              .catch(() => {});
+          });
+        });
+      }
     }
 
     resBtn?.addEventListener("click", async () => {

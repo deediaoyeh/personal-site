@@ -1550,6 +1550,23 @@ a.file-attachment-card:hover {
   letter-spacing: 0.08em;
 }
 
+.resource-cta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.resource-dl-count {
+  font-size: 0.76rem;
+  color: var(--ink-secondary, #534f46);
+  background: var(--bg-subtle, #ece7dd);
+  border: 1px solid var(--rule, rgba(29, 28, 25, 0.14));
+  padding: 4px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
 .resource-cta-btn {
   display: inline-flex;
   align-items: center;

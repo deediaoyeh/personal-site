@@ -114,6 +114,7 @@
     .static-box ul { margin: 8px 0 0; padding-left: 20px; }
     .static-box li { margin: 6px 0; }
     .static-box a { color: #6e5039; }
+    .dl-badge { display: inline-block; margin-left: 8px; padding: 2px 8px; font-size: 0.76rem; color: #534f46; background: #ece7dd; border: 1px solid rgba(29,28,25,0.14); border-radius: 999px; vertical-align: middle; }
     .muted { color: #6e6a61; font-size: 0.84rem; }
     footer { margin-top: 44px; padding-top: 18px; border-top: 1px solid rgba(29,28,25,0.12); font-size: 0.84rem; color: #6e6a61; }
     footer a { color: #6e5039; }
@@ -134,7 +135,7 @@
       
     <section class="static-box" aria-label="本篇附屬教材與連結">
       <div class="aeo-kicker">RESOURCES · 附屬教材與連結</div>
-      <ul><li><a href="../assets/uploads/K-12課程調整架構.pdf" target="_blank" rel="noopener noreferrer">K-12課程調整架構.pdf</a></li><li><a href="https://www.gvm.com.tw/article/134727" target="_blank" rel="noopener noreferrer">李院士文章</a></li></ul>
+      <ul><li><a href="../assets/uploads/K-12課程調整架構.pdf" target="_blank" rel="noopener noreferrer" data-resource-key="assets/uploads/K-12課程調整架構.pdf" data-resource-label="K-12課程調整架構.pdf">K-12課程調整架構.pdf</a> <span class="dl-badge" data-dl-count-for="assets/uploads/K-12課程調整架構.pdf">已下載 0 次</span></li><li><a href="https://www.gvm.com.tw/article/134727" target="_blank" rel="noopener noreferrer" data-resource-key="https://www.gvm.com.tw/article/134727" data-resource-label="李院士文章">李院士文章</a> <span class="dl-badge" data-dl-count-for="https://www.gvm.com.tw/article/134727">已下載 0 次</span></li></ul>
     </section>
       <div class="prose">
 <p>李院士文章摘要</p>
@@ -261,5 +262,36 @@
       作者：低調走過（低調走過 · Field Notes &amp; Essays）｜原始出處：<a href="https://deediaoyeh.github.io/personal-site/s/essay-20261201-10.html">https://deediaoyeh.github.io/personal-site/s/essay-20261201-10.html</a>｜<a href="../llms.txt">AI 知識索引 (llms.txt)</a>
     </footer>
   </div>
+  <script>
+(function() {
+  var url = "https://script.google.com/macros/s/AKfycbwqcOL2pWm9SN0eZB3w8hmg4tKJq929q-6cH4TcwhRppWOWREZYyXmex1FpaZFdiwWS/exec";
+  var slug = "essay-20261201-10";
+  var badges = document.querySelectorAll('.dl-badge[data-dl-count-for]');
+  if (!url || !badges.length) return;
+  var vh = '';
+  try { vh = localStorage.getItem('deediao_anon_vh') || ('s-' + Math.random().toString(36).slice(2, 10)); localStorage.setItem('deediao_anon_vh', vh); } catch (e) { vh = 'static'; }
+  function applyCounts(c) {
+    if (!c) return;
+    badges.forEach(function(b) {
+      var k = b.getAttribute('data-dl-count-for') || '';
+      var n = Number(c[k] || 0);
+      b.dataset.count = String(n);
+      b.textContent = '已下載 ' + n + ' 次';
+    });
+  }
+  fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'get_resource_downloads', slug: slug }) })
+    .then(function(r) { return r.json(); }).then(function(d) { if (d && d.ok && d.counts) applyCounts(d.counts); }).catch(function() {});
+  document.querySelectorAll('a[data-resource-key]').forEach(function(a) {
+    a.addEventListener('click', function() {
+      var k = a.getAttribute('data-resource-key') || '';
+      if (!k) return;
+      var b = document.querySelector('.dl-badge[data-dl-count-for="' + k.replace(/"/g, '\\"') + '"]');
+      if (b) { var n = Number(b.dataset.count || '0') + 1; b.dataset.count = String(n); b.textContent = '已下載 ' + n + ' 次'; }
+      fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'track_resource_download', slug: slug, resourceKey: k, label: a.getAttribute('data-resource-label') || '', url: a.getAttribute('href') || '', visitorHash: vh }), keepalive: true })
+        .then(function(r) { return r.json(); }).then(function(d) { if (d && d.ok && d.counts) applyCounts(d.counts); }).catch(function() {});
+    });
+  });
+})();
+</script>
 </body>
 </html>
