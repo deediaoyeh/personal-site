@@ -6,17 +6,9 @@ window.SITE_CONFIG = {
   "brand": {
     "name": "低調走過",
     "latinName": "Deediao",
-    "siteUrl": "https://deediaoyeh.github.io/personal-site",
     "studioTitle": "低調走過 · Field Notes & Essays",
     "tagline": "這是一座持續成長的個人知識庫。",
     "role": "獨立研究者・數位應用思考者",
-    "expertise": [
-      "自主學習",
-      "AI素養",
-      "AI揭露",
-      "數位應用",
-      "AI在教學上的應用"
-    ],
     "location": "Kaohsiung , Taiwan",
     "since": "2026",
     "email": "deediao@gmail.com"
@@ -33,7 +25,7 @@ window.SITE_CONFIG = {
   "newsletter": {
     "title": "《低調走過》每週電子報",
     "frequency": "每週六中午 12:00 寄出",
-    "promise": "每次一封，包含一篇核心長文導讀、三則近期讀書卡片與一個值得反覆推敲的問題。不發廣告，隨時可一鍵退訂。",
+    "promise": "每次一封，包含這週更新內容與一個值得反覆推敲的問題。不發廣告，隨時可一鍵退訂。",
     "inputPlaceholder": "輸入你的常用 Email 信箱",
     "buttonText": "訂閱電子報",
     "googleScriptUrl": "https://script.google.com/macros/s/AKfycbwqcOL2pWm9SN0eZB3w8hmg4tKJq929q-6cH4TcwhRppWOWREZYyXmex1FpaZFdiwWS/exec"
