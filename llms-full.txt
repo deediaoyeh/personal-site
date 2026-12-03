@@ -25,7 +25,7 @@
 ## 根據我的實測，Antigravity 寫一些小程式不用太大算力
 - 網址：https://deediaoyeh.github.io/personal-site/s/note-20261203-17.html
 - 分類：note | 日期：2026-12-03 | 閱讀時間：1 min
-- 主題標籤：AI, 工具應用
+- 主題標籤：AI, 工具應用, Antigravity
 - 核心結論：用Hydrogen cover大部分應用
 
 - 轉換AI工具心得：從 Neon 轉為 Hydrogen。
