@@ -1,6 +1,5 @@
 /**
  * 網站全域設定檔 (site.config.js)
- * 可透過離線編輯工作台 (http://localhost:8788/studio.html) 視覺化修改，或直接編輯此檔案。
  */
 window.SITE_CONFIG = {
   "brand": {
@@ -28,7 +27,23 @@ window.SITE_CONFIG = {
     "promise": "每次一封，包含這週更新內容與一個值得反覆推敲的問題。不發廣告，隨時可一鍵退訂。",
     "inputPlaceholder": "輸入你的常用 Email 信箱",
     "buttonText": "訂閱電子報",
-    "googleScriptUrl": "https://script.google.com/macros/s/AKfycbwqcOL2pWm9SN0eZB3w8hmg4tKJq929q-6cH4TcwhRppWOWREZYyXmex1FpaZFdiwWS/exec"
+    "googleScriptUrl": "https://script.google.com/macros/s/AKfycbwqcOL2pWm9SN0eZB3w8hmg4tKJq929q-6cH4TcwhRppWOWREZYyXmex1FpaZFdiwWS/exec",
+    "ads": [
+      {
+        "id": "ad-mx78blu5",
+        "enabled": true,
+        "badge": "SPONSORED · 站長推薦",
+        "title": "數位學習好夥伴-謙懿科技",
+        "imageUrl": "./assets/uploads/截圖-2026-12-03-上午9-41-59-072437.png",
+        "description": "龜毛如我，推薦一樣龜的謙懿科技，陪著教育夥伴一起打造數位學習應用",
+        "ctaText": "點我觀看→",
+        "targetUrl": "https://qianyiedutech.com/",
+        "position": "middle",
+        "startDate": "",
+        "endDate": "",
+        "showOnWeb": true
+      }
+    ]
   },
   "about": {
     "headline": "每年，我都想找些不同的議題來研究",
