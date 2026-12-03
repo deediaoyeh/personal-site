@@ -1,7 +1,27 @@
 {
-  "updatedAt": "2026-12-03T06:48:10Z",
-  "count": 31,
+  "updatedAt": "2026-12-03T07:09:59Z",
+  "count": 32,
   "items": [
+    {
+      "title": "未命名文章",
+      "slug": "note-20261203-18",
+      "type": "note",
+      "format": "markdown",
+      "date": "2026-12-03",
+      "readingTime": "1 min",
+      "summary": "以前要寫一套專案管理系統，非常的難，所以我大部分會引用 Open Source 的軟體，例如說早期的 NetOffice。 後來有了 Notion 之後，我⋯",
+      "tags": [
+        "想法",
+        "研究整理",
+        "Antigravity"
+      ],
+      "links": [],
+      "path": "./content/notes/note-20261203-18.md",
+      "searchText": "以前要寫一套專案管理系統，非常的難，所以我大部分會引用 Open Source 的軟體，例如說早期的 NetOffice。 後來有了 Notion 之後，我改用 Notion，不過裡面可能得要自己調整有的沒有的東西，調完之後總還是會有一些卡卡的，例如說你要整合 Google 相關服務並不是那麼容易。 現在用 AntiGravity 去設計之後，因為本來就是 Google 本身的產品，要整合他們的應用很容易。舉例來說，我要把我的專案裡面的任務加入日曆裡面非常容易。還有，我可能有些東西是用 Google Keep 去抓住那個靈感，要把 Google Keep 轉變成我的專案裡面的相關卡片也是蠻方便的。 這是以前我比較沒有辦法想像的部分，但是現在透過實作一一的實現，唯一困擾的是 Antigravity 的點數實在是有點少，所以這個部分得想想要怎麼樣去控制 token，不要讓它燒得那麼快",
+      "stage": "seedling",
+      "noteCode": "NOTE · 038",
+      "takeaway": "最近對於 Google 應用的整合，越來越能夠得心應手，而且寫程式的時候，整合度也變得特別高"
+    },
     {
       "title": "根據我的實測，Antigravity 寫一些小程式不用太大算力",
       "slug": "note-20261203-17",

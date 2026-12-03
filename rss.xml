@@ -6,6 +6,13 @@
     <description>這是一座持續成長的個人知識庫。</description>
     <language>zh-TW</language>
     <item>
+      <title>未命名文章</title>
+      <link>https://deediaoyeh.github.io/personal-site/s/note-20261203-18.html</link>
+      <guid>https://deediaoyeh.github.io/personal-site/s/note-20261203-18.html</guid>
+      <pubDate>2026-12-03</pubDate>
+      <description>以前要寫一套專案管理系統，非常的難，所以我大部分會引用 Open Source 的軟體，例如說早期的 NetOffice。 後來有了 Notion 之後，我⋯</description>
+    </item>
+    <item>
       <title>根據我的實測，Antigravity 寫一些小程式不用太大算力</title>
       <link>https://deediaoyeh.github.io/personal-site/s/note-20261203-17.html</link>
       <guid>https://deediaoyeh.github.io/personal-site/s/note-20261203-17.html</guid>
