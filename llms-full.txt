@@ -114,7 +114,7 @@
 
 ---
 
-## 2027研習規劃
+## 2027研習規劃-這次我們來寫程式
 - 網址：https://deediaoyeh.github.io/personal-site/s/note-20261202-16.html
 - 分類：note | 日期：2026-12-02 | 閱讀時間：3 min
 - 主題標籤：AI, 研究整理, 研習, Antigravity
