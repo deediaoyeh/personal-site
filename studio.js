@@ -1361,6 +1361,13 @@
       .map((l) => `${l.label} | ${l.url}`)
       .join("\n");
 
+    const mq = c.marquee && typeof c.marquee === "object" ? c.marquee : {};
+    const mqEnabledEl = document.getElementById("cfg-marquee-enabled");
+    const mqSpeedEl = document.getElementById("cfg-marquee-speed");
+    if (mqEnabledEl) mqEnabledEl.checked = Boolean(mq.enabled);
+    if (mqSpeedEl) mqSpeedEl.value = String(Math.min(90, Math.max(8, Number(mq.speedSec) || 24)));
+    renderMarqueeManagerList(Array.isArray(mq.items) ? mq.items : []);
+
     document.getElementById("cfg-about-headline").value = about.headline || "";
     document.getElementById("cfg-about-paragraphs").value = (about.paragraphs || []).join("\n\n");
     document.getElementById("cfg-about-principles").value = (about.principles || [])
@@ -3100,7 +3107,60 @@
       links: parsePipeLines(document.getElementById("cfg-footer-links").value, (parts) => ({
         label: parts[0] || "",
         url: parts[1] || ""
-      }))
+      })),
+      marquee: collectMarqueeConfig()
+    };
+  }
+
+  function renderMarqueeManagerList(items) {
+    const wrap = document.getElementById("marquee-items-list");
+    if (!wrap) return;
+    const rows = Array.isArray(items) && items.length ? items : [];
+    if (!rows.length) {
+      wrap.innerHTML = `<div class="mono-label" style="font-size:0.8rem; color:var(--ink-muted); padding:6px 0;">尚無跑馬燈訊息，請點擊下方「＋ 新增跑馬燈訊息」。</div>`;
+      return;
+    }
+    wrap.innerHTML = rows
+      .map(
+        (it, idx) => `
+      <div class="marquee-editor-row" data-mq-idx="${idx}" style="display:grid; grid-template-columns:1.3fr 1fr auto; gap:8px; align-items:center; padding:10px; border:1px solid rgba(29,28,25,0.12); background:var(--bg-elevated, #faf8f4);">
+        <input type="text" class="studio-field-input mq-text-input" placeholder="跑馬燈顯示文字（例如：最新工作坊開放報名中 →）" value="${escapeHtmlAttr(
+          it.text || ""
+        )}" />
+        <input type="text" class="studio-field-input mono-label mq-url-input" placeholder="點擊跳轉網址（https://... 或 #/notes/...）" value="${escapeHtmlAttr(
+          it.url || ""
+        )}" />
+        <button type="button" class="studio-btn studio-btn-ghost mq-remove-btn" title="刪除此則訊息" style="padding:6px 10px;">刪除</button>
+      </div>`
+      )
+      .join("");
+  }
+
+  function escapeHtmlAttr(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function collectMarqueeConfig() {
+    const enabledEl = document.getElementById("cfg-marquee-enabled");
+    const speedEl = document.getElementById("cfg-marquee-speed");
+    const wrap = document.getElementById("marquee-items-list");
+    const items = [];
+    if (wrap) {
+      wrap.querySelectorAll(".marquee-editor-row").forEach((row) => {
+        const text = (row.querySelector(".mq-text-input")?.value || "").trim();
+        const url = (row.querySelector(".mq-url-input")?.value || "").trim();
+        if (text) items.push({ text, url });
+      });
+    }
+    const rawSpeed = Number(speedEl?.value || 24);
+    return {
+      enabled: Boolean(enabledEl?.checked),
+      speedSec: Math.min(90, Math.max(8, isNaN(rawSpeed) ? 24 : Math.round(rawSpeed))),
+      items
     };
   }
 
@@ -3170,7 +3230,32 @@
       )
       .forEach((el) => {
         el.addEventListener("input", markDirty);
+        if (el.type === "checkbox") el.addEventListener("change", markDirty);
       });
+
+    const mqList = document.getElementById("marquee-items-list");
+    if (mqList) {
+      mqList.addEventListener("input", markDirty);
+      mqList.addEventListener("click", (e) => {
+        const rmBtn = e.target.closest(".mq-remove-btn");
+        if (!rmBtn) return;
+        const row = rmBtn.closest(".marquee-editor-row");
+        if (row) row.remove();
+        if (!mqList.querySelector(".marquee-editor-row")) {
+          renderMarqueeManagerList([]);
+        }
+        markDirty();
+      });
+    }
+    const addMqBtn = document.getElementById("add-marquee-item-btn");
+    if (addMqBtn) {
+      addMqBtn.addEventListener("click", () => {
+        const cur = collectMarqueeConfig().items;
+        cur.push({ text: "", url: "" });
+        renderMarqueeManagerList(cur);
+        markDirty();
+      });
+    }
 
     document.getElementById("cfg-nl-scripturl").addEventListener("input", updateNewsletterConnectionBadge);
     const syncCompileBtn = document.getElementById("sync-tab-compile-letter-btn");

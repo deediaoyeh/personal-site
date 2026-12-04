@@ -337,6 +337,46 @@
         return `<a href="${escapeHtml(l.url)}"${external}>${escapeHtml(l.label)}</a>`;
       })
       .join("");
+
+    renderSiteMarquee(CONFIG.marquee);
+  }
+
+  function renderSiteMarquee(marqueeCfg) {
+    const box = document.getElementById("site-marquee");
+    if (!box) return;
+    const cfg = marqueeCfg && typeof marqueeCfg === "object" ? marqueeCfg : {};
+    const items = Array.isArray(cfg.items)
+      ? cfg.items.filter((it) => it && String(it.text || "").trim())
+      : [];
+    if (!cfg.enabled || !items.length) {
+      box.hidden = true;
+      box.innerHTML = "";
+      return;
+    }
+
+    const dur = Math.min(90, Math.max(8, Number(cfg.speedSec) || 24));
+    const safeHref = (rawUrl) => {
+      const u = String(rawUrl || "").trim();
+      if (!u) return "";
+      if (/^(https?:\/\/|#|\/|\.\/|mailto:)/i.test(u)) return u;
+      return "";
+    };
+
+    const htmlItems = items
+      .map((it) => {
+        const txt = escapeHtml(String(it.text || "").trim());
+        const href = safeHref(it.url);
+        if (!href) {
+          return `<span class="site-marquee-item">${txt}</span>`;
+        }
+        const ext = /^https?:\/\//i.test(href) ? ' target="_blank" rel="noopener noreferrer"' : "";
+        return `<a href="${escapeHtml(href)}" class="site-marquee-item"${ext}>${txt}</a>`;
+      })
+      .join('<span class="site-marquee-sep" aria-hidden="true">·</span>');
+
+    box.style.setProperty("--marquee-duration", `${dur}s`);
+    box.innerHTML = `<div class="site-marquee-track">${htmlItems}</div>`;
+    box.hidden = false;
   }
 
   function applyTheme(theme) {

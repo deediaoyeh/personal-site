@@ -8,16 +8,16 @@
     content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' blob: https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; frame-src 'self' blob: https://www.youtube.com https://www.youtube-nocookie.com; connect-src 'self' https://raw.githubusercontent.com https://www.googleapis.com https://www.youtube.com https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'self'; form-action 'self'"
   />
   <title>書齋離線工作台 · Offline Website & HTML Studio</title>
-  <link rel="stylesheet" href="./styles.css?v=1.15.4" />
-  <link rel="stylesheet" href="./theme.custom.css?v=1.15.4" />
-  <link rel="stylesheet" href="./studio.css?v=1.15.4" />
+  <link rel="stylesheet" href="./styles.css?v=1.16.0" />
+  <link rel="stylesheet" href="./theme.custom.css?v=1.16.0" />
+  <link rel="stylesheet" href="./studio.css?v=1.16.0" />
 </head>
 <body class="studio-body">
   <!-- 頂部工作台工具列 -->
   <header class="studio-topbar">
     <div class="studio-brand">
       <span class="studio-badge mono-label">OFFLINE STUDIO</span>
-      <span id="studio-version-badge" class="studio-version-pill mono-label" title="目前站台版本編號（每次更動前皆自動打包備份，可隨時一鍵回溯）">v1.15.4</span>
+      <span id="studio-version-badge" class="studio-version-pill mono-label" title="目前站台版本編號（每次更動前皆自動打包備份，可隨時一鍵回溯）">v1.16.0</span>
       <strong class="studio-title">書齋離線編輯工作台</strong>
       <span id="studio-status" class="studio-status">本機直寫模式 · 斷網可用</span>
     </div>
@@ -388,6 +388,27 @@
           <div class="form-stack">
             <textarea id="cfg-footer-links" rows="5" class="studio-field-input mono-label" placeholder="Email | mailto:deediao@gmail.com&#10;RSS 訂閱 | ./rss.xml"></textarea>
           </div>
+
+          <hr class="pane-divider" />
+
+          <h2 class="pane-section-title">頂部跑馬燈訊息設定（標題與圖片下方 · 透明背景由右向左流動）</h2>
+          <div class="form-stack">
+            <div class="two-col-fields">
+              <label class="field-block" style="flex-direction:row; align-items:center; gap:10px; cursor:pointer; padding-top:8px;">
+                <input type="checkbox" id="cfg-marquee-enabled" style="width:16px; height:16px; accent-color:var(--accent, #6e5039);" />
+                <span class="field-label" style="margin:0;">啟用標題下方透明跑馬燈</span>
+              </label>
+              <label class="field-block">
+                <span class="field-label">滾動一輪秒數（8–90 秒，數字越小越快）</span>
+                <input type="number" id="cfg-marquee-speed" class="studio-field-input mono-label" min="8" max="90" step="1" value="24" />
+              </label>
+            </div>
+
+            <div id="marquee-items-list" class="form-stack" style="gap:10px;"></div>
+            <div>
+              <button type="button" id="add-marquee-item-btn" class="studio-btn studio-btn-outline">＋ 新增跑馬燈訊息</button>
+            </div>
+          </div>
         </div>
 
         <div class="live-site-iframe-pane">
@@ -632,7 +653,7 @@
           </p>
 
           <div class="cloud-endpoints-box mono-label">
-            <div>目前站台版本: <strong id="display-site-version">v1.15.4</strong>（變更前自動備份於 <code>backups/personal-site/</code>）</div>
+            <div>目前站台版本: <strong id="display-site-version">v1.16.0</strong>（變更前自動備份於 <code>backups/personal-site/</code>）</div>
             <div>GitHub 倉庫網址: <strong id="display-github-repo">https://github.com/deediaoyeh/personal-site</strong></div>
             <div>GitHub Pages 主站: <strong id="display-github-pages">https://deediaoyeh.github.io/personal-site/</strong></div>
             <div>Google Drive Vault ID: <strong>1n_ZQELr2H9f1Zre0rmntedtvyrohcGxS</strong></div>
@@ -1231,12 +1252,12 @@
     </div>
   </div>
 
-  <script src="./site.config.js?v=1.15.4"></script>
-  <script src="./qrcode.js?v=1.15.4"></script>
-  <script src="./studio-cloud-client.js?v=1.15.4"></script>
-  <script src="./studio.js?v=1.15.4"></script>
-  <script src="./studio-media.js?v=1.15.4"></script>
-  <script src="./studio-analytics.js?v=1.15.4"></script>
-  <script src="./studio-staff.js?v=1.15.4"></script>
+  <script src="./site.config.js?v=1.16.0"></script>
+  <script src="./qrcode.js?v=1.16.0"></script>
+  <script src="./studio-cloud-client.js?v=1.16.0"></script>
+  <script src="./studio.js?v=1.16.0"></script>
+  <script src="./studio-media.js?v=1.16.0"></script>
+  <script src="./studio-analytics.js?v=1.16.0"></script>
+  <script src="./studio-staff.js?v=1.16.0"></script>
 </body>
 </html>
