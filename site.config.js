@@ -86,7 +86,7 @@ window.SITE_CONFIG = {
     "items": [
       {
         "text": "掌握最新訊息，請訂閱電子報",
-        "url": "https://deediao.tw/personal-site/studio.html"
+        "url": "https://deediao.tw/personal-site/#/letters"
       }
     ]
   }
