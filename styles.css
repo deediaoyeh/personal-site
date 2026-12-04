@@ -128,6 +128,12 @@ a {
   flex-wrap: wrap;
 }
 
+.brand-column {
+  display: inline-grid;
+  grid-template-columns: max-content;
+  max-width: 100%;
+}
+
 .brand-mark {
   display: inline-flex;
   align-items: center;
@@ -171,16 +177,19 @@ a {
   filter: invert(0.88) hue-rotate(180deg);
 }
 
-/* 標題與圖片下方透明跑馬燈（由右向左流動） */
+/* 標題與圖片下方透明跑馬燈（僅限於標題與圖示寬度範圍內由右向左流動） */
 .site-marquee {
-  margin-top: 10px;
-  padding: 6px 0 2px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  margin-top: 6px;
+  padding: 4px 0 2px;
   background: transparent;
   overflow: hidden;
   white-space: nowrap;
   position: relative;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 28px, #000 calc(100% - 28px), transparent 100%);
-  mask-image: linear-gradient(90deg, transparent 0%, #000 28px, #000 calc(100% - 28px), transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 18px, #000 calc(100% - 18px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 18px, #000 calc(100% - 18px), transparent 100%);
 }
 
 .site-marquee-track {
