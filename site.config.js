@@ -81,8 +81,13 @@ window.SITE_CONFIG = {
     }
   ],
   "marquee": {
-    "enabled": false,
+    "enabled": true,
     "speedSec": 24,
-    "items": []
+    "items": [
+      {
+        "text": "掌握最新訊息，請訂閱電子報",
+        "url": "https://deediao.tw/personal-site/studio.html"
+      }
+    ]
   }
 };
