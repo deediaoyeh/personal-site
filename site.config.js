@@ -6,24 +6,14 @@ window.SITE_CONFIG = {
     "name": "低調走過",
     "latinName": "Deediao",
     "studioTitle": "低調走過 · Field Notes & Essays",
-    "tagline": "這是一座持續成長的個人知識庫。",
+    "tagline": "我正在爬一座叫做知識的山。",
     "role": "獨立研究者・數位應用思考者",
     "location": "Kaohsiung , Taiwan",
     "since": "2026",
     "email": "deediao@gmail.com"
   },
-  "marquee": {
-    "enabled": true,
-    "speedSec": 24,
-    "items": [
-      {
-        "text": "歡迎來到《低調走過》個人知識庫，點擊訂閱每週電子報或瀏覽最新研習講義 →",
-        "url": "#/notes"
-      }
-    ]
-  },
   "intro": {
-    "greeting": "這是一座持續成長的個人知識庫。",
+    "greeting": "我正在爬一座叫做知識的山。",
     "lead": "我關注資訊社會種種議題，透過許多不同的型態，長文（Essays）記錄完整的思考、推論過程；筆記（Notes）留存閱讀摘錄與尚未定型的思考碎片；每週電子報則將這些整理成一封安靜的信，寄到你的信箱。",
     "currentlyExploring": [
       "AI協作",
@@ -89,5 +79,10 @@ window.SITE_CONFIG = {
       "label": "GitHub",
       "url": "https://github.com/deediaoyeh"
     }
-  ]
+  ],
+  "marquee": {
+    "enabled": false,
+    "speedSec": 24,
+    "items": []
+  }
 };
