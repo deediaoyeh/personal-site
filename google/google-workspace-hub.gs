@@ -414,6 +414,7 @@ function doPost(e) {
       payload.action === "resource_init_upload" ||
       payload.action === "resource_finalize_upload" ||
       payload.action === "resource_upload_release_asset" ||
+      payload.action === "drive_upsert_text" ||
       payload.action === "staff_admin_proxy"
     ) {
       if (!constantTimeEqual(String(payload.token || ""), HUB_CONFIG.SYNC_TOKEN)) {
@@ -430,6 +431,7 @@ function doPost(e) {
         if (payload.action === "resource_init_upload") return handleInitResourceResumableUpload(payload);
         if (payload.action === "resource_finalize_upload") return handleFinalizeResourceUpload(payload);
         if (payload.action === "resource_upload_release_asset") return handleUploadResourceReleaseAsset(payload);
+        if (payload.action === "drive_upsert_text") return handleDriveUpsertText(payload);
         if (payload.action === "staff_admin_proxy") {
           const localOwnerAuth = { ok: true, role: "owner", username: "owner", displayName: "主管理者（本機）", permissions: ["*"] };
           const op = String(payload.op || "");
@@ -3438,14 +3440,50 @@ function ghBuildUpdatedManifest(overrideItem, deletedPath) {
   };
 }
 
-function getOrCreateMaterialsFolderId() {
+function getOrCreateVaultSubfolderId(folderName) {
   const rootId = String(HUB_CONFIG.DRIVE_CONTENT_FOLDER_ID || "").trim();
   const parent = rootId ? DriveApp.getFolderById(rootId) : DriveApp.getRootFolder();
-  const iter = parent.getFoldersByName("AttachedMaterials");
+  const iter = parent.getFoldersByName(folderName);
   if (iter.hasNext()) {
     return iter.next().getId();
   }
-  return parent.createFolder("AttachedMaterials").getId();
+  return parent.createFolder(folderName).getId();
+}
+
+function getOrCreateMaterialsFolderId(folderTarget) {
+  const map = {
+    materials: "AttachedMaterials",
+    assets: "assets",
+    backups: "SystemBackups",
+    essays: "essays",
+    notes: "notes",
+    letters: "letters"
+  };
+  const key = String(folderTarget || "materials").trim().toLowerCase();
+  return getOrCreateVaultSubfolderId(map[key] || "AttachedMaterials");
+}
+
+function handleDriveUpsertText(data) {
+  const folderTarget = String(data.folderTarget || "notes").trim().toLowerCase();
+  const filename = String(data.filename || "").trim().replace(/[\\/]/g, "");
+  const content = String(data.content || "");
+  if (!filename) return jsonResponse({ ok: false, message: "缺少檔案名稱" });
+  const folderId = getOrCreateMaterialsFolderId(folderTarget);
+  const folder = DriveApp.getFolderById(folderId);
+  const iter = folder.getFilesByName(filename);
+  let file;
+  if (iter.hasNext()) {
+    file = iter.next();
+    file.setContent(content);
+  } else {
+    file = folder.createFile(filename, content, MimeType.PLAIN_TEXT);
+  }
+  return jsonResponse({
+    ok: true,
+    fileId: file.getId(),
+    folderTarget: folderTarget,
+    filename: filename
+  });
 }
 
 const MAX_RESOURCE_BYTES = 200 * 1024 * 1024; // 200 MB
@@ -3582,14 +3620,14 @@ function handleInitResourceResumableUpload(data) {
       .replace(/[^\w\u4e00-\u9fa5\-.\s()（）【】]+/g, "-")
       .trim()
       .slice(0, 80) || "教材檔案";
-  const stamp = Utilities.formatDate(new Date(), "Asia/Taipei", "yyyyMMdd-HHmmss");
-  const finalName = `${stem}-${stamp}${ext}`;
+  const stamp = Utilities.formatDate(new Date(), HUB_TIMEZONE, "yyyyMMdd-HHmmss");
+  const finalName = data.exactFilename ? rawName : `${stem}-${stamp}${ext}`;
   const mimeType = String(data.mimeType || "application/octet-stream").trim() || "application/octet-stream";
   const clientOrigin = String(data.origin || HUB_CONFIG.SITE_URL || "https://deediaoyeh.github.io").replace(/\/+$/, "");
 
   // 優先嘗試 Google Drive v3 Resumable 直傳通道（若已授權雲端硬碟寫入權限）
   try {
-    const folderId = getOrCreateMaterialsFolderId();
+    const folderId = getOrCreateMaterialsFolderId(data.folderTarget || "materials");
     const baseHeaders = {
       Authorization: "Bearer " + ScriptApp.getOAuthToken(),
       "X-Upload-Content-Type": mimeType,
@@ -3661,7 +3699,9 @@ function handleFinalizeResourceUpload(data) {
   if (!fileId) return jsonResponse({ ok: false, message: "缺少雲端硬碟檔案 ID" });
 
   const file = DriveApp.getFileById(fileId);
-  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  if (!data.keepPrivate) {
+    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  }
   const sz = file.getSize() || Number(data.sizeBytes || 0);
   const rawLabel = String(data.displayLabel || file.getName() || "附屬教材").trim();
   const dot = rawLabel.lastIndexOf(".");

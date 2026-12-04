@@ -1,8 +1,37 @@
 # 低調走過 · Field Notes & Essays — 全站知識庫全文彙整
 
-> 這是一座持續成長的個人知識庫。
+> 我正在爬一座叫做知識的山。
 作者：低調走過 (Deediao)（獨立研究者・數位應用思考者） | 主站：https://deediaoyeh.github.io/personal-site/ | 更新時間：2026-12-04
 
+
+---
+
+## Antigravity 學習資源
+- 網址：https://deediaoyeh.github.io/personal-site/s/note-20261204-21.html
+- 分類：note | 日期：2026-12-04 | 閱讀時間：5 min
+- 主題標籤：AI, Antigravity
+
+我問了AI
+
+Google 推出的 AI 代理式開發平台 Google Antigravity 官方教材與核心學習資源已全數開放線上免費查閱。 [1] (https://codelabs.developers.google.com/getting-started-google-antigravity), [2] (https://codelabs.developers.google.com/getting-started-google-antigravity?hl=zh-tw)
+
+1. 官方技術文件（核心手冊）
+
+最完整的說明與操作指南都集中在 Google Antigravity 官方文件，部分頁面提供繁體中文介面： [1] (https://antigravity.google/docs/skills?hl=zh-tw), [2] (https://codelabs.developers.google.com/getting-started-google-antigravity)
+• 快速入門指南 (Get Started)。涵蓋桌面應用程式（App）、終端機工具（CLI）、IDE 擴充套件（支援 VS Code、JetBrains、Android Studio 等）以及 Python SDK 的下載與安裝步驟。 [1] (https://antigravity.google/docs/getting-started/)
+• 實戰教學總覽 (Learn Overview)。提供從零開始的專案建立指南（Build Guides），教你如何運用 /swarm 平行代理、/plan 規劃與 /browser 即時瀏覽器測試功能。 [1] (https://antigravity.google/docs/learn/), [2] (https://downloads.flaviocopes.com/books/antigravity-handbook.pdf)
+• 代理程式技能與擴充 (Agent Skills)。繁體中文文件，詳細說明如何透過 SKILL.md 建立可重複使用的技能包、撰寫專案規則（Rules）以及串接 MCP 伺服器。 [1] (https://antigravity.google/docs/features/), [2] (https://antigravity.google/docs/skills?hl=zh-tw)
+
+2. 官方互動課程與影音資源
+
+• Google Codelabs 實作課程。提供繁體中文的「開始使用 Google Antigravity」互動式手把手教學，適合第一次接觸、需要跟著步驟完成環境設定與基礎操作的使用者。 [1] (https://codelabs.developers.google.com/getting-started-google-antigravity?hl=zh-tw)
+• Google Antigravity 官方 YouTube 頻道。收錄官方功能演示、最新模型（如 Gemini 4 系列）整合教學與實戰工作流影片。 [1] (https://antigravity.google/docs/overview/), [2] (https://codelabs.developers.google.com/getting-started-google-antigravity)
+• 官方應用案例庫 (Use Cases)。展示各種實際開發場景的 Prompt 範例與架構配置。 [1] (https://codelabs.developers.google.com/getting-started-google-antigravity)
+
+3. 台灣本地進修課程（公務與教育資源）
+
+• e等公務園+學習平臺。收錄由中央研究院資訊服務處主講的《Antigravity 使用技巧及應用》數位課程（共 93 分鐘），一般民眾皆可免費註冊上課，內容涵蓋核心機制與自動化應用。 [1] (https://elearn.hrd.gov.tw/info/10047246)
+如果你能告訴我你目前使用的開發環境（如獨立桌面 App、VS Code 或終端機 CLI）以及想達成的學習目標（如基礎入門、撰寫自訂 Skill 或 Python SDK 串接），我可以幫你整理對應的學習路徑與指令範例。
 
 ---
 

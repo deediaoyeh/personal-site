@@ -58,6 +58,42 @@ def build_git_env() -> dict:
 def sync_to_gdrive_cli(logs: list):
     gdrive_bin = shutil.which("gdrive") or "/Users/deediao/.gemini/antigravity/bin/gdrive"
     if not Path(gdrive_bin).exists():
+        # 若無本機 gdrive CLI，改透過 Google Apps Script 雲端中樞直接寫入 Google Drive
+        try:
+            cfg_path = ROOT_DIR / "site.config.js"
+            env_path = ROOT_DIR / ".sync.env"
+            raw_cfg = cfg_path.read_text(encoding="utf-8") if cfg_path.exists() else ""
+            import re, ssl
+            m_url = re.search(r'"googleScriptUrl"\s*:\s*"([^"]+)"', raw_cfg)
+            script_url = m_url.group(1).strip() if m_url else ""
+            sync_token = os.environ.get("GOOGLE_WORKSPACE_SYNC_TOKEN", "").strip()
+            if not sync_token and env_path.exists():
+                for line in env_path.read_text(encoding="utf-8").splitlines():
+                    if line.strip().startswith("GOOGLE_WORKSPACE_SYNC_TOKEN="):
+                        sync_token = line.strip().split("=", 1)[1].strip().strip('"').strip("'")
+                        break
+            if script_url and sync_token:
+                ctx = ssl.create_default_context()
+                up_cnt = 0
+                for sub in ("essays", "notes", "letters"):
+                    for md_file in sorted((CONTENT_DIR / sub).glob("*.md")):
+                        body = json.dumps({
+                            "action": "drive_upsert_text",
+                            "token": sync_token,
+                            "folderTarget": sub,
+                            "filename": md_file.name,
+                            "content": md_file.read_text(encoding="utf-8"),
+                        }).encode("utf-8")
+                        req = urllib.request.Request(
+                            script_url, data=body, headers={"Content-Type": "text/plain;charset=utf-8"}, method="POST"
+                        )
+                        with urllib.request.urlopen(req, timeout=20, context=ctx) as resp:
+                            if json.loads(resp.read().decode("utf-8") or "{}").get("ok"):
+                                up_cnt += 1
+                logs.append(f"  ✓ 已透過雲端中樞同步 {up_cnt} 篇文章至 Google Drive (PersonalSite-Vault)。")
+                return
+        except Exception:
+            pass
         logs.append("• 略過 gdrive CLI 雲端硬碟直傳（改由 GitHub Actions 排程同步）")
         return
 

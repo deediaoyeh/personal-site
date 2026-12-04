@@ -15,9 +15,11 @@ import json
 import os
 import re
 import shutil
+import ssl
 import subprocess
 import sys
 import tempfile
+import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -184,6 +186,89 @@ def sync_version_into_html(version_str: str):
         index_path.write_text(idx_html, encoding="utf-8")
 
 
+def _upload_backup_zip_to_google_drive(out_zip: Path) -> str:
+    """嘗試將版本備份 ZIP 檔同步上傳至 Google Drive (PersonalSite-Vault/SystemBackups)。"""
+    try:
+        cfg_path = ROOT_DIR / "site.config.js"
+        env_path = ROOT_DIR / ".sync.env"
+        if not cfg_path.exists() or not env_path.exists():
+            return ""
+        raw_cfg = cfg_path.read_text(encoding="utf-8")
+        m_url = re.search(r'"googleScriptUrl"\s*:\s*"([^"]+)"', raw_cfg)
+        script_url = m_url.group(1).strip() if m_url else ""
+        sync_token = os.environ.get("GOOGLE_WORKSPACE_SYNC_TOKEN", "").strip()
+        if not sync_token:
+            for line in env_path.read_text(encoding="utf-8").splitlines():
+                line = line.strip()
+                if line.startswith("GOOGLE_WORKSPACE_SYNC_TOKEN="):
+                    sync_token = line.split("=", 1)[1].strip().strip('"').strip("'")
+                    break
+        if not script_url or not sync_token:
+            return ""
+
+        ctx = ssl.create_default_context()
+        size_bytes = out_zip.stat().st_size
+        init_payload = json.dumps(
+            {
+                "action": "resource_init_upload",
+                "token": sync_token,
+                "filename": out_zip.name,
+                "mimeType": "application/zip",
+                "sizeBytes": size_bytes,
+                "folderTarget": "backups",
+                "exactFilename": True,
+                "origin": "http://localhost:8788",
+            }
+        ).encode("utf-8")
+        req = urllib.request.Request(
+            script_url,
+            data=init_payload,
+            headers={"Content-Type": "text/plain;charset=utf-8"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=25, context=ctx) as resp:
+            init_res = json.loads(resp.read().decode("utf-8") or "{}")
+        if not init_res.get("ok") or init_res.get("mode") != "drive_resumable" or not init_res.get("sessionUri"):
+            return ""
+
+        raw_bytes = out_zip.read_bytes()
+        put_req = urllib.request.Request(
+            init_res["sessionUri"],
+            data=raw_bytes,
+            headers={"Content-Type": "application/zip", "Content-Length": str(len(raw_bytes))},
+            method="PUT",
+        )
+        with urllib.request.urlopen(put_req, timeout=180, context=ctx) as put_resp:
+            drive_obj = json.loads(put_resp.read().decode("utf-8") or "{}")
+        file_id = str(drive_obj.get("id") or "").strip()
+        if not file_id:
+            return ""
+
+        fin_payload = json.dumps(
+            {
+                "action": "resource_finalize_upload",
+                "token": sync_token,
+                "fileId": file_id,
+                "displayLabel": out_zip.name,
+                "sizeBytes": size_bytes,
+                "keepPrivate": True,
+            }
+        ).encode("utf-8")
+        fin_req = urllib.request.Request(
+            script_url,
+            data=fin_payload,
+            headers={"Content-Type": "text/plain;charset=utf-8"},
+            method="POST",
+        )
+        with urllib.request.urlopen(fin_req, timeout=25, context=ctx) as fin_resp:
+            fin_res = json.loads(fin_resp.read().decode("utf-8") or "{}")
+        if fin_res.get("ok"):
+            return file_id
+    except Exception:
+        pass
+    return ""
+
+
 def create_backup_archive(kind: str, note: str, version_override: str = "") -> dict:
     ensure_backup_vault()
     ver = version_override or get_current_version()
@@ -222,6 +307,10 @@ def create_backup_archive(kind: str, note: str, version_override: str = "") -> d
         "gitCommit": get_git_head_short(),
         "note": note.strip() or safe_kind,
     }
+    drive_file_id = _upload_backup_zip_to_google_drive(out_zip)
+    if drive_file_id:
+        record["driveFileId"] = drive_file_id
+        print(f"   ☁️ 已同步備份至 Google Drive (SystemBackups): {drive_file_id}")
     entries = [e for e in load_manifest() if e.get("filename") != zip_name]
     entries.insert(0, record)
     entries = prune_old_backups(entries)

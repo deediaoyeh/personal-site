@@ -496,6 +496,61 @@ def push_newsletter_draft_secure(issue: str, subject: str, content: str) -> dict
     return call_newsletter_hub_secure("save_draft", {"issue": issue, "subject": subject, "content": content})
 
 
+def upload_file_to_google_drive_via_hub(
+    filepath: Path,
+    display_name: str,
+    mime_type: str = "application/octet-stream",
+    folder_target: str = "materials",
+    exact_filename: bool = False,
+    keep_private: bool = False,
+) -> dict:
+    """透過 Google Apps Script 雲端中樞取得 Google Drive v3 Resumable 通道並直傳檔案。"""
+    if not filepath.exists():
+        return {"ok": False, "message": "找不到要上傳的檔案"}
+    size_bytes = filepath.stat().st_size
+    init_res = call_newsletter_hub_secure(
+        "resource_init_upload",
+        {
+            "filename": filepath.name if exact_filename else display_name,
+            "mimeType": mime_type or "application/octet-stream",
+            "sizeBytes": size_bytes,
+            "folderTarget": folder_target,
+            "exactFilename": bool(exact_filename),
+            "origin": "http://localhost:8788",
+        },
+    )
+    if not init_res.get("ok") or init_res.get("mode") != "drive_resumable" or not init_res.get("sessionUri"):
+        return {"ok": False, "message": init_res.get("message") or "無法取得 Google Drive 直傳通道"}
+
+    session_uri = init_res["sessionUri"]
+    raw_bytes = filepath.read_bytes()
+    put_req = urllib.request.Request(
+        session_uri,
+        data=raw_bytes,
+        headers={
+            "Content-Type": mime_type or "application/octet-stream",
+            "Content-Length": str(len(raw_bytes)),
+        },
+        method="PUT",
+    )
+    with urllib.request.urlopen(put_req, timeout=180, context=HTTPS_SSL_CONTEXT) as put_resp:
+        drive_obj = json.loads(put_resp.read().decode("utf-8") or "{}")
+    file_id = str(drive_obj.get("id") or "").strip()
+    if not file_id:
+        return {"ok": False, "message": "Google Drive 未回傳檔案識別碼"}
+
+    fin_res = call_newsletter_hub_secure(
+        "resource_finalize_upload",
+        {
+            "fileId": file_id,
+            "displayLabel": display_name,
+            "sizeBytes": size_bytes,
+            "keepPrivate": bool(keep_private),
+        },
+    )
+    return fin_res
+
+
 def read_private_analytics_key() -> str:
     val = os.environ.get("STUDIO_ANALYTICS_KEY", "").strip()
     if val:
@@ -1289,13 +1344,25 @@ class StudioHandler(SimpleHTTPRequestHandler):
                         remaining -= len(chunk)
                 st = dest.stat()
                 mime_hdr = self.headers.get("Content-Type", "application/octet-stream")
-                # 只要連網可用（或檔案超過 15 MB），優先直傳 GitHub Releases 教材庫（最高支援 200 MB+，完全不佔 Git 倉庫體積，讀者全球 CDN 高速下載）
+                # 1. 優先直傳至 Google Drive（PersonalSite-Vault/AttachedMaterials），並刪除本機暫存檔
+                try:
+                    drive_res = upload_file_to_google_drive_via_hub(
+                        dest, raw_name, mime_hdr, folder_target="materials"
+                    )
+                    if drive_res and drive_res.get("ok") and drive_res.get("resource"):
+                        dest.unlink(missing_ok=True)
+                        self._send_json({"ok": True, "resource": drive_res["resource"], "storage": "google_drive"})
+                        return
+                except Exception:
+                    pass
+
+                # 2. 若無法直傳 Google Drive 且超過 15 MB，備援直傳 GitHub Releases 教材庫
                 if st.st_size > 15 * 1024 * 1024:
                     try:
                         rel_res = upload_large_file_to_github_release(dest, raw_name, mime_hdr)
                         if rel_res and rel_res.get("url"):
                             dest.unlink(missing_ok=True)
-                            self._send_json({"ok": True, "resource": rel_res})
+                            self._send_json({"ok": True, "resource": rel_res, "storage": "github_release"})
                             return
                     except Exception:
                         pass
@@ -1303,6 +1370,7 @@ class StudioHandler(SimpleHTTPRequestHandler):
                 self._send_json(
                     {
                         "ok": True,
+                        "storage": "local",
                         "resource": {
                             "label": raw_name,
                             "url": f"./assets/uploads/{dest.name}",
@@ -1372,11 +1440,23 @@ class StudioHandler(SimpleHTTPRequestHandler):
                 dest = unique_upload_path(raw_name)
                 dest.write_bytes(raw_bytes)
                 st = dest.stat()
+                drive_url = ""
+                try:
+                    mime_guess = data.get("mimeType") or mimetypes.guess_type(dest.name)[0] or "application/octet-stream"
+                    drv = upload_file_to_google_drive_via_hub(
+                        dest, dest.name, mime_guess, folder_target="assets", exact_filename=True
+                    )
+                    if drv and drv.get("ok") and drv.get("resource"):
+                        drive_url = drv["resource"].get("url", "")
+                except Exception:
+                    pass
                 self._send_json(
                     {
                         "ok": True,
                         "filename": dest.name,
                         "url": f"./assets/uploads/{dest.name}",
+                        "driveUrl": drive_url,
+                        "driveSynced": bool(drive_url),
                         "size": st.st_size,
                         "sizeLabel": format_size(st.st_size),
                         "ext": dest.suffix.lstrip(".").upper() or "FILE",
