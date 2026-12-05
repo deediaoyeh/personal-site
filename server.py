@@ -857,25 +857,35 @@ def build_auth_gate_html(nonce: str) -> str:
         </div>
         """
     else:
-        form_html = """
-        <span class="gate-kicker">AUTHENTICATION REQUIRED · 嚴謹雙重驗證閘門</span>
+        cfg_email = ""
+        try:
+            cfg_email = str((read_site_config().get("brand") or {}).get("email") or "").strip()
+        except Exception:
+            cfg_email = ""
+        safe_email = html_escape(cfg_email or "deediao@gmail.com")
+        form_html = f"""
+        <span class="gate-kicker">LOCALHOST QUICK LOGIN · 本機快速驗證</span>
         <h1 class="gate-title">書齋離線編輯工作台</h1>
-        <p class="gate-desc">此區域受雙重密碼學驗證保護（PBKDF2-SHA256 ＋ TOTP 動態驗證碼）。連續驗證失敗 5 次將自動鎖定 15 分鐘。</p>
+        <p class="gate-desc">本機僅綁定 <code>127.0.0.1</code> 存取，請使用您的 Google 管理者帳號與密碼登入（已免除手機 2FA 動態驗證碼輸入；支援瀏覽器自動填入）。</p>
 
-        <form id="login-form" class="gate-form" autocomplete="off">
+        <form id="login-form" class="gate-form" autocomplete="on">
+          <label class="gate-field">
+            <span>Google 管理者帳號 (Email)</span>
+            <input type="email" id="login-account" name="username" autocomplete="username" required value="{safe_email}" placeholder="yourname@gmail.com" />
+          </label>
           <div class="gate-field">
-            <label for="login-pw">第一因素：主管理密碼 (Master Passphrase)</label>
+            <label for="login-pw">工作台管理密碼</label>
             <div class="pw-wrap">
-              <input type="password" id="login-pw" required autofocus placeholder="輸入主管理密碼⋯" spellcheck="false" autocapitalize="off" />
+              <input type="password" id="login-pw" name="password" autocomplete="current-password" required autofocus placeholder="輸入管理密碼⋯" spellcheck="false" autocapitalize="off" />
               <button type="button" class="pw-toggle" data-toggle-pw="login-pw">顯示密碼</button>
             </div>
           </div>
-          <label class="gate-field">
-            <span>第二因素：6 位數動態驗證碼（或單次緊急恢復碼）</span>
-            <input type="text" id="login-2fa" required placeholder="6 位數驗證碼 或 XXXX-XXXX-XXXX" class="code-input" />
+          <label style="display:flex; align-items:center; gap:8px; font-size:0.84rem; color:#534f46; cursor:pointer; user-select:none;">
+            <input type="checkbox" id="login-remember" checked style="width:16px; height:16px; accent-color:#6e5039;" />
+            <span>在本機保持登入 7 天（重開電腦或重啟本機工作台免重登）</span>
           </label>
           <div id="gate-error" class="gate-error" role="alert"></div>
-          <button type="submit" id="gate-submit" class="gate-btn">驗證身分並解鎖工作台</button>
+          <button type="submit" id="gate-submit" class="gate-btn">登入編輯工作台 →</button>
         </form>
         <div style="margin-top:20px; font-size:0.82rem; color:#857f73;">
           <a href="./" style="color:inherit; border-bottom:1px solid #857f73;">← 返回公開網站首頁</a>
@@ -1020,8 +1030,9 @@ def build_auth_gate_html(nonce: str) -> str:
               method: "POST",
               headers: {{ "Content-Type": "application/json" }},
               body: JSON.stringify({{
+                account: (document.getElementById("login-account") ? document.getElementById("login-account").value : ""),
                 password: document.getElementById("login-pw").value,
-                secondFactor: document.getElementById("login-2fa").value
+                rememberMe: Boolean(document.getElementById("login-remember") ? document.getElementById("login-remember").checked : true)
               }})
             }});
             const data = await res.json();
@@ -1400,12 +1411,24 @@ class StudioHandler(SimpleHTTPRequestHandler):
                 return
 
             if clean_path == "/api/auth/login":
-                sess = AUTH.verify_login(
-                    data.get("password", ""),
-                    data.get("secondFactor", ""),
-                    self._client_ip(),
-                )
-                cookie_val = f"{COOKIE_NAME}={sess['token']}; Path=/; HttpOnly; SameSite=Strict; Max-Age=43200"
+                sf = str(data.get("secondFactor", "") or "").strip()
+                if sf:
+                    sess = AUTH.verify_login(
+                        data.get("password", ""),
+                        sf,
+                        self._client_ip(),
+                    )
+                else:
+                    expected_email = str((read_site_config().get("brand") or {}).get("email") or "").strip()
+                    sess = AUTH.verify_local_login(
+                        data.get("account", ""),
+                        data.get("password", ""),
+                        self._client_ip(),
+                        expected_email=expected_email,
+                        remember_me=bool(data.get("rememberMe", True)),
+                    )
+                max_age = int(sess.get("maxAge", 43200))
+                cookie_val = f"{COOKIE_NAME}={sess['token']}; Path=/; HttpOnly; SameSite=Strict; Max-Age={max_age}"
                 self._send_json(
                     {"ok": True, "csrfToken": sess["csrf"]},
                     HTTPStatus.OK,

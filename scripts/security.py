@@ -37,11 +37,37 @@ class StudioAuthManager:
     def __init__(self, root_dir: Path):
         self.root_dir = root_dir
         self.auth_file = root_dir / ".studio-auth.json"
+        self.sessions_file = root_dir / ".studio-sessions.json"
         self.audit_file = root_dir / ".studio-audit.log"
-        self.sessions = {}          # token -> {csrf, created_at, last_seen, ip}
+        self.sessions = self._load_sessions()  # token -> {csrf, created_at, last_seen, ip, max_age, idle_timeout}
         self.failed_attempts = {}   # ip -> [timestamps]
         self.lockouts = {}          # ip -> unlock_timestamp
         self.pending_setup = None   # {totp_secret, created_at}
+
+    def _load_sessions(self) -> dict:
+        if not self.sessions_file.exists():
+            return {}
+        try:
+            raw = json.loads(self.sessions_file.read_text(encoding="utf-8"))
+            now = time.time()
+            valid = {}
+            for tok, sess in (raw or {}).items():
+                if not isinstance(sess, dict):
+                    continue
+                max_age = float(sess.get("max_age", SESSION_MAX_LIFETIME))
+                idle = float(sess.get("idle_timeout", SESSION_IDLE_TIMEOUT))
+                if now - float(sess.get("created_at", 0)) <= max_age and now - float(sess.get("last_seen", 0)) <= idle:
+                    valid[tok] = sess
+            return valid
+        except Exception:
+            return {}
+
+    def _save_sessions(self):
+        try:
+            self.sessions_file.write_text(json.dumps(self.sessions, ensure_ascii=False), encoding="utf-8")
+            os.chmod(self.sessions_file, 0o600)
+        except Exception:
+            pass
 
     # ── 稽核日誌 ───────────────────────────────────────────────────────────
     def audit(self, event: str, ip: str, detail: str = ""):
@@ -195,8 +221,49 @@ class StudioAuthManager:
         self.audit("LOGIN_SUCCESS", ip, "via=recovery_code" if used_recovery else "via=totp")
         return self._create_session(ip)
 
+    # ── 本機專屬快速登入 (Google 帳號 Email + 管理密碼，免輸入手機 2FA) ─────
+    def verify_local_login(
+        self,
+        account: str,
+        password: str,
+        ip: str,
+        expected_email: str = "",
+        remember_me: bool = True,
+    ) -> dict:
+        if ip not in ("127.0.0.1", "::1", "::ffff:127.0.0.1"):
+            raise PermissionError("本機快速登入僅限本機迴路位址 (localhost) 使用。")
+
+        rem_lock = self.check_lockout(ip)
+        if rem_lock > 0:
+            raise PermissionError(f"嘗試失敗次數過多，系統已暫時鎖定，請於 {rem_lock} 秒後再試。")
+
+        if not self.is_configured():
+            raise ValueError("尚未初始化工作台安全設定。")
+
+        acct_clean = (account or "").strip().lower()
+        exp_clean = (expected_email or "").strip().lower()
+        if exp_clean and acct_clean and acct_clean != exp_clean:
+            self.record_failure(ip, "bad_account")
+            raise PermissionError("Google 管理者帳號或密碼不正確。")
+
+        vault = self._load_vault()
+        salt = bytes.fromhex(vault["saltHex"])
+        expected_hash = bytes.fromhex(vault["passwordHashHex"])
+        iters = int(vault.get("iterations", PBKDF2_ITERATIONS))
+        actual_hash = hashlib.pbkdf2_hmac("sha256", (password or "").encode("utf-8"), salt, iters)
+
+        if not hmac.compare_digest(actual_hash, expected_hash):
+            self.record_failure(ip, "bad_password")
+            raise PermissionError("Google 管理者帳號或密碼不正確。")
+
+        self.clear_failures(ip)
+        self.audit("LOGIN_SUCCESS", ip, f"via=local_password account={acct_clean or exp_clean}")
+        max_age = 7 * 86400 if remember_me else SESSION_MAX_LIFETIME
+        idle_timeout = 7 * 86400 if remember_me else SESSION_IDLE_TIMEOUT
+        return self._create_session(ip, max_age=max_age, idle_timeout=idle_timeout)
+
     # ── 階段管理與 CSRF 驗證 ──────────────────────────────────────────────
-    def _create_session(self, ip: str) -> dict:
+    def _create_session(self, ip: str, max_age: int = SESSION_MAX_LIFETIME, idle_timeout: int = SESSION_IDLE_TIMEOUT) -> dict:
         now = time.time()
         token = secrets.token_urlsafe(32)
         csrf = secrets.token_hex(32)
@@ -205,16 +272,22 @@ class StudioAuthManager:
             "created_at": now,
             "last_seen": now,
             "ip": ip,
+            "max_age": max_age,
+            "idle_timeout": idle_timeout,
         }
-        return {"token": token, "csrf": csrf}
+        self._save_sessions()
+        return {"token": token, "csrf": csrf, "maxAge": max_age}
 
     def validate_session(self, token: str, csrf_header: str = None, require_csrf: bool = False):
         if not token or token not in self.sessions:
             return None
         sess = self.sessions[token]
         now = time.time()
-        if now - sess["created_at"] > SESSION_MAX_LIFETIME or now - sess["last_seen"] > SESSION_IDLE_TIMEOUT:
+        max_age = float(sess.get("max_age", SESSION_MAX_LIFETIME))
+        idle_timeout = float(sess.get("idle_timeout", SESSION_IDLE_TIMEOUT))
+        if now - sess["created_at"] > max_age or now - sess["last_seen"] > idle_timeout:
             self.sessions.pop(token, None)
+            self._save_sessions()
             return None
         if require_csrf:
             if not csrf_header or not hmac.compare_digest(csrf_header, sess["csrf"]):
@@ -225,6 +298,7 @@ class StudioAuthManager:
     def logout(self, token: str, ip: str):
         if token and token in self.sessions:
             self.sessions.pop(token, None)
+            self._save_sessions()
             self.audit("LOGOUT", ip)
 
 
