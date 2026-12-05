@@ -339,6 +339,51 @@
       .join("");
 
     renderSiteMarquee(CONFIG.marquee);
+    initPublicVisitorCounter();
+  }
+
+  let visitorCountLoaded = false;
+
+  function formatVisitorNumber(num) {
+    const n = Math.max(0, Math.floor(Number(num) || 0));
+    if (n < 10) return `0${n}`;
+    return n.toLocaleString("en-US");
+  }
+
+  function renderVisitorCountValue(num) {
+    const el = document.getElementById("brand-visitor-num");
+    if (!el) return;
+    el.textContent = formatVisitorNumber(num);
+  }
+
+  function initPublicVisitorCounter() {
+    try {
+      const cached = localStorage.getItem("warmcraft_visitor_count");
+      if (cached !== null && cached !== "") {
+        renderVisitorCountValue(Number(cached));
+      }
+    } catch (_) {}
+
+    if (visitorCountLoaded) return;
+    const scriptUrl = (CONFIG?.newsletter?.googleScriptUrl || "").trim();
+    if (!scriptUrl) return;
+    visitorCountLoaded = true;
+
+    fetch(scriptUrl, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "get_public_visitor_count" })
+    })
+      .then((r) => r.json())
+      .then((res) => {
+        if (res && res.ok && typeof res.uniqueVisitors === "number") {
+          renderVisitorCountValue(res.uniqueVisitors);
+          try {
+            localStorage.setItem("warmcraft_visitor_count", String(res.uniqueVisitors));
+          } catch (_) {}
+        }
+      })
+      .catch(() => {});
   }
 
   function renderSiteMarquee(marqueeCfg) {

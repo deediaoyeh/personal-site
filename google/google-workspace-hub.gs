@@ -348,6 +348,10 @@ function doPost(e) {
       return handleTrackResourceDownload(payload);
     }
 
+    if (payload.action === "get_public_visitor_count") {
+      return handleGetPublicVisitorCount();
+    }
+
     if (payload.action === "reader_feedback") {
       return handleReaderFeedback(payload);
     }
@@ -2009,6 +2013,49 @@ function handleAddResonance(payload) {
   cache.put(dedupKey, "1", 21600);
   cache.remove("res_cnt_" + slug);
   return handleGetResonance({ slug: slug });
+}
+
+/**
+ * 公開唯讀：回傳全站累計不重複造訪人數（供標題前方「XX人低調走過」動態顯示，30 秒快取，不含個資）
+ */
+function handleGetPublicVisitorCount() {
+  const cache = CacheService.getScriptCache();
+  const cKey = "public_visitor_cnt_v1";
+  const cached = cache.get(cKey);
+  if (cached !== null) {
+    try {
+      return jsonResponse(JSON.parse(cached));
+    } catch (_) {}
+  }
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const pvSheet = ss.getSheetByName(SHEET_PAGEVIEWS);
+  const visitorSet = {};
+  let totalViews = 0;
+  if (pvSheet && pvSheet.getLastRow() >= 2) {
+    const lastRow = pvSheet.getLastRow();
+    // 僅讀取 B 欄 (dateStr) 與 F 欄 (visitorHash) 加速運算
+    const rows = pvSheet.getRange(2, 2, lastRow - 1, 5).getValues();
+    for (let i = 0; i < rows.length; i++) {
+      const dRaw = rows[i][0];
+      const vHash = String(rows[i][4] || "anon").replace(/^'/, "").trim() || "anon";
+      const dStr =
+        dRaw instanceof Date
+          ? Utilities.formatDate(dRaw, HUB_TIMEZONE, "yyyy-MM-dd")
+          : String(dRaw || "").replace(/^'/, "").slice(0, 10);
+      totalViews++;
+      visitorSet[`${dStr}:${vHash}`] = true;
+    }
+  }
+  const resObj = {
+    ok: true,
+    uniqueVisitors: Object.keys(visitorSet).length,
+    totalViews: totalViews
+  };
+  try {
+    cache.put(cKey, JSON.stringify(resObj), 30);
+  } catch (_) {}
+  return jsonResponse(resObj);
 }
 
 function normalizeResourceKey(rawKeyOrUrl) {

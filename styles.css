@@ -137,8 +137,50 @@ a {
 .brand-mark {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  max-width: 100%;
+  flex-wrap: nowrap;
+  white-space: nowrap;
   transition: opacity 0.15s ease;
+}
+
+.brand-visitor-badge {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 1px;
+  margin-right: -8px;
+  font-size: 1.28rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--ink-primary);
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.brand-visitor-num {
+  display: inline-block;
+  min-width: 2ch;
+  max-width: 14ch;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--accent, #6e5039);
+  letter-spacing: 0.02em;
+  transition: width 0.2s ease;
+}
+
+.brand-visitor-unit {
+  font-weight: 500;
+  color: var(--ink-primary);
+}
+
+@media (max-width: 680px) {
+  .brand-visitor-badge,
+  .brand-name {
+    font-size: 1.08rem;
+  }
+  .brand-logo {
+    height: 50px;
+  }
 }
 
 .brand-mark:hover {
