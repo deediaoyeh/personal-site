@@ -1,7 +1,37 @@
 {
-  "updatedAt": "2026-12-04T16:07:16+08:00",
-  "count": 36,
+  "updatedAt": "2026-12-05T09:39:01+08:00",
+  "count": 37,
   "items": [
+    {
+      "title": "看來要隨時把 AI 使用的設定帶著走了（包含解決方案PDF）",
+      "slug": "note-20261205-23",
+      "type": "note",
+      "format": "html",
+      "date": "2026-12-05",
+      "readingTime": "2 min",
+      "summary": "早上看到一則新聞 出處 Google AI Pro 的家庭方案有重大異動，即日其「家庭成員」依然可以共用 Gemini 網站的 AI 額度，但是不再共享 A⋯",
+      "tags": [
+        "AI",
+        "Antigravity"
+      ],
+      "links": [
+        "essay-20261203-11"
+      ],
+      "path": "./content/notes/note-20261205-23.md",
+      "searchText": "早上看到一則新聞 出處 Google AI Pro 的家庭方案有重大異動，即日其「家庭成員」依然可以共用 Gemini 網站的 AI 額度，但是不再共享 Antigravity 額度，只有「付錢的那一位」可以在 Antigravity 之中使用 Neon 或 Carbon 模型！ 🔥 之前找別人拼團的朋友，現在可能要煩惱怎樣退費了 想起前幾天的公圖AI應用感想 台灣公共圖書館的免費AI政策怎麼調整以符合大眾使用需求？ 兩個事件遇到同樣的問題都是我要怎麼樣把我的設定帶在身上，然後即使換了環境、換了不同的電腦，我這些設定也可以繼續保存。 從這個思路出發，我跟 AI 有了一些討論。我也把討論的內容放在 PDF 檔裡面，有興趣的可以稍微看一下。",
+      "resourceUrl": "./assets/uploads/Antigravity帳號遷移指南.pdf",
+      "resourceLabel": "Antigravity帳號遷移指南.pdf",
+      "resources": [
+        {
+          "label": "Antigravity帳號遷移指南.pdf",
+          "url": "./assets/uploads/Antigravity帳號遷移指南.pdf",
+          "sizeLabel": "504.9 KB",
+          "ext": "PDF"
+        }
+      ],
+      "stage": "seedling",
+      "noteCode": "NOTE · 043"
+    },
     {
       "title": "Antigravity和Codex的小比較以及一些教新手寫程式的規劃",
       "slug": "note-20261204-22",

@@ -23,6 +23,7 @@
 - [持續不斷引導與思考](https://deediaoyeh.github.io/personal-site/s/essay-20261125-1.html) (2026-11-25) [自主學習, 思維模型]: 在工作坊中怎麼引導老師做自主學習
 
 ## 知識筆記 (Notes)
+- [看來要隨時把 AI 使用的設定帶著走了（包含解決方案PDF）](https://deediaoyeh.github.io/personal-site/s/note-20261205-23.html) (2026-12-05) [AI, Antigravity]: 早上看到一則新聞 出處 Google AI Pro 的家庭方案有重大異動，即日其「家庭成員」依然可以共用 Gemini 網站的 AI 額度，但是不再共享 A⋯
 - [Antigravity和Codex的小比較以及一些教新手寫程式的規劃](https://deediaoyeh.github.io/personal-site/s/note-20261204-22.html) (2026-12-04) [Antigravity, AI, 工具應用]: 我試著用這兩個工具去寫網頁，在網頁的精美程度還有跟其他網站的認證部分，到底有什麼樣的差異
 - [Antigravity 學習資源](https://deediaoyeh.github.io/personal-site/s/note-20261204-21.html) (2026-12-04) [AI, Antigravity]: 有人私訊問我，Antigravity 有什麼學習資源，我跟他說可以看看書或是 YouTube，或者可以看看下面的相關資源
 - [1202中山大學師培-AI輔助教學設計](https://deediaoyeh.github.io/personal-site/s/note-20261203-20.html) (2026-12-03) [AI, 工具應用, 研習, AI協作]: 這是第四次上這個課程，每次上完之後都會有一些調整，對AI輔助教學設計有興趣的人可以參考一下

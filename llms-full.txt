@@ -1,8 +1,17 @@
 # 低調走過 · Field Notes & Essays — 全站知識庫全文彙整
 
 > 我正在爬一座叫做知識的山。
-作者：低調走過 (Deediao)（獨立研究者・數位應用思考者） | 主站：https://deediaoyeh.github.io/personal-site/ | 更新時間：2026-12-04
+作者：低調走過 (Deediao)（獨立研究者・數位應用思考者） | 主站：https://deediaoyeh.github.io/personal-site/ | 更新時間：2026-12-05
 
+
+---
+
+## 看來要隨時把 AI 使用的設定帶著走了（包含解決方案PDF）
+- 網址：https://deediaoyeh.github.io/personal-site/s/note-20261205-23.html
+- 分類：note | 日期：2026-12-05 | 閱讀時間：2 min
+- 主題標籤：AI, Antigravity
+
+早上看到一則新聞 出處 Google AI Pro 的家庭方案有重大異動，即日其「家庭成員」依然可以共用 Gemini 網站的 AI 額度，但是不再共享 Antigravity 額度，只有「付錢的那一位」可以在 Antigravity 之中使用 Neon 或 Carbon 模型！ 🔥 之前找別人拼團的朋友，現在可能要煩惱怎樣退費了 想起前幾天的公圖AI應用感想 台灣公共圖書館的免費AI政策怎麼調整以符合大眾使用需求？ 兩個事件遇到同樣的問題都是我要怎麼樣把我的設定帶在身上，然後即使換了環境、換了不同的電腦，我這些設定也可以繼續保存。 從這個思路出發，我跟 AI 有了一些討論。我也把討論的內容放在 PDF 檔裡面，有興趣的可以稍微看一下。
 
 ---
 
