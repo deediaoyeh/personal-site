@@ -862,7 +862,8 @@ def build_auth_gate_html(nonce: str) -> str:
             cfg_email = str((read_site_config().get("brand") or {}).get("email") or "").strip()
         except Exception:
             cfg_email = ""
-        safe_email = html_escape(cfg_email or "deediao@gmail.com")
+        import html as _html
+        safe_email = _html.escape(cfg_email or "deediao@gmail.com", quote=True)
         form_html = f"""
         <span class="gate-kicker">LOCALHOST QUICK LOGIN · 本機快速驗證</span>
         <h1 class="gate-title">書齋離線編輯工作台</h1>
