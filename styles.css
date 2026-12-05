@@ -144,15 +144,24 @@ a {
   transition: opacity 0.15s ease;
 }
 
+.brand-text-group {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
 .brand-visitor-badge {
   display: inline-flex;
   align-items: baseline;
   gap: 1px;
-  margin-right: -8px;
-  font-size: 1.28rem;
+  margin-right: -6px;
+  font-size: 0.64rem;
+  line-height: 1;
   font-weight: 500;
-  letter-spacing: 0.04em;
-  color: var(--ink-primary);
+  letter-spacing: 0.03em;
+  color: var(--ink-muted);
   flex-shrink: 0;
   white-space: nowrap;
 }
@@ -170,11 +179,13 @@ a {
 
 .brand-visitor-unit {
   font-weight: 500;
-  color: var(--ink-primary);
+  color: var(--ink-muted);
 }
 
 @media (max-width: 680px) {
-  .brand-visitor-badge,
+  .brand-visitor-badge {
+    font-size: 0.54rem;
+  }
   .brand-name {
     font-size: 1.08rem;
   }

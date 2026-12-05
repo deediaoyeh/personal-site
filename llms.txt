@@ -24,6 +24,7 @@
 - [持續不斷引導與思考](https://deediaoyeh.github.io/personal-site/s/essay-20261125-1.html) (2026-11-25) [自主學習, 思維模型]: 在工作坊中怎麼引導老師做自主學習
 
 ## 知識筆記 (Notes)
+- [我有興趣的議題-FDE思考](https://deediaoyeh.github.io/personal-site/s/note-20261205-25.html) (2026-12-05) [AI, 想法]: FDE 最常見的意思是 前線部署工程師（Forward Deployed Engineer，有時也稱前端部署工程師），是一種直接走進客戶現場、把軟體或 AI 系統真正導入並解決營運問題的角色。
 - [我有興趣的內容-影片剪輯工具](https://deediaoyeh.github.io/personal-site/s/note-20261205-24.html) (2026-12-05) [AI, 工具應用, 影片剪輯, 資源]: AI 工具出現了之後，影片剪輯可以讓我們忽略很多影片的技巧，反而可以將重心放在我們要怎麼去把這個故事完整的呈現上，所以一個會說故事的人，這時候可以做得更好
 - [看來要隨時把 AI 使用的設定帶著走了（包含解決方案PDF）](https://deediaoyeh.github.io/personal-site/s/note-20261205-23.html) (2026-12-05) [AI, Antigravity]: 早上看到一則新聞 出處 Google AI Pro 的家庭方案有重大異動，即日其「家庭成員」依然可以共用 Gemini 網站的 AI 額度，但是不再共享 A⋯
 - [Antigravity和Codex的小比較以及一些教新手寫程式的規劃](https://deediaoyeh.github.io/personal-site/s/note-20261204-22.html) (2026-12-04) [Antigravity, AI, 工具應用]: 我試著用這兩個工具去寫網頁，在網頁的精美程度還有跟其他網站的認證部分，到底有什麼樣的差異
