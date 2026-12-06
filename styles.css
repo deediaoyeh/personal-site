@@ -2107,7 +2107,9 @@ mark.search-hl {
 }
 
 .latest-title-link {
-  display: block;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
   padding: 15px 4px;
   font-family: var(--font-serif, "Noto Serif TC", Georgia, serif);
   font-size: 1.12rem;
@@ -2116,6 +2118,27 @@ mark.search-hl {
   color: var(--ink-primary, #1d1c19);
   text-decoration: none;
   transition: color 0.18s ease, padding-left 0.18s ease;
+}
+
+.latest-type-badge {
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  padding: 2px 7px;
+  border: 1px solid rgba(29, 28, 25, 0.2);
+  border-radius: 2px;
+  color: var(--ink-secondary);
+  background: var(--bg-subtle);
+}
+
+.latest-title-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.latest-date-hint {
+  flex-shrink: 0;
+  font-size: 0.82rem;
+  color: var(--ink-muted);
 }
 
 .latest-title-link:hover {

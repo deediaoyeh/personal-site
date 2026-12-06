@@ -731,14 +731,32 @@
 
       ${
         (() => {
-          const latestPosts = sortItems(state.manifest.items || [], "date-desc").slice(0, 3);
+          const allSorted = sortItems(state.manifest.items || [], "date-desc");
+          const picked = [];
+          const usedSlugs = new Set();
+          for (const t of ["essay", "note", "letter"]) {
+            const found = allSorted.find((p) => p.type === t);
+            if (found) {
+              picked.push(found);
+              usedSlugs.add(found.slug);
+            }
+          }
+          for (const p of allSorted) {
+            if (picked.length >= 3) break;
+            if (!usedSlugs.has(p.slug)) {
+              picked.push(p);
+              usedSlugs.add(p.slug);
+            }
+          }
+          const latestPosts = sortItems(picked, "date-desc");
           if (!latestPosts.length) return "";
           const routeMap = { essay: "essays", note: "notes", letter: "letters" };
+          const typeLabelMap = { essay: "長文", note: "筆記", letter: "電子報" };
           return `
       <section class="home-section home-latest-section" aria-label="最新文章">
         <div class="section-header-row">
           <div>
-            <span class="section-kicker mono-label">LATEST · 不分類最新發佈</span>
+            <span class="section-kicker mono-label">LATEST · 長文 × 筆記 × 電子報最新發佈</span>
             <h2 class="section-heading">最新文章</h2>
           </div>
         </div>
@@ -746,9 +764,15 @@
           ${latestPosts
             .map((post) => {
               const grp = routeMap[post.type] || "essays";
+              const tLabel = typeLabelMap[post.type] || "文章";
+              const dLabel = escapeHtml(String(post.date || "").replace(/-/g, "."));
               return `
             <li class="latest-title-item">
-              <a href="#/${grp}/${encodeURIComponent(post.slug)}" class="latest-title-link">${escapeHtml(post.title)}</a>
+              <a href="#/${grp}/${encodeURIComponent(post.slug)}" class="latest-title-link">
+                <span class="latest-type-badge mono-label">${tLabel}</span>
+                <span class="latest-title-text">${escapeHtml(post.title)}</span>
+                <span class="latest-date-hint mono-label">${dLabel}</span>
+              </a>
             </li>
           `;
             })
