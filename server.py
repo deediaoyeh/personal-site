@@ -133,17 +133,24 @@ CSP_API = "default-src 'none'; frame-ancestors 'none'"
 def build_auth_gate_csp(nonce: str) -> str:
     return (
         "default-src 'self'; "
-        f"script-src 'self' 'nonce-{nonce}'; "
-        "style-src 'self' 'unsafe-inline'; "
-        "img-src 'self' data:; "
-        "connect-src 'self'; "
+        f"script-src 'self' 'nonce-{nonce}' https://accounts.google.com; "
+        "style-src 'self' 'unsafe-inline' https://accounts.google.com; "
+        "img-src 'self' data: https://*.googleusercontent.com https://accounts.google.com; "
+        "frame-src https://accounts.google.com; "
+        "connect-src 'self' https://accounts.google.com https://www.googleapis.com; "
         "frame-ancestors 'none'; "
         "object-src 'none'; "
         "base-uri 'self'; "
         "form-action 'self'"
     )
+
+
+GOOGLE_OAUTH_CLIENT_ID = "698887704970-b729g85hp93etn1vdd3mcknefs4l4gt7.apps.googleusercontent.com"
+ALLOWED_EMAIL_SHA256 = "5dc1dc34a7562fd7703c9db4a9080d06f49c4ced24e6e26c23be7a19fd645072"
+
 FORBIDDEN_STATIC_PREFIXES = (
     "/.studio-auth.json",
+    "/.studio-sessions.json",
     "/.studio-jwt.key",
     "/.studio-audit.log",
     "/.sync.env",
@@ -865,29 +872,46 @@ def build_auth_gate_html(nonce: str) -> str:
         import html as _html
         safe_email = _html.escape(cfg_email or "deediao@gmail.com", quote=True)
         form_html = f"""
-        <span class="gate-kicker">LOCALHOST QUICK LOGIN · 本機快速驗證</span>
+        <span class="gate-kicker">GOOGLE OAUTH · ONLINE PARA 同款快速認證</span>
         <h1 class="gate-title">書齋離線編輯工作台</h1>
-        <p class="gate-desc">本機僅綁定 <code>127.0.0.1</code> 存取，請使用您的 Google 管理者帳號與密碼登入（已免除手機 2FA 動態驗證碼輸入；支援瀏覽器自動填入）。</p>
+        <p class="gate-desc">本機僅綁定 <code>127.0.0.1</code> 存取，點擊下方按鈕即可透過 Google 帳號一鍵驗證進入工作台（與 Online PARA 專案採用相同 OAuth 嚴格白名單驗證）。</p>
 
-        <form id="login-form" class="gate-form" autocomplete="on">
-          <label class="gate-field">
-            <span>Google 管理者帳號 (Email)</span>
-            <input type="email" id="login-account" name="username" autocomplete="username" required value="{safe_email}" placeholder="yourname@gmail.com" />
-          </label>
-          <div class="gate-field">
-            <label for="login-pw">工作台管理密碼</label>
-            <div class="pw-wrap">
-              <input type="password" id="login-pw" name="password" autocomplete="current-password" required autofocus placeholder="輸入管理密碼⋯" spellcheck="false" autocapitalize="off" />
-              <button type="button" class="pw-toggle" data-toggle-pw="login-pw">顯示密碼</button>
-            </div>
-          </div>
-          <label style="display:flex; align-items:center; gap:8px; font-size:0.84rem; color:#534f46; cursor:pointer; user-select:none;">
+        <div class="gate-form">
+          <button type="button" id="btn-google-login" class="gate-btn" style="display:flex; align-items:center; justify-content:center; gap:10px; background:#fff; color:#1d1c19; border:1px solid rgba(29,28,25,0.28); font-weight:600; padding:13px 18px;">
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+              <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.37 24 12 24Z"/>
+              <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
+              <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.37 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+            </svg>
+            <span>使用 Google 帳號一鍵登入</span>
+          </button>
+
+          <label style="display:flex; align-items:center; gap:8px; font-size:0.84rem; color:#534f46; cursor:pointer; user-select:none; margin-top:4px;">
             <input type="checkbox" id="login-remember" checked style="width:16px; height:16px; accent-color:#6e5039;" />
             <span>在本機保持登入 7 天（重開電腦或重啟本機工作台免重登）</span>
           </label>
+
           <div id="gate-error" class="gate-error" role="alert"></div>
-          <button type="submit" id="gate-submit" class="gate-btn">登入編輯工作台 →</button>
-        </form>
+        </div>
+
+        <details style="margin-top:18px; border-top:1px solid rgba(29,28,25,0.12); padding-top:14px;">
+          <summary style="cursor:pointer; font-size:0.82rem; color:#6e5039; user-select:none;">斷網離線或備援：改用管理密碼登入</summary>
+          <form id="login-form" class="gate-form" autocomplete="on" style="margin-top:12px;">
+            <label class="gate-field">
+              <span>Google 管理者帳號 (Email)</span>
+              <input type="email" id="login-account" name="username" autocomplete="username" required value="{safe_email}" placeholder="yourname@gmail.com" />
+            </label>
+            <div class="gate-field">
+              <label for="login-pw">工作台管理密碼</label>
+              <div class="pw-wrap">
+                <input type="password" id="login-pw" name="password" autocomplete="current-password" required placeholder="輸入管理密碼⋯" spellcheck="false" autocapitalize="off" />
+                <button type="button" class="pw-toggle" data-toggle-pw="login-pw">顯示密碼</button>
+              </div>
+            </div>
+            <button type="submit" id="gate-submit" class="gate-btn">使用管理密碼登入 →</button>
+          </form>
+        </details>
         <div style="margin-top:20px; font-size:0.82rem; color:#857f73;">
           <a href="./" style="color:inherit; border-bottom:1px solid #857f73;">← 返回公開網站首頁</a>
         </div>
@@ -965,6 +989,7 @@ def build_auth_gate_html(nonce: str) -> str:
   <main class="gate-card">
     {form_html}
   </main>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script nonce="{nonce}">
     (function() {{
       document.querySelectorAll("[data-toggle-pw]").forEach((btn) => {{
@@ -1015,6 +1040,64 @@ def build_auth_gate_html(nonce: str) -> str:
           }} catch (err) {{
             errEl.textContent = err.message;
             btn.disabled = false;
+          }}
+        }});
+      }}
+
+      const googleBtn = document.getElementById("btn-google-login");
+      if (googleBtn) {{
+        let gisTokenClient = null;
+        googleBtn.addEventListener("click", () => {{
+          errEl.textContent = "";
+          if (!window.google || !window.google.accounts || !window.google.accounts.oauth2) {{
+            errEl.textContent = "Google 登入元件尚未載入完成（或目前離線），請稍候重試或展開下方管理密碼備援登入。";
+            return;
+          }}
+          googleBtn.disabled = true;
+          const prevHtml = googleBtn.innerHTML;
+          googleBtn.textContent = "正在開啟 Google 帳號驗證視窗⋯";
+          try {{
+            if (!gisTokenClient) {{
+              gisTokenClient = window.google.accounts.oauth2.initTokenClient({{
+                client_id: "{GOOGLE_OAUTH_CLIENT_ID}",
+                scope: "openid email profile",
+                callback: async (tokenResp) => {{
+                  if (!tokenResp || tokenResp.error || !tokenResp.access_token) {{
+                    errEl.textContent = (tokenResp && tokenResp.error_description) || "Google 授權未完成，請重試或使用下方管理密碼。";
+                    googleBtn.disabled = false;
+                    googleBtn.innerHTML = prevHtml;
+                    return;
+                  }}
+                  try {{
+                    const res = await fetch("/api/auth/google-login", {{
+                      method: "POST",
+                      headers: {{ "Content-Type": "application/json" }},
+                      body: JSON.stringify({{
+                        accessToken: tokenResp.access_token,
+                        rememberMe: Boolean(document.getElementById("login-remember") ? document.getElementById("login-remember").checked : true)
+                      }})
+                    }});
+                    const data = await res.json();
+                    if (!data.ok) throw new Error(data.message || "Google 帳號驗證失敗");
+                    window.location.reload();
+                  }} catch (err) {{
+                    errEl.textContent = err.message;
+                    googleBtn.disabled = false;
+                    googleBtn.innerHTML = prevHtml;
+                  }}
+                }},
+                error_callback: () => {{
+                  errEl.textContent = "Google 登入視窗已關閉或此網址尚未加入授權來源，可改用下方管理密碼登入。";
+                  googleBtn.disabled = false;
+                  googleBtn.innerHTML = prevHtml;
+                }}
+              }});
+            }}
+            gisTokenClient.requestAccessToken({{ prompt: "select_account" }});
+          }} catch (err) {{
+            errEl.textContent = err.message || "無法啟動 Google 登入";
+            googleBtn.disabled = false;
+            googleBtn.innerHTML = prevHtml;
           }}
         }});
       }}
@@ -1406,6 +1489,24 @@ class StudioHandler(SimpleHTTPRequestHandler):
                 cookie_val = f"{COOKIE_NAME}={sess['token']}; Path=/; HttpOnly; SameSite=Strict; Max-Age=43200"
                 self._send_json(
                     {"ok": True, "recoveryCodes": result["recoveryCodes"], "csrfToken": sess["csrf"]},
+                    HTTPStatus.OK,
+                    extra_headers=[("Set-Cookie", cookie_val)],
+                )
+                return
+
+            if clean_path == "/api/auth/google-login":
+                sess = AUTH.verify_google_oauth_login(
+                    data.get("accessToken", ""),
+                    self._client_ip(),
+                    client_id=GOOGLE_OAUTH_CLIENT_ID,
+                    allowed_email_sha256=ALLOWED_EMAIL_SHA256,
+                    ssl_context=HTTPS_SSL_CONTEXT,
+                    remember_me=bool(data.get("rememberMe", True)),
+                )
+                max_age = int(sess.get("maxAge", 43200))
+                cookie_val = f"{COOKIE_NAME}={sess['token']}; Path=/; HttpOnly; SameSite=Strict; Max-Age={max_age}"
+                self._send_json(
+                    {"ok": True, "csrfToken": sess["csrf"]},
                     HTTPStatus.OK,
                     extra_headers=[("Set-Cookie", cookie_val)],
                 )

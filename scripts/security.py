@@ -19,6 +19,8 @@ import os
 import secrets
 import struct
 import time
+import urllib.parse
+import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -258,6 +260,67 @@ class StudioAuthManager:
 
         self.clear_failures(ip)
         self.audit("LOGIN_SUCCESS", ip, f"via=local_password account={acct_clean or exp_clean}")
+        max_age = 7 * 86400 if remember_me else SESSION_MAX_LIFETIME
+        idle_timeout = 7 * 86400 if remember_me else SESSION_IDLE_TIMEOUT
+        return self._create_session(ip, max_age=max_age, idle_timeout=idle_timeout)
+
+    # ── 本機專屬 Google OAuth 一鍵登入（比照 Online PARA 專案嚴格驗證） ───────
+    def verify_google_oauth_login(
+        self,
+        access_token: str,
+        ip: str,
+        client_id: str,
+        allowed_email_sha256: str,
+        ssl_context=None,
+        remember_me: bool = True,
+    ) -> dict:
+        if ip not in ("127.0.0.1", "::1", "::ffff:127.0.0.1"):
+            raise PermissionError("Google 本機快速登入僅限 localhost 使用。")
+
+        rem_lock = self.check_lockout(ip)
+        if rem_lock > 0:
+            raise PermissionError(f"嘗試失敗次數過多，系統已暫時鎖定，請於 {rem_lock} 秒後再試。")
+
+        tok = (access_token or "").strip()
+        if not tok:
+            raise PermissionError("缺少 Google 授權憑證，請重新登入。")
+
+        info_url = "https://www.googleapis.com/oauth2/v3/tokeninfo?access_token=" + urllib.parse.quote(tok, safe="")
+        try:
+            with urllib.request.urlopen(info_url, timeout=15, context=ssl_context) as resp:
+                token_info = json.loads(resp.read().decode("utf-8") or "{}")
+        except Exception:
+            self.record_failure(ip, "google_tokeninfo_failed")
+            raise PermissionError("Google 憑證驗證失敗，請重試。")
+
+        audience = str(token_info.get("aud") or token_info.get("azp") or "").strip()
+        if audience != client_id:
+            self.record_failure(ip, "google_client_id_mismatch")
+            raise PermissionError("憑證來源（Client ID）不符，已拒絕存取。")
+
+        user_req = urllib.request.Request(
+            "https://www.googleapis.com/oauth2/v3/userinfo",
+            headers={"Authorization": f"Bearer {tok}"},
+        )
+        try:
+            with urllib.request.urlopen(user_req, timeout=15, context=ssl_context) as uresp:
+                profile = json.loads(uresp.read().decode("utf-8") or "{}")
+        except Exception:
+            self.record_failure(ip, "google_userinfo_failed")
+            raise PermissionError("無法取得 Google 帳號身分資訊。")
+
+        email = str(profile.get("email") or "").strip().lower()
+        if not email or not profile.get("email_verified"):
+            self.record_failure(ip, "google_email_unverified")
+            raise PermissionError("此 Google 帳號的電子郵件尚未通過驗證。")
+
+        email_hash = hashlib.sha256(email.encode("utf-8")).hexdigest()
+        if not hmac.compare_digest(email_hash, allowed_email_sha256.lower()):
+            self.record_failure(ip, "google_email_not_allowed")
+            raise PermissionError("存取遭拒：此 Google 帳號不在允許存取名單中。")
+
+        self.clear_failures(ip)
+        self.audit("LOGIN_SUCCESS", ip, f"via=google_oauth email={email}")
         max_age = 7 * 86400 if remember_me else SESSION_MAX_LIFETIME
         idle_timeout = 7 * 86400 if remember_me else SESSION_IDLE_TIMEOUT
         return self._create_session(ip, max_age=max_age, idle_timeout=idle_timeout)
