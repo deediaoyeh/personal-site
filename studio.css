@@ -2646,3 +2646,19 @@ a.rank-title:hover {
   }
 }
 
+.marquee-editor-row {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 10px;
+  border: 1px solid rgba(29, 28, 25, 0.12);
+  background: var(--bg-elevated, #faf8f4);
+}
+
+@media (max-width: 720px) {
+  .marquee-editor-row {
+    grid-template-columns: 1fr;
+  }
+}
+

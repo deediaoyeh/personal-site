@@ -119,6 +119,18 @@
     .muted { color: #6e6a61; font-size: 0.84rem; }
     footer { margin-top: 44px; padding-top: 18px; border-top: 1px solid rgba(29,28,25,0.12); font-size: 0.84rem; color: #6e6a61; }
     footer a { color: #6e5039; }
+    .prose img, .prose video, .prose iframe { max-width: 100%; height: auto; }
+    .prose table { display: block; width: 100%; overflow-x: auto; }
+    @media (max-width: 640px) {
+      body { font-size: 16.5px; line-height: 1.88; }
+      .wrap { padding: 18px 16px 56px; }
+      .topbar { flex-direction: column; align-items: flex-start; gap: 10px; }
+      .topbar .cta { width: 100%; text-align: center; box-sizing: border-box; padding: 9px 12px; }
+      h1 { font-size: 1.5rem; }
+      .prose { overflow-wrap: anywhere; word-break: break-word; }
+      .static-box li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+      .dl-badge { margin-left: 0; }
+    }
   </style>
 </head>
 <body>

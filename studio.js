@@ -3123,7 +3123,7 @@
     wrap.innerHTML = rows
       .map(
         (it, idx) => `
-      <div class="marquee-editor-row" data-mq-idx="${idx}" style="display:grid; grid-template-columns:1.3fr 1fr auto; gap:8px; align-items:center; padding:10px; border:1px solid rgba(29,28,25,0.12); background:var(--bg-elevated, #faf8f4);">
+      <div class="marquee-editor-row" data-mq-idx="${idx}">
         <input type="text" class="studio-field-input mq-text-input" placeholder="跑馬燈顯示文字（例如：最新工作坊開放報名中 →）" value="${escapeHtmlAttr(
           it.text || ""
         )}" />
