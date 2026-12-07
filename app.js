@@ -259,18 +259,46 @@
     }
   }
 
-  async function init() {
-    applyTheme(state.theme);
-    // 先以現有 SITE_CONFIG 零延遲渲染導覽列品牌與頁尾，避免網路請求期間閃現預設字樣
-    if (CONFIG && CONFIG.brand) {
-      renderShellChrome();
-    }
+  const MANIFEST_CACHE_KEY = "warmcraft_manifest_cache_v1";
 
-    // 公開雲端站點（GitHub Pages / Netlify）優先從準即時端點拉取最新 Commit 資料（~1 秒反映，無須等建置與 CDN 快取）
-    const liveSnap = await fetchLiveDataSnapshot();
-    if (liveSnap) {
-      state.liveSha = liveSnap.sha;
-      state.liveRawBase = liveSnap.rawBase || null;
+  function readManifestCache() {
+    try {
+      const raw = localStorage.getItem(MANIFEST_CACHE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.manifest && Array.isArray(parsed.manifest.items)) {
+        return parsed;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  function writeManifestCache(manifest, config, sha, rawBase) {
+    try {
+      localStorage.setItem(
+        MANIFEST_CACHE_KEY,
+        JSON.stringify({
+          savedAt: Date.now(),
+          sha: sha || "",
+          rawBase: rawBase || "",
+          manifest,
+          config: config || null
+        })
+      );
+    } catch (_) {}
+  }
+
+  async function syncLiveSnapshotInBackground() {
+    if (IS_LOCAL_HOST) return;
+    try {
+      const liveSnap = await fetchLiveDataSnapshot();
+      if (!liveSnap || !liveSnap.manifest) return;
+      const prevUpdated = state.manifest?.updatedAt || "";
+      const nextUpdated = liveSnap.manifest?.updatedAt || "";
+      const shaChanged = Boolean(liveSnap.sha && liveSnap.sha !== state.liveSha);
+      const manifestChanged = nextUpdated !== prevUpdated || (liveSnap.manifest.count !== state.manifest?.count);
+      state.liveSha = liveSnap.sha || state.liveSha;
+      state.liveRawBase = liveSnap.rawBase || state.liveRawBase;
       if (liveSnap.config) {
         window.SITE_CONFIG = liveSnap.config;
         CONFIG = liveSnap.config;
@@ -278,32 +306,82 @@
       if (liveSnap.themeCss) {
         applyLiveThemeCss(liveSnap.themeCss);
       }
-      if (liveSnap.manifest) {
+      if (manifestChanged || shaChanged) {
         state.manifest = liveSnap.manifest;
+        state.contentCache.clear();
+        writeManifestCache(liveSnap.manifest, liveSnap.config || CONFIG, state.liveSha, state.liveRawBase);
+        renderShellChrome();
+        await handleRoute(false);
+      } else {
+        writeManifestCache(state.manifest, liveSnap.config || CONFIG, state.liveSha, state.liveRawBase);
       }
-    } else {
-      await refreshLatestSiteConfig();
-    }
+    } catch (_) {}
+  }
 
-    renderShellChrome();
+  async function init() {
+    applyTheme(state.theme);
+    // 先以現有 SITE_CONFIG 零延遲渲染導覽列品牌與頁尾，避免網路請求期間閃現預設字樣
+    if (CONFIG && CONFIG.brand) {
+      renderShellChrome();
+    }
     bindGlobalEvents();
 
+    // 1. Stale-While-Revalidate：優先以本機快取或同源 CDN 秒開畫面（不再阻塞等待 GitHub API 5 秒）
+    const cachedSnap = !IS_LOCAL_HOST ? readManifestCache() : null;
+    let renderedFromCache = false;
+    if (cachedSnap && cachedSnap.manifest) {
+      state.manifest = cachedSnap.manifest;
+      state.liveSha = cachedSnap.sha || null;
+      state.liveRawBase = cachedSnap.rawBase || null;
+      if (cachedSnap.config) {
+        window.SITE_CONFIG = cachedSnap.config;
+        CONFIG = cachedSnap.config;
+        renderShellChrome();
+      }
+      renderedFromCache = true;
+      await handleRoute(true);
+    }
+
     try {
-      if (!state.manifest) {
-        const res = await fetch(`./content/manifest.json?t=${Date.now()}`, { cache: "no-store" });
+      if (!renderedFromCache || IS_LOCAL_HOST) {
+        if (IS_LOCAL_HOST) {
+          await refreshLatestSiteConfig();
+          renderShellChrome();
+        }
+        const res = await fetch(`./content/manifest.json${IS_LOCAL_HOST ? `?t=${Date.now()}` : ""}`, {
+          cache: IS_LOCAL_HOST ? "no-store" : "default"
+        });
         if (!res.ok) throw new Error("無法讀取內容索引檔");
         state.manifest = await res.json();
+        if (!IS_LOCAL_HOST) {
+          writeManifestCache(state.manifest, CONFIG, state.liveSha, state.liveRawBase);
+        }
+        await handleRoute(true);
+      } else {
+        // 已有快取畫面：背景順手檢查同源 manifest 是否有新 build（不阻塞首屏）
+        fetch("./content/manifest.json", { cache: "default" })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((fresh) => {
+            if (fresh && fresh.updatedAt && fresh.updatedAt !== state.manifest?.updatedAt) {
+              state.manifest = fresh;
+              state.contentCache.clear();
+              writeManifestCache(fresh, CONFIG, state.liveSha, state.liveRawBase);
+              handleRoute(false);
+            }
+          })
+          .catch(() => {});
       }
-      await handleRoute(true);
 
-      // 公開站點：切回分頁或每 60 秒輕量檢查 GitHub 最新 SHA，有變更即自動無縫刷新
+      // 2. 公開站點：完全在背景非同步向 GitHub API 檢查最新 Commit，有新文章才無縫更新
       if (!IS_LOCAL_HOST) {
+        syncLiveSnapshotInBackground();
         document.addEventListener("visibilitychange", () => {
           if (!document.hidden) checkLiveUpdatesSilently();
         });
         setInterval(checkLiveUpdatesSilently, 60000);
       }
     } catch (err) {
+      if (renderedFromCache) return;
       document.getElementById("app-main").innerHTML = `
         <div class="page-header">
           <span class="section-kicker mono-label">LOCAL SERVER NOTICE</span>
@@ -1653,40 +1731,69 @@
       }
     };
 
-    if (scriptUrl) {
-      fetch(scriptUrl, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ action: "get_resonance", slug: item.slug })
-      })
-        .then((r) => r.json())
-        .then((d) => {
-          if (d && d.ok) updateResonanceCountUI(d.count || 0);
-        })
-        .catch(() => {});
+    const dlBadges = container.querySelectorAll(".resource-dl-count[data-dl-count-for]");
+    const applyDlCounts = (countsObj) => {
+      if (!countsObj || typeof countsObj !== "object") return;
+      dlBadges.forEach((el) => {
+        const k = el.getAttribute("data-dl-count-for") || "";
+        const n = Number(countsObj[k] || 0);
+        el.dataset.count = String(n);
+        el.textContent = `已下載 ${n} 次`;
+      });
+    };
 
-      const dlBadges = container.querySelectorAll(".resource-dl-count[data-dl-count-for]");
-      if (dlBadges.length > 0) {
-        const applyDlCounts = (countsObj) => {
-          if (!countsObj || typeof countsObj !== "object") return;
-          dlBadges.forEach((el) => {
-            const k = el.getAttribute("data-dl-count-for") || "";
-            const n = Number(countsObj[k] || 0);
-            el.dataset.count = String(n);
-            el.textContent = `已下載 ${n} 次`;
-          });
-        };
+    if (scriptUrl) {
+      const bundleCacheKey = `warmcraft_art_bundle_${item.slug}`;
+      let usedFreshCache = false;
+      try {
+        const cachedRaw = sessionStorage.getItem(bundleCacheKey);
+        if (cachedRaw) {
+          const cachedObj = JSON.parse(cachedRaw);
+          if (cachedObj && Date.now() - Number(cachedObj.ts || 0) < 60000) {
+            updateResonanceCountUI(cachedObj.resonanceCount || 0);
+            if (dlBadges.length > 0 && cachedObj.downloadCounts) {
+              applyDlCounts(cachedObj.downloadCounts);
+            }
+            usedFreshCache = true;
+          }
+        }
+      } catch (_) {}
+
+      if (!usedFreshCache) {
+        // 合併為單一批次端點：1 次請求同時取得「全站訪客數＋文章共鳴數＋檔案下載次數」
         fetch(scriptUrl, {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ action: "get_resource_downloads", slug: item.slug })
+          body: JSON.stringify({ action: "get_article_bundle", slug: item.slug })
         })
           .then((r) => r.json())
           .then((d) => {
-            if (d && d.ok && d.counts) applyDlCounts(d.counts);
+            if (!d || !d.ok) return;
+            updateResonanceCountUI(d.resonanceCount || 0);
+            if (dlBadges.length > 0 && d.downloadCounts) {
+              applyDlCounts(d.downloadCounts);
+            }
+            if (typeof d.uniqueVisitors === "number") {
+              renderVisitorCountValue(d.uniqueVisitors);
+              try {
+                localStorage.setItem("warmcraft_visitor_count", String(d.uniqueVisitors));
+              } catch (_) {}
+            }
+            try {
+              sessionStorage.setItem(
+                bundleCacheKey,
+                JSON.stringify({
+                  ts: Date.now(),
+                  resonanceCount: Number(d.resonanceCount || 0),
+                  downloadCounts: d.downloadCounts || {}
+                })
+              );
+            } catch (_) {}
           })
           .catch(() => {});
+      }
 
+      if (dlBadges.length > 0) {
         container.querySelectorAll(".resource-cta-btn[data-resource-key]").forEach((btn) => {
           btn.addEventListener("click", () => {
             const resKey = btn.getAttribute("data-resource-key") || "";
@@ -2009,9 +2116,11 @@
       }
     }
     if (text === null) {
-      const ver = encodeURIComponent(state.manifest?.updatedAt || Date.now());
+      const ver = encodeURIComponent(state.manifest?.updatedAt || "1");
       const sep = path.includes("?") ? "&" : "?";
-      const res = await fetch(`${path}${sep}v=${ver}`, { cache: "no-store" });
+      const res = await fetch(`${path}${sep}v=${ver}`, {
+        cache: IS_LOCAL_HOST ? "no-store" : "default"
+      });
       if (!res.ok) throw new Error(`無法載入內容：${path}`);
       text = await res.text();
     }
@@ -2340,8 +2449,40 @@
   // =========================================================================
   // 全站搜尋與快捷鍵
   // =========================================================================
+  function prefetchArticleByHref(href) {
+    if (!href || !state.manifest || !Array.isArray(state.manifest.items)) return;
+    const m = String(href).match(/^#\/(?:essays|notes|letters)\/([^/?#]+)/);
+    if (!m) return;
+    let slug = m[1];
+    try {
+      slug = decodeURIComponent(slug);
+    } catch (_) {}
+    const found = state.manifest.items.find((it) => it.slug === slug);
+    if (found && found.path && !state.contentCache.has(found.path)) {
+      loadMarkdown(found.path).catch(() => {});
+    }
+  }
+
   function bindGlobalEvents() {
     window.addEventListener("hashchange", handleRoute);
+
+    // 滑鼠懸停或手指觸碰文章連結時預載 Markdown，點開瞬間展開
+    document.addEventListener(
+      "pointerenter",
+      (e) => {
+        const a = e.target && e.target.closest ? e.target.closest('a[href^="#/"]') : null;
+        if (a) prefetchArticleByHref(a.getAttribute("href"));
+      },
+      true
+    );
+    document.addEventListener(
+      "touchstart",
+      (e) => {
+        const a = e.target && e.target.closest ? e.target.closest('a[href^="#/"]') : null;
+        if (a) prefetchArticleByHref(a.getAttribute("href"));
+      },
+      { passive: true }
+    );
 
     // 閱讀進度細線
     window.addEventListener(

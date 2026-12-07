@@ -352,6 +352,10 @@ function doPost(e) {
       return handleGetPublicVisitorCount();
     }
 
+    if (payload.action === "get_article_bundle") {
+      return handleGetArticleBundle(payload);
+    }
+
     if (payload.action === "reader_feedback") {
       return handleReaderFeedback(payload);
     }
@@ -2016,15 +2020,15 @@ function handleAddResonance(payload) {
 }
 
 /**
- * 公開唯讀：回傳全站累計不重複造訪人數（供標題前方「XX人低調走過」動態顯示，30 秒快取，不含個資）
+ * 公開唯讀內部資料：全站累計不重複造訪人數（120 秒快取，不含個資）
  */
-function handleGetPublicVisitorCount() {
+function getPublicVisitorCountData() {
   const cache = CacheService.getScriptCache();
   const cKey = "public_visitor_cnt_v1";
   const cached = cache.get(cKey);
   if (cached !== null) {
     try {
-      return jsonResponse(JSON.parse(cached));
+      return JSON.parse(cached);
     } catch (_) {}
   }
 
@@ -2053,9 +2057,42 @@ function handleGetPublicVisitorCount() {
     totalViews: totalViews
   };
   try {
-    cache.put(cKey, JSON.stringify(resObj), 30);
+    cache.put(cKey, JSON.stringify(resObj), 120);
   } catch (_) {}
-  return jsonResponse(resObj);
+  return resObj;
+}
+
+/**
+ * 公開唯讀：回傳全站累計不重複造訪人數（供標題前方「XX人低調走過」動態顯示）
+ */
+function handleGetPublicVisitorCount() {
+  return jsonResponse(getPublicVisitorCountData());
+}
+
+/**
+ * 公開唯讀批次端點：一次回傳全站訪客數＋單篇文章共鳴數＋附屬檔案下載次數（將 3 次往返合併為 1 次）
+ */
+function handleGetArticleBundle(payload) {
+  const visitorData = getPublicVisitorCountData();
+  let resonanceCount = 0;
+  let downloadCounts = {};
+  try {
+    const resObj = JSON.parse(handleGetResonance(payload).getContent() || "{}");
+    resonanceCount = Number(resObj.count || 0);
+  } catch (_) {}
+  try {
+    const dlObj = JSON.parse(handleGetResourceDownloads(payload).getContent() || "{}");
+    downloadCounts = dlObj.counts || {};
+  } catch (_) {}
+
+  return jsonResponse({
+    ok: true,
+    slug: String(payload.slug || ""),
+    uniqueVisitors: Number(visitorData.uniqueVisitors || 0),
+    totalViews: Number(visitorData.totalViews || 0),
+    resonanceCount: resonanceCount,
+    downloadCounts: downloadCounts
+  });
 }
 
 function normalizeResourceKey(rawKeyOrUrl) {
