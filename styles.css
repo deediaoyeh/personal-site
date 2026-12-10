@@ -10,7 +10,7 @@
   --bg-elevated: #faf8f4;
   --ink-primary: #1d1c19;
   --ink-secondary: #534f46;
-  --ink-muted: #857f73;
+  --ink-muted: #656056;
   --accent: #6e5039;
   --accent-hover: #4f3826;
   --accent-moss: #485643;
@@ -26,7 +26,7 @@
   --bg-elevated: #1c1b18;
   --ink-primary: #e8e3d8;
   --ink-secondary: #b0aa9e;
-  --ink-muted: #7d786d;
+  --ink-muted: #a39d90;
   --accent: #c49e7e;
   --accent-hover: #dab99c;
   --accent-moss: #8fa387;
@@ -88,6 +88,30 @@ pre {
 a {
   color: inherit;
   text-decoration: none;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.home-headline,
+.article-title,
+.page-title {
+  text-wrap: balance;
+}
+
+.ui-icon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  vertical-align: -2px;
 }
 
 /* 頂部閱讀進度線 */
@@ -232,7 +256,8 @@ body {
   flex-shrink: 0;
 }
 
-:root[data-theme="dark"] .brand-logo {
+:root[data-theme="dark"] .brand-logo,
+:root[data-theme="night"] .brand-logo {
   filter: invert(0.88) hue-rotate(180deg);
 }
 
@@ -1548,7 +1573,8 @@ a.file-attachment-card:hover {
   .nav-link,
   .icon-action,
   .theme-toggle {
-    min-height: 36px;
+    min-height: 44px;
+    padding: 6px 2px;
     display: inline-flex;
     align-items: center;
   }
@@ -2150,27 +2176,53 @@ mark.search-hl {
    AEO / GEO 閱讀元件：核心結論快覽盒 (Key Takeaway) 與常見問題 Q&A (FAQ)
    ========================================================================= */
 .aeo-takeaway-box {
-  margin: 0 0 28px;
-  padding: 18px 22px;
-  background: var(--bg-elevated, #faf8f4);
-  border: 1px solid rgba(110, 80, 57, 0.22);
-  border-left: 4px solid var(--accent, #6e5039);
-  border-radius: 2px;
+  margin: 0 0 32px;
+  padding: 16px 0 18px 18px;
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  border-left: 2px solid var(--rule-strong);
 }
 
 .aeo-takeaway-text {
-  margin: 8px 0 0;
+  margin: 6px 0 0;
   font-size: 1.02rem;
   line-height: 1.85;
-  color: var(--ink-primary, #1d1c19);
+  color: var(--ink-primary);
 }
 
 .aeo-faq-box {
   margin: 36px 0 24px;
-  padding: 22px 24px;
-  background: var(--bg-elevated, #faf8f4);
-  border: 1px solid var(--rule, rgba(29, 28, 25, 0.12));
-  border-radius: 2px;
+  padding: 20px 0 8px;
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .site-marquee {
+    white-space: normal;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .site-marquee-track {
+    animation: none !important;
+    padding-left: 0;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+  }
 }
 
 .aeo-faq-list {

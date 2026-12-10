@@ -408,13 +408,14 @@
       `© ${CONFIG.brand.since}–${year} ${CONFIG.brand.name} (${CONFIG.brand.latinName}). 以靜謐書齋風格打造，內容以純文字 Markdown 長期保存。`;
 
     const linksWrap = document.getElementById("footer-links");
-    linksWrap.innerHTML = CONFIG.links
-      .filter((l) => l.url)
-      .map((l) => {
-        const external = l.url.startsWith("http") ? ' target="_blank" rel="noopener noreferrer"' : "";
-        return `<a href="${escapeHtml(l.url)}"${external}>${escapeHtml(l.label)}</a>`;
-      })
-      .join("");
+    linksWrap.innerHTML =
+      CONFIG.links
+        .filter((l) => l.url)
+        .map((l) => {
+          const external = l.url.startsWith("http") ? ' target="_blank" rel="noopener noreferrer"' : "";
+          return `<a href="${escapeHtml(l.url)}"${external}>${escapeHtml(l.label)}</a>`;
+        })
+        .join("") + `<a href="./studio.html" title="開啟作者編輯工作台">工作台</a>`;
 
     renderSiteMarquee(CONFIG.marquee);
     initPublicVisitorCounter();
@@ -782,27 +783,12 @@
           <a href="#/about" class="home-more-link">認識我與近期研究（/now） →</a>
         </div>
 
-        <aside class="home-desk-panel" aria-label="近期研究與館藏統計">
+        <aside class="home-desk-panel" aria-label="近期關注題目">
           <div>
-            <span class="section-kicker mono-label">CURRENTLY EXPLORING · 近期思考題目</span>
+            <span class="section-kicker mono-label">近期關注題目</span>
             <ul class="exploring-list">
               ${CONFIG.intro.currentlyExploring.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}
             </ul>
-          </div>
-
-          <div class="archive-metrics">
-            <a href="#/essays" class="metric-item">
-              <span class="metric-num">${essays.length}</span>
-              <span class="metric-label">深度長文</span>
-            </a>
-            <a href="#/notes" class="metric-item">
-              <span class="metric-num">${notes.length}</span>
-              <span class="metric-label">知識筆記</span>
-            </a>
-            <a href="#/letters" class="metric-item">
-              <span class="metric-num">№ ${String(letters.length).padStart(2, "0")}</span>
-              <span class="metric-label">電子報期數</span>
-            </a>
           </div>
         </aside>
       </section>
@@ -834,7 +820,7 @@
       <section class="home-section home-latest-section" aria-label="最新文章">
         <div class="section-header-row">
           <div>
-            <span class="section-kicker mono-label">LATEST · 長文 × 筆記 × 電子報最新發佈</span>
+            <span class="section-kicker mono-label">長文、筆記與電子報</span>
             <h2 class="section-heading">最新文章</h2>
           </div>
         </div>
@@ -863,7 +849,6 @@
       <section class="home-section">
         <div class="section-header-row">
           <div>
-            <span class="section-kicker mono-label">SELECTED ESSAYS</span>
             <h2 class="section-heading">深度長文</h2>
           </div>
           <a href="#/essays" class="section-all-link">瀏覽全部 ${essays.length} 篇 →</a>
@@ -876,7 +861,6 @@
       <section class="home-section">
         <div class="section-header-row">
           <div>
-            <span class="section-kicker mono-label">FIELD NOTES & DIGITAL GARDEN</span>
             <h2 class="section-heading">近期知識卡片與短筆記</h2>
           </div>
           <a href="#/notes" class="section-all-link">進入筆記庫 →</a>
@@ -907,7 +891,7 @@
 
     container.innerHTML = `
       <header class="page-header">
-        <span class="section-kicker mono-label">ESSAYS · 結構化論述</span>
+        <span class="section-kicker mono-label">深度長文</span>
         <h1 class="page-title">深度長文</h1>
         <p class="page-desc">針對系統思考、知識工作方法與組織決策的完整推論。每篇文章皆經過實務驗證與反覆修訂。</p>
       </header>
@@ -985,7 +969,7 @@
 
     container.innerHTML = `
       <header class="page-header">
-        <span class="section-kicker mono-label">NOTES · 數位花園與知識卡片</span>
+        <span class="section-kicker mono-label">知識筆記與卡片</span>
         <h1 class="page-title">知識筆記</h1>
         <p class="page-desc">這裡存放讀書摘錄、方法備忘與尚未寫成長文的思考碎片。筆記依成熟度分為「萌芽」、「整理中」與「常青」，並可依主題標籤交叉檢索。</p>
       </header>
@@ -1085,7 +1069,7 @@
 
     container.innerHTML = `
       <header class="page-header">
-        <span class="section-kicker mono-label">NEWSLETTER · 獨立發行</span>
+        <span class="section-kicker mono-label">獨立電子報</span>
         <h1 class="page-title">${escapeHtml(CONFIG.newsletter.title)}</h1>
         <p class="page-desc">${escapeHtml(CONFIG.newsletter.promise)}</p>
       </header>
@@ -1097,7 +1081,7 @@
       <section>
         <div class="section-header-row">
           <div>
-            <span class="section-kicker mono-label">PAST ISSUES</span>
+            <span class="section-kicker mono-label">過往期數</span>
             <h2 class="section-heading">過往期數歸檔（可免費試讀）</h2>
           </div>
         </div>
@@ -1145,7 +1129,7 @@
 
     container.innerHTML = `
       <header class="page-header">
-        <span class="section-kicker mono-label">ABOUT & NOW · 關於書齋主人</span>
+        <span class="section-kicker mono-label">關於作者</span>
         <h1 class="page-title">${escapeHtml(about.headline || "")}</h1>
         <p class="page-desc">${escapeHtml(CONFIG.brand.name)} — ${escapeHtml(CONFIG.brand.role)}</p>
       </header>
@@ -1164,7 +1148,7 @@
         principles.length > 0
           ? `
         <section>
-          <span class="section-kicker mono-label">PRINCIPLES · 寫作與研究準則</span>
+          <span class="section-kicker mono-label">寫作與研究準則</span>
           <div class="principles-grid">
             ${principles
               .map(
@@ -1188,7 +1172,7 @@
         <section style="margin-bottom: 56px;">
           <div class="section-header-row">
             <div>
-              <span class="section-kicker mono-label">NOW · 近況更新（${escapeHtml(about.nowUpdated || "")}）</span>
+              <span class="section-kicker mono-label">近況更新（${escapeHtml(about.nowUpdated || "")}）</span>
               <h2 class="section-heading">最近正在專注的事</h2>
             </div>
           </div>
@@ -1215,7 +1199,7 @@
         <section style="margin-bottom: 56px;">
           <div class="section-header-row">
             <div>
-              <span class="section-kicker mono-label">SELECTED WORK & ADVISORY</span>
+              <span class="section-kicker mono-label">過往合作與專案</span>
               <h2 class="section-heading">代表計畫與合作項目</h2>
             </div>
           </div>
@@ -1411,9 +1395,9 @@
                 : ""
             }
             <div class="article-utility-bar" aria-label="分享與講堂講義工具">
-              <button type="button" class="utility-chip-btn" id="btn-copy-share-link" title="複製帶有文章標題與摘要預覽卡的專屬分享網址（適合貼至 LINE / FB）">🔗 複製分享連結</button>
-              <button type="button" class="utility-chip-btn" id="btn-open-lecture-qr" title="放大顯示本篇專屬 QR Code，供講課投影掃描或下載圖檔">📱 講堂 QR Code</button>
-              <button type="button" class="utility-chip-btn" id="btn-print-handout" title="隱藏網站選單，以乾淨紙本講義格式列印或另存 PDF">🖨️ 列印講義 / PDF</button>
+              <button type="button" class="utility-chip-btn" id="btn-copy-share-link" title="複製帶有文章標題與摘要預覽卡的專屬分享網址（適合貼至 LINE / FB）"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg> 複製分享連結</button>
+              <button type="button" class="utility-chip-btn" id="btn-open-lecture-qr" title="放大顯示本篇專屬 QR Code，供講課投影掃描或下載圖檔"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3z"/><path d="M20 14v7h-6"/></svg> 講堂 QR Code</button>
+              <button type="button" class="utility-chip-btn" id="btn-print-handout" title="隱藏網站選單，以乾淨紙本講義格式列印或另存 PDF"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg> 列印講義 / PDF</button>
               <span id="article-utility-toast" class="utility-toast-msg mono-label" aria-live="polite"></span>
             </div>
             ${renderAttachedResourcesHtml(meta, item)}
@@ -1422,8 +1406,8 @@
           ${
             takeawayText
               ? `
-            <aside class="aeo-takeaway-box" aria-label="核心結論快覽">
-              <span class="section-kicker mono-label">KEY TAKEAWAY · 核心結論快覽</span>
+            <aside class="aeo-takeaway-box" aria-label="核心整理">
+              <span class="section-kicker mono-label">核心整理</span>
               <p class="aeo-takeaway-text">${escapeHtml(takeawayText)}</p>
             </aside>
           `
@@ -1441,8 +1425,8 @@
           ${
             faqsList.length > 0
               ? `
-            <section class="aeo-faq-box" aria-label="常見問題與解答">
-              <span class="section-kicker mono-label">FAQ · 常見問題與解答</span>
+            <section class="aeo-faq-box" aria-label="常見問題">
+              <span class="section-kicker mono-label">常見問題</span>
               <div class="aeo-faq-list">
                 ${faqsList
                   .map(
@@ -1463,8 +1447,8 @@
           ${
             relatedItems.length > 0
               ? `
-            <aside class="backlinks-box" aria-label="雙向連結與同主題延伸內容">
-              <span class="section-kicker mono-label">CONNECTED &amp; RELATED · 延伸思考與同主題卡片</span>
+            <aside class="backlinks-box" aria-label="延伸閱讀">
+              <span class="section-kicker mono-label">延伸閱讀</span>
               <div class="backlinks-list">
                 ${relatedItems
                   .map((rel) => {
@@ -1484,30 +1468,34 @@
               : ""
           }
 
-          <section class="reader-interaction-box" aria-label="閱讀共鳴與私密回饋">
+          <section class="reader-interaction-box" aria-label="讀者回饋">
             <div class="interaction-top-row">
               <div class="interaction-prompt">
-                <div class="interaction-title">這篇文字對你有啟發或幫助嗎？</div>
-                <div class="interaction-sub" id="resonance-count-label">${resonatedBefore ? "謝謝你為這篇文章點亮過共鳴燈" : "安靜點亮一盞閱讀燈，或寫幾句悄悄話給作者"}</div>
+                <div class="interaction-title">這篇文章對你有收穫嗎？</div>
+                <div class="interaction-sub" id="resonance-count-label">${resonatedBefore ? "謝謝你的肯定與記號" : "留個記號，或私下傳訊息給我"}</div>
               </div>
               <div class="interaction-buttons">
                 <button type="button" class="resonance-btn ${resonatedBefore ? "is-lit" : ""}" id="btn-article-resonance">
-                  <span id="resonance-icon">${resonatedBefore ? "✦" : "🕯️"}</span>
-                  <span id="resonance-btn-text">${resonatedBefore ? "已點亮共鳴" : "點亮閱讀共鳴"}</span>
+                  <span id="resonance-icon" aria-hidden="true">${
+                    resonatedBefore
+                      ? '<svg class="ui-icon" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.6"><path d="M12 2l2.6 6.2L21 9.3l-4.7 4.4 1.2 6.3L12 16.9 6.5 20l1.2-6.3L3 9.3l6.4-1.1z"/></svg>'
+                      : '<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.6 6.2L21 9.3l-4.7 4.4 1.2 6.3L12 16.9 6.5 20l1.2-6.3L3 9.3l6.4-1.1z"/></svg>'
+                  }</span>
+                  <span id="resonance-btn-text">${resonatedBefore ? "已留記號" : "覺得有幫助"}</span>
                   <span class="mono-label" id="resonance-num-badge"></span>
                 </button>
-                <button type="button" class="utility-chip-btn" id="btn-toggle-private-fb">✉️ 留悄悄話給作者</button>
+                <button type="button" class="utility-chip-btn" id="btn-toggle-private-fb"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg> 寫訊息給作者</button>
               </div>
             </div>
 
             <div class="private-feedback-wrap" id="private-feedback-wrap" hidden>
               <form class="private-feedback-form" id="private-feedback-form">
                 <input type="text" name="website" id="fb-hp-website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;opacity:0;pointer-events:none;" aria-hidden="true" />
-                <input type="text" class="fb-input" id="fb-sender-input" maxlength="100" placeholder="你的稱呼或 Email（選填，若希望收到回信可留下信箱）" />
-                <textarea class="fb-textarea" id="fb-message-input" maxlength="1500" required placeholder="寫下讀完的想法、課堂提問或補充建議⋯（此訊息將直接私密傳送至作者後台，不會公開顯示於網頁上）"></textarea>
+                <input type="text" class="fb-input" id="fb-sender-input" maxlength="100" placeholder="你的稱呼或 Email（選填，若希望收到回覆可留下信箱）" />
+                <textarea class="fb-textarea" id="fb-message-input" maxlength="1500" required placeholder="寫下讀完的想法、提問或建議⋯（僅傳送至作者後台，不會公開顯示）"></textarea>
                 <div class="fb-form-foot">
-                  <span class="fb-privacy-note" id="fb-status-msg">🔒 僅作者本人可見，不公開洗版</span>
-                  <button type="submit" class="utility-chip-btn is-primary" id="fb-submit-btn">送出私密回饋</button>
+                  <span class="fb-privacy-note" id="fb-status-msg">僅作者本人可見，不公開顯示</span>
+                  <button type="submit" class="utility-chip-btn is-primary" id="fb-submit-btn">送出訊息</button>
                 </div>
               </form>
             </div>
@@ -1522,7 +1510,7 @@
           showToc
             ? `
           <aside class="reader-toc" aria-label="文章目錄">
-            <h2 class="toc-title mono-label">CONTENTS · 目錄</h2>
+            <h2 class="toc-title mono-label">文章目錄</h2>
             <ul class="toc-list">
               ${headings
                 .map(
@@ -1727,7 +1715,7 @@
       const n = Number(cnt || 0);
       if (resBadge) resBadge.textContent = n > 0 ? `· ${n}` : "";
       if (resSubLabel && n > 0) {
-        resSubLabel.textContent = `已有 ${n} 位讀者為這篇文章點亮共鳴燈`;
+        resSubLabel.textContent = `已有 ${n} 位讀者留下閱讀記號`;
       }
     };
 
@@ -1833,13 +1821,16 @@
     resBtn?.addEventListener("click", async () => {
       const storageKey = `deediao_resonated_${item.slug}`;
       if (localStorage.getItem(storageKey) === "1") {
-        showToast("✦ 你已經為這篇文章點亮過共鳴燈了");
+        showToast("你已經為這篇文章留過記號了");
         return;
       }
       localStorage.setItem(storageKey, "1");
       resBtn.classList.add("is-lit");
-      if (resIcon) resIcon.textContent = "✦";
-      if (resText) resText.textContent = "已點亮共鳴";
+      if (resIcon) {
+        resIcon.innerHTML =
+          '<svg class="ui-icon" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.6"><path d="M12 2l2.6 6.2L21 9.3l-4.7 4.4 1.2 6.3L12 16.9 6.5 20l1.2-6.3L3 9.3l6.4-1.1z"/></svg>';
+      }
+      if (resText) resText.textContent = "已留記號";
 
       if (!scriptUrl) return;
       try {

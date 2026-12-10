@@ -64,8 +64,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Noto+Sans+TC:wght@300;400;500&family=Noto+Serif+TC:wght@400;500;600&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="./styles.css?v=1.22.14" />
-  <link rel="stylesheet" href="./theme.custom.css?v=1.22.14" />
+  <link rel="stylesheet" href="./styles.css?v=1.23.0" />
+  <link rel="stylesheet" href="./theme.custom.css?v=1.23.0" />
 </head>
 <body>
   <!-- 頂部閱讀進度極細線（僅閱讀單篇文章時顯示） -->
@@ -100,9 +100,6 @@
           <button type="button" class="theme-toggle" id="theme-toggle-btn" title="切換晨讀 / 夜讀模式" aria-label="切換閱讀燈光">
             <span id="theme-toggle-label">夜讀</span>
           </button>
-          <a href="./studio.html" class="icon-action" id="local-studio-link" hidden title="開啟離線網站編輯工作台">
-            <span>編輯工作台</span>
-          </a>
         </nav>
       </div>
     </header>
@@ -127,7 +124,7 @@
   <div id="search-modal" class="search-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="search-modal-title">
     <div class="search-dialog">
       <div class="search-header">
-        <span id="search-modal-title" class="mono-label">ARCHIVE SEARCH · 全站檢索</span>
+        <span id="search-modal-title" class="mono-label">全站檢索</span>
         <button type="button" class="text-close-btn" id="close-search-btn">關閉 ESC</button>
       </div>
       <div class="search-input-wrap">
@@ -147,7 +144,7 @@
   <div id="qr-share-modal" class="search-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="qr-modal-heading">
     <div class="qr-modal-dialog">
       <div class="search-header">
-        <span class="mono-label">LECTURE &amp; HANDOUT QR · 掃描開啟本篇講義</span>
+        <span class="mono-label">掃描開啟本篇講義</span>
         <button type="button" class="text-close-btn" id="close-qr-modal-btn">關閉 ESC</button>
       </div>
       <div class="qr-modal-body">
@@ -155,15 +152,15 @@
         <div id="qr-svg-stage" class="qr-svg-stage" aria-live="polite"></div>
         <p id="qr-url-caption" class="qr-url-caption mono-label"></p>
         <div class="qr-modal-actions">
-          <button type="button" id="qr-copy-link-btn" class="utility-chip-btn">🔗 複製分享連結</button>
-          <button type="button" id="qr-download-png-btn" class="utility-chip-btn is-primary">⬇ 下載 QR 圖檔 (PNG)</button>
+          <button type="button" id="qr-copy-link-btn" class="utility-chip-btn"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg> 複製分享連結</button>
+          <button type="button" id="qr-download-png-btn" class="utility-chip-btn is-primary"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> 下載 QR 圖檔 (PNG)</button>
         </div>
       </div>
     </div>
   </div>
 
-  <script src="./site.config.js?v=1.22.14"></script>
-  <script src="./qrcode.js?v=1.22.14"></script>
-  <script src="./app.js?v=1.22.14"></script>
+  <script src="./site.config.js?v=1.23.0"></script>
+  <script src="./qrcode.js?v=1.23.0"></script>
+  <script src="./app.js?v=1.23.0"></script>
 </body>
 </html>
