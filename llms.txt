@@ -30,6 +30,7 @@
 - [持續不斷引導與思考](https://deediaoyeh.github.io/personal-site/s/essay-20261125-1.html) (2026-11-25) [自主學習, 思維模型]: 在工作坊中怎麼引導老師做自主學習
 
 ## 知識筆記 (Notes)
+- [你跟AI協作的內容如何標示著作權-正式寫法](https://deediaoyeh.github.io/personal-site/s/note-20261210-29.html) (2026-12-10) [AI, 法律]: 原本寫法 老師用 AI 畫了 6 張角色圖，自己去背、排版、寫對話框和探究任務，卻在頁尾寫：「本學習單所有圖文（含 AI 插圖）均由本人享有完整著作權，未經⋯
 - [The Let Them Theory-隨他們去 讀後心得](https://deediaoyeh.github.io/personal-site/s/note-20261206-28.html) (2026-12-06) [想法]: 我現在正在讀這本書叫做 The Let Them Theory，中文叫做 隨他們去 的書籍，其實讀到第三章左右，我覺得我一段話就可以總結它了 這是一個使用手⋯
 - [GitHub 上面的程式怎麼掃描確定它的安全性](https://deediaoyeh.github.io/personal-site/s/note-20261205-27.html) (2026-12-05) [AI, 想法]: 每天網路上都有許多人在介紹 GitHub 上的豐富資源，但資安專家也提醒，其中可能藏有惡意程式。在這種情況下，我們該如何偵測這些程式是否別有用心呢？ 我把這⋯
 - [稍微進階的 Antigravity 應用](https://deediaoyeh.github.io/personal-site/s/note-20261205-26.html) (2026-12-05) [AI, Antigravity]: 我自己在使用這個服務時其實並沒有什麼暖身動作，可能是因為我之前有使用過 Codex 跟 Claude code 的經驗，所以還蠻習慣直接用文字來命令 AI ⋯
