@@ -1359,7 +1359,7 @@
 
       <a href="${backRoute}" class="back-nav-link">${backLabel}</a>
 
-      <div class="reader-layout ${showToc ? "" : "is-single-col"}">
+      <div class="reader-layout is-single-col">
         <article>
           <header class="article-header">
             <div class="article-meta-top mono-label">
@@ -1505,29 +1505,6 @@
             ${renderNewsletterBoxHtml(`detail-${slug}`)}
           </div>
         </article>
-
-        ${
-          showToc
-            ? `
-          <aside class="reader-toc" aria-label="文章目錄">
-            <h2 class="toc-title mono-label">文章目錄</h2>
-            <ul class="toc-list">
-              ${headings
-                .map(
-                  (h) => `
-                <li>
-                  <a href="#${escapeHtml(h.id)}" class="toc-link toc-level-${h.level}" data-toc-target="${escapeHtml(h.id)}">
-                    ${escapeHtml(h.text)}
-                  </a>
-                </li>
-              `
-                )
-                .join("")}
-            </ul>
-          </aside>
-        `
-            : ""
-        }
       </div>
     `;
 
