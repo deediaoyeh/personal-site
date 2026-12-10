@@ -1,8 +1,17 @@
 # 低調走過 · Field Notes & Essays — 全站知識庫全文彙整
 
 > 我正在爬一座叫做知識的山。
-作者：低調走過 (Deediao)（獨立研究者・數位應用思考者） | 主站：https://deediaoyeh.github.io/personal-site/ | 更新時間：2026-12-10
+作者：低調走過 (Deediao)（獨立研究者・數位應用思考者） | 主站：https://deediaoyeh.github.io/personal-site/ | 更新時間：2026-12-11
 
+
+---
+
+## 不會安裝Github應用？交給AI吧！
+- 網址：https://deediaoyeh.github.io/personal-site/s/note-20261210-31.html
+- 分類：note | 日期：2026-12-10 | 閱讀時間：1 min
+- 主題標籤：AI, 工具應用
+
+有時候有很多 GitHub 的應用並不是直接下載軟體安裝就可以完成，那這個對新手來講會有一點困擾，後來我發現其實你只要把連結丟給 AI，AI 自己就會去幫你處理，算是對新手最友善的安裝方式。不過你要這樣做的話，大概你的 AI 是要能夠操作電腦的那種型態才會幫你這樣做。
 
 ---
 
