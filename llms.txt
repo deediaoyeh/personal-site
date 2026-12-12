@@ -63,6 +63,7 @@
 - [這次我把AI當作SA來協作](https://deediaoyeh.github.io/personal-site/s/note-20261125-1.html) (2026-11-25) [AI, 想法, 工具應用, Antigravity]: 開始動手思考跟AI協作各種可能
 
 ## 每週電子報 (Letters)
+- [《低調走過》每週電子報 № 05：將心智圖+AI工具用來研究新事物](https://deediaoyeh.github.io/personal-site/s/letter-20261212-05.html) (2026-12-12) [每週電子報, 研究整理]: 精選彙整 16 篇最新內容（深度長文 7 篇、知識筆記 9 則）。
 - [《低調走過》每週電子報 № 04：從AI時代的軟體人才思考K-12的課程調整架構](https://deediaoyeh.github.io/personal-site/s/letter-20261203-4.html) (2026-12-03) [每週電子報, 研究整理]: 精選彙整 10 篇最新內容（深度長文 2 篇、知識筆記 8 則）。
 - [《低調走過》每週電子報 № 03：台灣公共圖書館的免費AI政策怎麼調整以符合大眾使用需求？](https://deediaoyeh.github.io/personal-site/s/letter-20261203-3.html) (2026-12-03) [每週電子報, 研究整理]: 精選彙整 12 篇最新內容（深度長文 6 篇、知識筆記 6 則）。
 - [《低調走過》雙週電子報 № 02：３小時學習歷程講課內容摘要](https://deediaoyeh.github.io/personal-site/s/letter-20261126-2.html) (2026-11-26) [雙週電子報, 研究整理]: 本期導讀核心長文〈３小時學習歷程講課內容摘要〉，並精選 3 則近期知識卡片與一個留給你反覆推敲的問題。

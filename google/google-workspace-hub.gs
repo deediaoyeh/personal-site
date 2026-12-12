@@ -1728,54 +1728,95 @@ function buildAutoWeeklyNewsletterCandidate() {
     (i) => i.type === "note" && i.slug && !sentSlugs[i.slug] && (!lastSentDate || String(i.date || "") >= lastSentDate) && String(i.date || "") <= todayStr
   );
 
-  const nextIssueNum = String(maxIssueNo + 1).padStart(2, "0");
+  const nextIssueInt = maxIssueNo + 1;
+  const nextIssueNum = String(nextIssueInt).padStart(2, "0");
   const rangeLabel = lastSentDate ? `${lastSentDate} ～ ${todayStr}` : `截至 ${todayStr}`;
   const leadItem = unsentEssays[0] || unsentNotes[0];
   const subject = leadItem
     ? `${HUB_CONFIG.NEWSLETTER_TITLE} № ${nextIssueNum}：${leadItem.title}`
     : `${HUB_CONFIG.NEWSLETTER_TITLE} № ${nextIssueNum}：${rangeLabel} 新內容彙整`;
 
+  const trimSummary = (raw, maxLen) => {
+    const clean = String(raw || "").replace(/\s+/g, " ").trim();
+    if (!clean) return "";
+    return clean.length > maxLen ? `${clean.slice(0, maxLen).trim()}…` : clean;
+  };
+
+  const reflectionQuestions = [
+    "在這個 AI 工具每週都在推陳出新的時代，你上一次刻意關掉工具、只用自己的節奏把一件事想透，是什麼時候？",
+    "如果把你這週花最多時間處理的三件事攤在桌上，哪一件真正值得被沉澱成「三年後還會回頭翻閱」的筆記？",
+    "當效率不再是稀缺品，你在自己的專業與生活裡，最想守住哪一塊「不交給自動化」的體驗？",
+    "面對資訊過載與 FOMO，你目前為自己設下的哪一條「節制邊界」最有效？如果還沒有，這週末你想先加上哪一條？",
+    "把你最近反覆對 AI 下達的提示詞拿出來看——它們反映的是你真正的問題，還是你其實還沒想清楚目標？",
+    "如果只能留下一篇本週讀過或寫過的觀點，轉述給一位完全不同領域的朋友，你會用哪三句話說清楚？",
+    "在「快速產出」與「慢速驗證」之間，你最近一次踩坑或收穫，教會了你哪一條可以寫進工作流的原則？",
+    "你現在正在追逐的下一個技能或工具，是為了回應真實的需求，還是為了安撫「怕落後」的焦慮？",
+    "把眼光拉長到一年後回看本週：現在讓你最在意的選擇，到那時還重要嗎？真正會留下痕跡的又是什麼？",
+    "當你把想法公開寫出來時，最常讓你停筆的顧慮是什麼？如果只寫給三個月後的自己看，語氣會不會立刻放鬆下來？",
+    "在數位工具之外，本週有沒有一個實體世界的小片段（一段對話、一次散步或一本紙本書），意外替你解開了卡關？",
+    "如果下週只能專心完成一件「不緊急但很重要」的事，你願意先為它挪出哪一段不被打擾的時間？"
+  ];
+  const weeklyQuestion = reflectionQuestions[(nextIssueInt - 1) % reflectionQuestions.length];
+
+  const countParts = [];
+  if (unsentEssays.length > 0) countParts.push(`${unsentEssays.length} 篇深度長文`);
+  if (unsentNotes.length > 0) countParts.push(`${unsentNotes.length} 則知識筆記`);
+  const countDesc = countParts.join("與") || "近期精選內容";
+
   const lines = [];
-  lines.push("週六午安，");
+  lines.push(`你好，這是《低調走過》第 ${nextIssueInt} 期每週電子報。`);
   lines.push("");
-  lines.push(`這封信整理了近期尚未寄發的新文章與筆記（${rangeLabel}），與你分享：`);
+  lines.push(`本期彙整了 ${rangeLabel} 期間尚未寄發的 ${countDesc}，與你分享這段時間在數位書齋裡沉澱下來的思考與實作記錄：`);
   lines.push("");
 
   if (unsentEssays.length > 0) {
-    lines.push(`## 本期深度長文（共 ${unsentEssays.length} 篇）`);
+    lines.push(`## 一、本期深度長文（共 ${unsentEssays.length} 篇）`);
     lines.push("");
     unsentEssays.forEach((es, idx) => {
-      lines.push(`${idx + 1}. **${es.title}**（${es.date || ""}）`);
-      if (es.summary) lines.push(`   ${es.summary}`);
-      lines.push(`   閱讀全文：${HUB_CONFIG.SITE_URL}/s/${es.slug}.html`);
+      lines.push(`### ${idx + 1}. [[${es.slug}|${es.title}]]（${es.date || ""}）`);
+      const shortSum = trimSummary(es.summary, 120);
+      if (shortSum) lines.push(`> ${shortSum}`);
+      lines.push("");
+      lines.push(`→ 點擊閱讀完整推論：[[${es.slug}|前往閱讀全文]]`);
       lines.push("");
     });
   }
 
   if (unsentNotes.length > 0) {
-    lines.push(`## 本期知識筆記（共 ${unsentNotes.length} 則）`);
+    const secNum = unsentEssays.length > 0 ? "二" : "一";
+    lines.push(`## ${secNum}、本期知識卡片與筆記（共 ${unsentNotes.length} 則）`);
     lines.push("");
+    // 筆記清單保持連續單行（中間不插空行），確保網站與信件 HTML <ol> 編號連續遞增
     unsentNotes.forEach((n, idx) => {
-      lines.push(`${idx + 1}. **${n.title}**（${n.date || ""}）`);
-      if (n.summary) lines.push(`   ${n.summary}`);
-      lines.push(`   閱讀全文：${HUB_CONFIG.SITE_URL}/s/${n.slug}.html`);
-      lines.push("");
+      const shortSum = trimSummary(n.summary, 80);
+      const suffix = shortSum ? ` — ${shortSum}` : "";
+      lines.push(`${idx + 1}. **[[${n.slug}|${n.title}]]**（${n.date || ""}）${suffix}`);
     });
+    lines.push("");
   }
 
-  lines.push("祝週末安靜充實，");
-  lines.push("低調走過 · Deediao");
+  const qSecNum = unsentEssays.length > 0 && unsentNotes.length > 0 ? "三" : unsentEssays.length > 0 || unsentNotes.length > 0 ? "二" : "一";
+  lines.push(`## ${qSecNum}、本週留給你反覆推敲的一個問題`);
+  lines.push("");
+  lines.push(`> 「${weeklyQuestion}」`);
+  lines.push("");
+  lines.push("---");
+  lines.push("");
+  lines.push("祝你有個安靜而充實的週末，");
+  lines.push("低調走過 (Deediao)");
 
   const bodyText = lines.join("\n");
   const slug = `letter-${todayCompact}-${nextIssueNum}`;
-  const summaryText = `自動彙整本週尚未寄發的 ${unsentEssays.length} 篇深度長文與 ${unsentNotes.length} 則知識筆記（${rangeLabel}）。`;
+  const summaryText = `自動彙整本週尚未寄發的 ${countDesc}（${rangeLabel}），並附上一則週末思考提問。`;
   const rawMd = [
     "---",
     `title: ${subject}`,
     `slug: ${slug}`,
     "type: letter",
-    `issue: "${nextIssueNum}"`,
+    "format: markdown",
+    `issue: ${nextIssueInt}`,
     `date: ${todayStr}`,
+    "tags: 每週電子報, 研究整理",
     `summary: ${summaryText}`,
     "---",
     "",
@@ -1811,20 +1852,28 @@ function buildAutoWeeklyNewsletterCandidate() {
 }
 
 /**
- * 每週六台灣時間 12:00（12:00–13:59 窗口）自動整理未寄發文章、發佈至網站並群發給所有有效訂戶
+ * 每週五 20:00（20:00–21:59 窗口）自動預產草稿並寄送預覽審稿信給站長；
+ * 每週六 12:00（12:00–13:59 窗口）優先採用站長已編修之 draft（若無則即時彙整），發佈至網站並群發給所有有效訂戶
  */
 function processAutoWeeklySaturdayNewsletter() {
   const now = new Date();
-  const dayOfWeek = Utilities.formatDate(now, HUB_TIMEZONE, "u"); // 6 = Saturday
+  const dayOfWeek = Utilities.formatDate(now, HUB_TIMEZONE, "u"); // 5 = Friday, 6 = Saturday
   const hourNum = Number(Utilities.formatDate(now, HUB_TIMEZONE, "HH"));
   const todayStr = Utilities.formatDate(now, HUB_TIMEZONE, "yyyy-MM-dd");
+  const todayCompact = Utilities.formatDate(now, HUB_TIMEZONE, "yyyyMMdd");
 
-  if (dayOfWeek !== "6" || hourNum < 12 || hourNum >= 14) {
-    return { ran: false, reason: "outside_saturday_noon_window" };
+  const isFridayPreviewWindow = dayOfWeek === "5" && hourNum >= 20 && hourNum < 22;
+  const isSaturdaySendWindow = dayOfWeek === "6" && hourNum >= 12 && hourNum < 14;
+
+  if (!isFridayPreviewWindow && !isSaturdaySendWindow) {
+    return { ran: false, reason: "outside_weekly_schedule_window" };
   }
 
   const props = PropertiesService.getScriptProperties();
-  if (props.getProperty("AUTO_WEEKLY_LAST_SENT_DATE") === todayStr) {
+  if (isFridayPreviewWindow && props.getProperty("AUTO_WEEKLY_PREVIEW_DATE") === todayStr) {
+    return { ran: false, reason: "already_previewed_today" };
+  }
+  if (isSaturdaySendWindow && props.getProperty("AUTO_WEEKLY_LAST_SENT_DATE") === todayStr) {
     return { ran: false, reason: "already_processed_today" };
   }
 
@@ -1834,42 +1883,195 @@ function processAutoWeeklySaturdayNewsletter() {
   }
 
   try {
+    setupSheets();
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const draftSheet = ss.getSheetByName(SHEET_ISSUES);
+    const subSheet = ss.getSheetByName(SHEET_SUBSCRIBERS);
+
+    // 找尋 NewsletterDrafts 中最新一筆狀態為 draft 的草稿
+    const findLatestDraftRow = () => {
+      if (!draftSheet) return null;
+      const rows = draftSheet.getDataRange().getValues();
+      for (let i = rows.length - 1; i >= 1; i--) {
+        const st = String(rows[i][3] || "").replace(/^'/, "").trim().toLowerCase();
+        if (st === "draft") {
+          return {
+            rowIndex: i + 1,
+            issue: String(rows[i][0] || "").replace(/^'/, "").trim(),
+            subject: String(rows[i][1] || "").replace(/^'/, "").trim(),
+            bodyText: String(rows[i][2] || ""),
+            publishPkgRaw: String(rows[i][8] || "").replace(/^'/, "").trim()
+          };
+        }
+      }
+      return null;
+    };
+
+    // ── 分支 A：週五晚間 20:00 預產草稿並寄送站長預覽審稿信 ──
+    if (isFridayPreviewWindow) {
+      if (props.getProperty("AUTO_WEEKLY_PREVIEW_DATE") === todayStr) {
+        return { ran: false, reason: "already_previewed_today" };
+      }
+
+      const existingDraft = findLatestDraftRow();
+      let previewIssue = "";
+      let previewSubject = "";
+      let previewBody = "";
+      let createdNewDraft = false;
+
+      if (existingDraft && existingDraft.bodyText) {
+        previewIssue = existingDraft.issue;
+        previewSubject = existingDraft.subject;
+        previewBody = existingDraft.bodyText;
+      } else {
+        const cand = buildAutoWeeklyNewsletterCandidate();
+        if (!cand || !cand.ok) {
+          return { ran: false, reason: (cand && cand.message) || "candidate_build_failed" };
+        }
+        if (cand.totalUnsent === 0) {
+          props.setProperty("AUTO_WEEKLY_PREVIEW_DATE", todayStr);
+          return { ran: false, reason: "no_unsent_articles_for_preview" };
+        }
+        previewIssue = cand.issue;
+        previewSubject = cand.subject;
+        previewBody = cand.bodyText;
+        if (draftSheet) {
+          const pkgJson = JSON.stringify({ path: `content/letters/${cand.slug}.md`, rawMd: cand.rawMd });
+          appendSafeTextRow(
+            draftSheet,
+            [cand.issue, cand.subject, cand.bodyText, "draft", "", now.toISOString(), "", "", pkgJson],
+            [12, 200, 45000, 20, 40, 40, 40, 12, 48000]
+          );
+          createdNewDraft = true;
+        }
+      }
+
+      props.setProperty("AUTO_WEEKLY_PREVIEW_DATE", todayStr);
+
+      // 寄送預覽審稿通知信給站長自己（不計入訂戶發送）
+      const ownerEmail = Session.getEffectiveUser().getEmail();
+      if (ownerEmail && previewBody) {
+        const rendered = renderNewsletterEmailBodies(previewBody);
+        const activeAds = getActiveNewsletterAdsFromConfig();
+        const siteBase = String(HUB_CONFIG.SITE_URL || "").replace(/\/+$/, "");
+        const reviewNotice =
+          `<div style="margin:0 0 20px;padding:14px 16px;background:#f7f3ea;border:1px solid #d7cbb6;border-radius:6px;font-size:13px;line-height:1.7;color:#4a3c2f;">` +
+          `<strong>📝 週五預覽審稿通知（第 ${previewIssue} 期）</strong><br>` +
+          `系統已於週五晚間自動整理本週電子報草稿並存入試算表 <code>NewsletterDrafts</code>（狀態：<code>draft</code>）。<br>` +
+          `• 若要微調導言、文章排序或「本週思考問題」，請於<strong>明天（週六）中午 12:00 前</strong>在工作台或試算表修改該筆草稿。<br>` +
+          `• 若無需異動，明天 12:00 系統將直接照此份草稿準時發佈網站並群發給所有有效訂戶。` +
+          `</div>`;
+        const inlineImages = {};
+        const htmlMail = buildWrappedNewsletterHtml(
+          reviewNotice + rendered.innerHtml,
+          `${siteBase}/#/letters`,
+          true,
+          null,
+          activeAds,
+          inlineImages
+        );
+        const mailOpts = {
+          name: `${HUB_CONFIG.SENDER_NAME}（預覽審稿）`,
+          htmlBody: htmlMail
+        };
+        if (Object.keys(inlineImages).length > 0) mailOpts.inlineImages = inlineImages;
+        GmailApp.sendEmail(
+          ownerEmail,
+          `[預覽審稿] ${previewSubject}`,
+          `週五預覽審稿通知：請於明天週六 12:00 前確認 NewsletterDrafts 中第 ${previewIssue} 期草稿。\n\n${rendered.plainText}`,
+          mailOpts
+        );
+      }
+
+      return {
+        ran: true,
+        mode: "friday_preview",
+        issue: previewIssue,
+        subject: previewSubject,
+        createdNewDraft: createdNewDraft
+      };
+    }
+
+    // ── 分支 B：週六中午 12:00 正式發佈與群發 ──
     if (props.getProperty("AUTO_WEEKLY_LAST_SENT_DATE") === todayStr) {
       return { ran: false, reason: "already_processed_today" };
     }
 
-    const cand = buildAutoWeeklyNewsletterCandidate();
-    if (!cand || !cand.ok) {
-      return { ran: false, reason: (cand && cand.message) || "candidate_build_failed" };
-    }
-    if (cand.alreadySentToday) {
-      props.setProperty("AUTO_WEEKLY_LAST_SENT_DATE", todayStr);
-      return { ran: false, reason: "already_sent_manually_today" };
-    }
-    if (cand.totalUnsent === 0) {
-      props.setProperty("AUTO_WEEKLY_LAST_SENT_DATE", todayStr);
-      return { ran: false, reason: "no_unsent_articles" };
+    const existingDraft = findLatestDraftRow();
+    let finalIssue = "";
+    let finalSubject = "";
+    let finalBodyText = "";
+    let finalSlug = "";
+    let finalRawMd = "";
+    let essayCount = 0;
+    let noteCount = 0;
+    let usedExistingDraftRow = 0;
+
+    if (existingDraft && existingDraft.bodyText) {
+      // 優先採用站長編修過（或週五自動預產）的 draft，絕不覆蓋站長手改內容
+      finalIssue = existingDraft.issue || "01";
+      const issueInt = parseInt(finalIssue, 10) || 1;
+      const issuePad = String(issueInt).padStart(2, "0");
+      finalSubject = existingDraft.subject || `${HUB_CONFIG.NEWSLETTER_TITLE} № ${issuePad}`;
+      finalBodyText = existingDraft.bodyText;
+      finalSlug = `letter-${todayCompact}-${issuePad}`;
+      usedExistingDraftRow = existingDraft.rowIndex;
+
+      // 重新以最新編修後的主旨與內文組裝網站上架 Markdown，確保網站與寄出信件 100% 一致
+      const summaryLine = `第 ${issueInt} 期每週電子報，收錄本週深度長文、知識卡片筆記與週末思考提問。`;
+      finalRawMd = [
+        "---",
+        `title: ${finalSubject}`,
+        `slug: ${finalSlug}`,
+        "type: letter",
+        "format: markdown",
+        `issue: ${issueInt}`,
+        `date: ${todayStr}`,
+        "tags: 每週電子報, 研究整理",
+        `summary: ${summaryLine}`,
+        "---",
+        "",
+        finalBodyText,
+        ""
+      ].join("\n");
+    } else {
+      const cand = buildAutoWeeklyNewsletterCandidate();
+      if (!cand || !cand.ok) {
+        return { ran: false, reason: (cand && cand.message) || "candidate_build_failed" };
+      }
+      if (cand.alreadySentToday) {
+        props.setProperty("AUTO_WEEKLY_LAST_SENT_DATE", todayStr);
+        return { ran: false, reason: "already_sent_manually_today" };
+      }
+      if (cand.totalUnsent === 0) {
+        props.setProperty("AUTO_WEEKLY_LAST_SENT_DATE", todayStr);
+        return { ran: false, reason: "no_unsent_articles" };
+      }
+      finalIssue = cand.issue;
+      finalSubject = cand.subject;
+      finalBodyText = cand.bodyText;
+      finalSlug = cand.slug;
+      finalRawMd = cand.rawMd;
+      essayCount = cand.essayCount;
+      noteCount = cand.noteCount;
     }
 
     // 1. 先標記今日已進入派送，避免異常重試造成重複寄信
     props.setProperty("AUTO_WEEKLY_LAST_SENT_DATE", todayStr);
 
     // 2. 若已設定 GITHUB_PAT，同步將本期電子報發佈至網站 content/letters/
-    if (HUB_CONFIG.GITHUB_PAT) {
+    if (HUB_CONFIG.GITHUB_PAT && finalRawMd) {
       try {
-        const targetPath = `content/letters/${cand.slug}.md`;
-        const manifest = ghBuildUpdatedManifest({ path: targetPath, rawMd: cand.rawMd });
-        ghAtomicCommit(`auto-weekly-newsletter: publish ${cand.slug}`, [
-          { path: targetPath, contentUtf8: cand.rawMd },
+        const targetPath = `content/letters/${finalSlug}.md`;
+        const manifest = ghBuildUpdatedManifest({ path: targetPath, rawMd: finalRawMd });
+        ghAtomicCommit(`auto-weekly-newsletter: publish ${finalSlug}`, [
+          { path: targetPath, contentUtf8: finalRawMd },
           { path: "content/manifest.json", contentUtf8: JSON.stringify(manifest, null, 2) + "\n" }
         ]);
       } catch (_) {}
     }
 
     // 3. 群發給所有 active 有效訂戶（含開信追蹤與電子報廣告卡）
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const draftSheet = ss.getSheetByName(SHEET_ISSUES);
-    const subSheet = ss.getSheetByName(SHEET_SUBSCRIBERS);
     const subs = subSheet
       ? subSheet
           .getDataRange()
@@ -1879,8 +2081,8 @@ function processAutoWeeklySaturdayNewsletter() {
       : [];
 
     let sentCount = 0;
-    if (subs.length > 0 && cand.bodyText) {
-      const rendered = renderNewsletterEmailBodies(cand.bodyText);
+    if (subs.length > 0 && finalBodyText) {
+      const rendered = renderNewsletterEmailBodies(finalBodyText);
       const activeAds = getActiveNewsletterAdsFromConfig();
       const scriptUrl = ScriptApp.getService().getUrl();
       const siteBase = String(HUB_CONFIG.SITE_URL || "").replace(/\/+$/, "");
@@ -1898,7 +2100,7 @@ function processAutoWeeklySaturdayNewsletter() {
             scriptUrl: scriptUrl,
             email: email,
             token: token,
-            issue: cand.issue
+            issue: finalIssue
           },
           activeAds,
           inlineImages
@@ -1909,27 +2111,34 @@ function processAutoWeeklySaturdayNewsletter() {
           htmlBody: htmlMail
         };
         if (Object.keys(inlineImages).length > 0) mailOpts.inlineImages = inlineImages;
-        GmailApp.sendEmail(email, cand.subject, plainFallback, mailOpts);
+        GmailApp.sendEmail(email, finalSubject, plainFallback, mailOpts);
         sentCount++;
       });
     }
 
-    // 4. 寫入 NewsletterDrafts 紀錄
+    // 4. 更新既有草稿列狀態或追加新紀錄
     if (draftSheet) {
-      appendSafeTextRow(
-        draftSheet,
-        [cand.issue, cand.subject, cand.bodyText, "sent", now.toISOString(), now.toISOString(), "", String(sentCount), ""],
-        [12, 200, 45000, 20, 40, 40, 40, 12, 10]
-      );
+      if (usedExistingDraftRow > 0) {
+        draftSheet.getRange(usedExistingDraftRow, 4).setNumberFormat("@").setValue("sent");
+        draftSheet.getRange(usedExistingDraftRow, 5).setNumberFormat("@").setValue(now.toISOString());
+        draftSheet.getRange(usedExistingDraftRow, 8).setNumberFormat("@").setValue(String(sentCount));
+      } else {
+        appendSafeTextRow(
+          draftSheet,
+          [finalIssue, finalSubject, finalBodyText, "sent", now.toISOString(), now.toISOString(), "", String(sentCount), ""],
+          [12, 200, 45000, 20, 40, 40, 40, 12, 10]
+        );
+      }
     }
 
     return {
       ran: true,
-      issue: cand.issue,
-      slug: cand.slug,
-      subject: cand.subject,
-      essayCount: cand.essayCount,
-      noteCount: cand.noteCount,
+      mode: usedExistingDraftRow > 0 ? "saturday_from_existing_draft" : "saturday_auto_generated",
+      issue: finalIssue,
+      slug: finalSlug,
+      subject: finalSubject,
+      essayCount: essayCount,
+      noteCount: noteCount,
       sentCount: sentCount
     };
   } finally {
