@@ -774,10 +774,20 @@
           }
         }
       } else if (tag === "IMG") {
-        let src = (node.getAttribute("src") || "").trim();
-        // 自動將離線工作區瀏覽器補全的 http://localhost:8788/assets/... 還原為相對路徑
+        let src = (node.getAttribute("data-canonical-src") || node.getAttribute("src") || "").trim();
+        // 自動將離線工作區 localhost 或雲端備援 GitHub Raw 網址還原為相對路徑 ./assets/...
         src = src.replace(
           /^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?\/(?:personal-site\/)?(assets\/.+)$/i,
+          (_, relPath) => {
+            try {
+              return `./${decodeURIComponent(relPath)}`;
+            } catch (_) {
+              return `./${relPath}`;
+            }
+          }
+        );
+        src = src.replace(
+          /^https?:\/\/raw\.githubusercontent\.com\/deediaoyeh\/personal-site\/main\/(assets\/.+)$/i,
           (_, relPath) => {
             try {
               return `./${decodeURIComponent(relPath)}`;
@@ -3559,15 +3569,56 @@
     textarea.setSelectionRange(pos, pos);
   }
 
+  function restoreCanonicalAssetUrlsInHtml(html) {
+    const raw = String(html || "");
+    if (!raw || (!raw.includes("data-canonical-src") && !raw.includes("localhost") && !raw.includes("127.0.0.1") && !raw.includes("raw.githubusercontent.com"))) {
+      return raw;
+    }
+    try {
+      const box = document.createElement("div");
+      box.innerHTML = raw;
+      box.querySelectorAll("img").forEach((img) => {
+        let src = (img.getAttribute("data-canonical-src") || img.getAttribute("src") || "").trim();
+        src = src.replace(
+          /^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?\/(?:personal-site\/)?(assets\/.+)$/i,
+          (_, relPath) => {
+            try {
+              return `./${decodeURIComponent(relPath)}`;
+            } catch (_) {
+              return `./${relPath}`;
+            }
+          }
+        );
+        src = src.replace(
+          /^https?:\/\/raw\.githubusercontent\.com\/deediaoyeh\/personal-site\/main\/(assets\/.+)$/i,
+          (_, relPath) => {
+            try {
+              return `./${decodeURIComponent(relPath)}`;
+            } catch (_) {
+              return `./${relPath}`;
+            }
+          }
+        );
+        if (src) img.setAttribute("src", src);
+        img.removeAttribute("data-canonical-src");
+        img.removeAttribute("data-blob-fallback-tried");
+        img.removeAttribute("data-raw-fallback-tried");
+      });
+      return box.innerHTML;
+    } catch (_) {
+      return raw;
+    }
+  }
+
   function formatHtmlPretty(html) {
-    return String(html || "")
+    return restoreCanonicalAssetUrlsInHtml(html)
       .replace(/></g, ">\n<")
       .replace(/\n{3,}/g, "\n\n")
       .trim();
   }
 
   function htmlToMarkdown(html) {
-    let s = String(html || "");
+    let s = restoreCanonicalAssetUrlsInHtml(html);
     // 還原雙向連結 <a href="#/.../slug" class="wikilink">label</a> -> [[slug|label]]
     s = s.replace(/<a[^>]*href=["']#\/(?:essays|notes|letters)\/([^"']+)["'][^>]*class=["'][^"']*wikilink[^"']*["'][^>]*>([\s\S]*?)<\/a>/gi, (_, slug, label) => {
       return `[[${decodeURIComponent(slug)}|${label.replace(/<[^>]+>/g, "").trim()}]]`;
@@ -3850,7 +3901,17 @@
       const stem = (asset.filename || "").replace(/\.[^.]+$/, "");
       let htmlMarkup = "";
       if (asset.kind === "image") {
-        htmlMarkup = `<figure class="craft-figure">\n  <img src="${escapeAttr(asset.url)}" alt="${escapeAttr(stem)}" loading="lazy" />\n  <figcaption>${escapeHtml(stem)}</figcaption>\n</figure>\n`;
+        // 雲端工作台剛上傳圖片時，優先以本機 Blob URL 立即顯示於編輯器（避免等 GitHub Pages 部署先閃破圖），同時以 data-canonical-src 保留乾淨相對路徑供存檔還原
+        const previewMap = window.__STUDIO_LOCAL_PREVIEW_MAP__ || {};
+        const normKey = String(asset.url || "").replace(/^\.?\//, "");
+        let decodedKey = normKey;
+        try {
+          decodedKey = decodeURIComponent(normKey);
+        } catch (_) {}
+        const instantBlob = window.__STUDIO_IS_CLOUD__ ? (previewMap[normKey] || previewMap[decodedKey] || "") : "";
+        const imgSrc = instantBlob || asset.url;
+        const canonicalAttr = instantBlob ? ` data-canonical-src="${escapeAttr(asset.url)}"` : "";
+        htmlMarkup = `<figure class="craft-figure">\n  <img src="${escapeAttr(imgSrc)}"${canonicalAttr} alt="${escapeAttr(stem)}" loading="lazy" />\n  <figcaption>${escapeHtml(stem)}</figcaption>\n</figure>\n`;
       } else if (asset.kind === "video") {
         htmlMarkup = `<video class="craft-video" controls src="${escapeAttr(asset.url)}"></video>\n`;
       } else if (asset.kind === "audio") {
@@ -3880,7 +3941,7 @@
         } else {
           wy.insertAdjacentHTML("beforeend", htmlMarkup);
         }
-        document.getElementById("doc-body").value = wy.innerHTML;
+        document.getElementById("doc-body").value = restoreCanonicalAssetUrlsInHtml(wy.innerHTML);
       } else if (state.editorMode === "markdown" && asset.kind === "image") {
         insertAtCursor(document.getElementById("doc-body"), `\n![${stem}](${asset.url})\n`);
       } else {
@@ -3891,6 +3952,46 @@
       renderLiveContentPreview();
     }
   };
+
+  // 工作台全域圖片即時救援：雲端剛上傳圖片在 GitHub Pages 建置完成前（404），優先改用本機 Blob URL 或 GitHub Raw 顯示，同時保留原 ./assets/... 路徑供存檔還原
+  document.addEventListener(
+    "error",
+    (ev) => {
+      const img = ev.target;
+      if (!img || img.tagName !== "IMG") return;
+      const origAttr = img.getAttribute("data-canonical-src") || img.getAttribute("src") || "";
+      const m = origAttr.match(/(?:^|\/)(assets\/uploads\/.+)$/i);
+      if (!m) return;
+      let relPath = m[1];
+      try {
+        relPath = decodeURIComponent(relPath);
+      } catch (_) {}
+      const canonical = `./${relPath}`;
+      if (!img.getAttribute("data-canonical-src")) {
+        img.setAttribute("data-canonical-src", canonical);
+      }
+
+      // 第一順位：本機剛上傳的 Blob URL（0 秒即時預覽）
+      const previewMap = window.__STUDIO_LOCAL_PREVIEW_MAP__ || {};
+      const localBlob = previewMap[relPath] || previewMap[m[1]];
+      if (localBlob && img.dataset.blobFallbackTried !== "1") {
+        img.dataset.blobFallbackTried = "1";
+        img.src = localBlob;
+        return;
+      }
+
+      // 第二順位：GitHub Raw 主分支直讀（commit 後 0 秒即可讀）
+      if (img.dataset.rawFallbackTried !== "1") {
+        img.dataset.rawFallbackTried = "1";
+        const encodedRel = relPath
+          .split("/")
+          .map((seg) => encodeURIComponent(seg))
+          .join("/");
+        img.src = `https://raw.githubusercontent.com/deediaoyeh/personal-site/main/${encodedRel}`;
+      }
+    },
+    true
+  );
 
   function todayStr() {
     return new Date().toISOString().slice(0, 10);

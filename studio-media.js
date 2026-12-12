@@ -289,6 +289,15 @@
         if (!data.ok) {
           throw new Error(data.message || `上傳 ${file.name} 失敗`);
         }
+        // 雲端工作台防破圖快取：GitHub Pages 建置需 30–90 秒，先用本機 Blob URL 讓剛上傳的圖片 0 秒即時顯示
+        if (data.url && String(file.type || "").startsWith("image/")) {
+          try {
+            window.__STUDIO_LOCAL_PREVIEW_MAP__ = window.__STUDIO_LOCAL_PREVIEW_MAP__ || {};
+            const normKey = String(data.url).replace(/^\.?\//, "");
+            window.__STUDIO_LOCAL_PREVIEW_MAP__[normKey] = URL.createObjectURL(file);
+            window.__STUDIO_LOCAL_PREVIEW_MAP__[decodeURIComponent(normKey)] = window.__STUDIO_LOCAL_PREVIEW_MAP__[normKey];
+          } catch (_) {}
+        }
         b.setMediaList(data.media || []);
         b.updateGitBadge(data.git);
         b.insertAsset(targetScope, data);

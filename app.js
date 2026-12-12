@@ -2663,5 +2663,28 @@
       .replace(/'/g, "&#39;");
   }
 
+  // 全域圖片防破圖備援：若剛上傳的圖片因 GitHub Pages 建置延遲回傳 404，自動從 GitHub Raw 主分支補載
+  document.addEventListener(
+    "error",
+    (ev) => {
+      const img = ev.target;
+      if (!img || img.tagName !== "IMG" || img.dataset.rawFallbackTried === "1") return;
+      const rawSrc = img.getAttribute("src") || img.src || "";
+      const m = rawSrc.match(/(?:^|\/)(assets\/uploads\/.+)$/i);
+      if (!m) return;
+      let relPath = m[1];
+      try {
+        relPath = decodeURIComponent(relPath);
+      } catch (_) {}
+      const encodedRel = relPath
+        .split("/")
+        .map((seg) => encodeURIComponent(seg))
+        .join("/");
+      img.dataset.rawFallbackTried = "1";
+      img.src = `https://raw.githubusercontent.com/deediaoyeh/personal-site/main/${encodedRel}`;
+    },
+    true
+  );
+
   document.addEventListener("DOMContentLoaded", init);
 })();

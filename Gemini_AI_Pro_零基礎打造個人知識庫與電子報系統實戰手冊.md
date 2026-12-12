@@ -101,7 +101,7 @@ Gemini AI Pro 的 5 小時動態算力配額非常珍貴。如果每次對話 AI
 ```text
 請幫我建立一個本機專用的「編輯工作台（studio.html + server.py）」：
 1. 我在瀏覽器打開 http://localhost:8788/studio.html 就能寫文章，左欄列出所有長文、筆記、電子報，支援標籤快選與每 3 秒自動草稿暫存（防誤關分頁）。
-2. 編輯器支援「Markdown 模式」與「視覺化所見即所得 HTML 模式」一鍵切換，並支援直接拖曳圖片進編輯區上傳；存檔、建置與前台渲染時自動將本機 `http://localhost:8788/assets/...` 絕對網址還原為 `./assets/...` 相對路徑，避免離線正常但線上破圖。
+2. 編輯器支援「Markdown 模式」與「視覺化所見即所得 HTML 模式」一鍵切換，並支援直接拖曳圖片進編輯區上傳；離線編輯時自動還原 `localhost` 絕對路徑為 `./assets/...`，雲端工作台剛上傳圖片在 GitHub Pages 建置完成前自動以本機 Blob URL ＋ GitHub Raw 備援即時顯示（存檔仍保持乾淨相對路徑），確保離線與雲端皆 0 秒不破圖。
 3. 在「選填設定」裡加入「附屬教材上傳」區：我可以一次拖曳多個 PDF、PPTX、Word 或 ZIP 檔案（單檔上限 200 MB）上傳，無論本機或雲端工作台均優先直接儲存至我的 Google Drive（`PersonalSite-Vault/AttachedMaterials`）並自動開啟連結檢視（文章插圖與版本備份 ZIP 亦同步儲存至 Google Drive 的 `assets` 與 `SystemBackups`），並在公開文章頂部與分享靜態頁自動產生「下載附屬講義」按鈕，同時於檔案旁即時顯示「已下載 N 次」並累計寫入 Google 試算表。
 4. 公開文章頁頂部加入「講堂 QR Code（一鍵放大投影讓學員掃描）」與「列印講義 / 另存 PDF」乾淨排版按鈕。
 ```
