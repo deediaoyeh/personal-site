@@ -1,9 +1,10 @@
 name: Scheduled Newsletter Dispatcher
 
 on:
-  # 每 5 分鐘自動巡檢是否有到達「預定派送時間」之電子報（站長電腦關機亦會自動上架網站並寄出電子報）
+  # 1. 每 5 分鐘巡檢手動預約到期電子報，並於台灣時間每週六中午 12:00 自動整理未寄發文章發報
   schedule:
     - cron: "*/5 * * * *"
+    - cron: "0 4 * * 6"
   workflow_dispatch:
 
 jobs:

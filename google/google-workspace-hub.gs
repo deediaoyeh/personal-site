@@ -325,7 +325,8 @@ function doPost(e) {
 
     if (payload.action === "tick_scheduled_newsletters") {
       processScheduledNewsletters();
-      return jsonResponse({ ok: true, tickedAt: new Date().toISOString() });
+      const autoWeekly = processAutoWeeklySaturdayNewsletter();
+      return jsonResponse({ ok: true, tickedAt: new Date().toISOString(), autoWeekly: autoWeekly });
     }
 
     if (payload.action === "pageview_engagement") {
@@ -419,6 +420,7 @@ function doPost(e) {
       payload.action === "cancel_newsletter_schedule" ||
       payload.action === "delete_newsletter_draft" ||
       payload.action === "newsletter_records" ||
+      payload.action === "preview_auto_weekly_newsletter" ||
       payload.action === "resource_init_upload" ||
       payload.action === "resource_finalize_upload" ||
       payload.action === "resource_upload_release_asset" ||
@@ -436,6 +438,7 @@ function doPost(e) {
         if (payload.action === "cancel_newsletter_schedule") return handleCancelNewsletterSchedule(payload);
         if (payload.action === "delete_newsletter_draft") return handleDeleteNewsletterDraft(payload);
         if (payload.action === "newsletter_records") return handleGetNewsletterRecords();
+        if (payload.action === "preview_auto_weekly_newsletter") return jsonResponse(buildAutoWeeklyNewsletterCandidate());
         if (payload.action === "resource_init_upload") return handleInitResourceResumableUpload(payload);
         if (payload.action === "resource_finalize_upload") return handleFinalizeResourceUpload(payload);
         if (payload.action === "resource_upload_release_asset") return handleUploadResourceReleaseAsset(payload);
@@ -1658,6 +1661,277 @@ function processScheduledNewsletters() {
     if (remainingScheduled === 0) {
       ensureNewsletterScheduleTrigger(false);
     }
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * 彙整尚未寄發過電子報的新長文與筆記（純計算，供每週六 12:00 全自動發報與預覽端點共用）
+ */
+function buildAutoWeeklyNewsletterCandidate() {
+  setupSheets();
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const draftSheet = ss.getSheetByName(SHEET_ISSUES);
+  const subSheet = ss.getSheetByName(SHEET_SUBSCRIBERS);
+  const now = new Date();
+  const todayStr = Utilities.formatDate(now, HUB_TIMEZONE, "yyyy-MM-dd");
+  const todayCompact = Utilities.formatDate(now, HUB_TIMEZONE, "yyyyMMdd");
+
+  const manifestRes = UrlFetchApp.fetch(`${HUB_CONFIG.SITE_URL}/content/manifest.json?t=${Date.now()}`, {
+    muteHttpExceptions: true
+  });
+  if (manifestRes.getResponseCode() !== 200) {
+    return { ok: false, message: "無法讀取網站 manifest.json 索引" };
+  }
+  const manifest = JSON.parse(manifestRes.getContentText() || "{}");
+  const items = Array.isArray(manifest.items) ? manifest.items : [];
+
+  const existingRows = draftSheet ? draftSheet.getDataRange().getValues() : [];
+  const sentSlugs = {};
+  let lastSentDate = "";
+  let maxIssueNo = 0;
+  let alreadySentToday = false;
+
+  for (let r = 1; r < existingRows.length; r++) {
+    const issueRaw = String(existingRows[r][0] || "").replace(/^'/, "").trim();
+    const issueNum = parseInt(issueRaw, 10);
+    if (!isNaN(issueNum) && issueNum > maxIssueNo) maxIssueNo = issueNum;
+
+    const st = String(existingRows[r][3] || "").replace(/^'/, "").trim().toLowerCase();
+    const sentAtRaw =
+      existingRows[r][4] instanceof Date
+        ? Utilities.formatDate(existingRows[r][4], HUB_TIMEZONE, "yyyy-MM-dd")
+        : String(existingRows[r][4] || "").replace(/^'/, "").slice(0, 10);
+    const bodyTxt = String(existingRows[r][2] || "");
+
+    if (st === "sent") {
+      if (sentAtRaw === todayStr) alreadySentToday = true;
+      if (sentAtRaw && sentAtRaw > lastSentDate) lastSentDate = sentAtRaw;
+      const re = /\[\[([^\]|#]+)(?:\|[^\]]+)?\]\]|#\/(?:essays|notes)\/([a-zA-Z0-9_-]+)|\/s\/([a-zA-Z0-9_-]+)\.html/g;
+      let m;
+      while ((m = re.exec(bodyTxt)) !== null) {
+        const s = (m[1] || m[2] || m[3] || "").trim();
+        if (s) sentSlugs[s] = true;
+      }
+    }
+  }
+
+  // 同步參考網站已發佈的歷史電子報期數
+  const publishedLetters = items.filter((i) => i.type === "letter");
+  if (publishedLetters.length > maxIssueNo) maxIssueNo = publishedLetters.length;
+
+  const unsentEssays = items.filter(
+    (i) => i.type === "essay" && i.slug && !sentSlugs[i.slug] && (!lastSentDate || String(i.date || "") >= lastSentDate) && String(i.date || "") <= todayStr
+  );
+  const unsentNotes = items.filter(
+    (i) => i.type === "note" && i.slug && !sentSlugs[i.slug] && (!lastSentDate || String(i.date || "") >= lastSentDate) && String(i.date || "") <= todayStr
+  );
+
+  const nextIssueNum = String(maxIssueNo + 1).padStart(2, "0");
+  const rangeLabel = lastSentDate ? `${lastSentDate} ～ ${todayStr}` : `截至 ${todayStr}`;
+  const leadItem = unsentEssays[0] || unsentNotes[0];
+  const subject = leadItem
+    ? `${HUB_CONFIG.NEWSLETTER_TITLE} № ${nextIssueNum}：${leadItem.title}`
+    : `${HUB_CONFIG.NEWSLETTER_TITLE} № ${nextIssueNum}：${rangeLabel} 新內容彙整`;
+
+  const lines = [];
+  lines.push("週六午安，");
+  lines.push("");
+  lines.push(`這封信整理了近期尚未寄發的新文章與筆記（${rangeLabel}），與你分享：`);
+  lines.push("");
+
+  if (unsentEssays.length > 0) {
+    lines.push(`## 本期深度長文（共 ${unsentEssays.length} 篇）`);
+    lines.push("");
+    unsentEssays.forEach((es, idx) => {
+      lines.push(`${idx + 1}. **${es.title}**（${es.date || ""}）`);
+      if (es.summary) lines.push(`   ${es.summary}`);
+      lines.push(`   閱讀全文：${HUB_CONFIG.SITE_URL}/s/${es.slug}.html`);
+      lines.push("");
+    });
+  }
+
+  if (unsentNotes.length > 0) {
+    lines.push(`## 本期知識筆記（共 ${unsentNotes.length} 則）`);
+    lines.push("");
+    unsentNotes.forEach((n, idx) => {
+      lines.push(`${idx + 1}. **${n.title}**（${n.date || ""}）`);
+      if (n.summary) lines.push(`   ${n.summary}`);
+      lines.push(`   閱讀全文：${HUB_CONFIG.SITE_URL}/s/${n.slug}.html`);
+      lines.push("");
+    });
+  }
+
+  lines.push("祝週末安靜充實，");
+  lines.push("低調走過 · Deediao");
+
+  const bodyText = lines.join("\n");
+  const slug = `letter-${todayCompact}-${nextIssueNum}`;
+  const summaryText = `自動彙整本週尚未寄發的 ${unsentEssays.length} 篇深度長文與 ${unsentNotes.length} 則知識筆記（${rangeLabel}）。`;
+  const rawMd = [
+    "---",
+    `title: ${subject}`,
+    `slug: ${slug}`,
+    "type: letter",
+    `issue: "${nextIssueNum}"`,
+    `date: ${todayStr}`,
+    `summary: ${summaryText}`,
+    "---",
+    "",
+    bodyText,
+    ""
+  ].join("\n");
+
+  const activeSubCount = subSheet
+    ? subSheet
+        .getDataRange()
+        .getValues()
+        .slice(1)
+        .filter((r) => String(r[1] || "").replace(/^'/, "").trim() === "active").length
+    : 0;
+
+  return {
+    ok: true,
+    todayStr: todayStr,
+    alreadySentToday: alreadySentToday,
+    issue: nextIssueNum,
+    slug: slug,
+    subject: subject,
+    summary: summaryText,
+    essayCount: unsentEssays.length,
+    noteCount: unsentNotes.length,
+    totalUnsent: unsentEssays.length + unsentNotes.length,
+    activeSubscribers: activeSubCount,
+    essays: unsentEssays.map((x) => ({ slug: x.slug, title: x.title, date: x.date })),
+    notes: unsentNotes.map((x) => ({ slug: x.slug, title: x.title, date: x.date })),
+    bodyText: bodyText,
+    rawMd: rawMd
+  };
+}
+
+/**
+ * 每週六台灣時間 12:00（12:00–13:59 窗口）自動整理未寄發文章、發佈至網站並群發給所有有效訂戶
+ */
+function processAutoWeeklySaturdayNewsletter() {
+  const now = new Date();
+  const dayOfWeek = Utilities.formatDate(now, HUB_TIMEZONE, "u"); // 6 = Saturday
+  const hourNum = Number(Utilities.formatDate(now, HUB_TIMEZONE, "HH"));
+  const todayStr = Utilities.formatDate(now, HUB_TIMEZONE, "yyyy-MM-dd");
+
+  if (dayOfWeek !== "6" || hourNum < 12 || hourNum >= 14) {
+    return { ran: false, reason: "outside_saturday_noon_window" };
+  }
+
+  const props = PropertiesService.getScriptProperties();
+  if (props.getProperty("AUTO_WEEKLY_LAST_SENT_DATE") === todayStr) {
+    return { ran: false, reason: "already_processed_today" };
+  }
+
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) {
+    return { ran: false, reason: "lock_busy" };
+  }
+
+  try {
+    if (props.getProperty("AUTO_WEEKLY_LAST_SENT_DATE") === todayStr) {
+      return { ran: false, reason: "already_processed_today" };
+    }
+
+    const cand = buildAutoWeeklyNewsletterCandidate();
+    if (!cand || !cand.ok) {
+      return { ran: false, reason: (cand && cand.message) || "candidate_build_failed" };
+    }
+    if (cand.alreadySentToday) {
+      props.setProperty("AUTO_WEEKLY_LAST_SENT_DATE", todayStr);
+      return { ran: false, reason: "already_sent_manually_today" };
+    }
+    if (cand.totalUnsent === 0) {
+      props.setProperty("AUTO_WEEKLY_LAST_SENT_DATE", todayStr);
+      return { ran: false, reason: "no_unsent_articles" };
+    }
+
+    // 1. 先標記今日已進入派送，避免異常重試造成重複寄信
+    props.setProperty("AUTO_WEEKLY_LAST_SENT_DATE", todayStr);
+
+    // 2. 若已設定 GITHUB_PAT，同步將本期電子報發佈至網站 content/letters/
+    if (HUB_CONFIG.GITHUB_PAT) {
+      try {
+        const targetPath = `content/letters/${cand.slug}.md`;
+        const manifest = ghBuildUpdatedManifest({ path: targetPath, rawMd: cand.rawMd });
+        ghAtomicCommit(`auto-weekly-newsletter: publish ${cand.slug}`, [
+          { path: targetPath, contentUtf8: cand.rawMd },
+          { path: "content/manifest.json", contentUtf8: JSON.stringify(manifest, null, 2) + "\n" }
+        ]);
+      } catch (_) {}
+    }
+
+    // 3. 群發給所有 active 有效訂戶（含開信追蹤與電子報廣告卡）
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const draftSheet = ss.getSheetByName(SHEET_ISSUES);
+    const subSheet = ss.getSheetByName(SHEET_SUBSCRIBERS);
+    const subs = subSheet
+      ? subSheet
+          .getDataRange()
+          .getValues()
+          .slice(1)
+          .filter((r) => String(r[1] || "").replace(/^'/, "").trim() === "active")
+      : [];
+
+    let sentCount = 0;
+    if (subs.length > 0 && cand.bodyText) {
+      const rendered = renderNewsletterEmailBodies(cand.bodyText);
+      const activeAds = getActiveNewsletterAdsFromConfig();
+      const scriptUrl = ScriptApp.getService().getUrl();
+      const siteBase = String(HUB_CONFIG.SITE_URL || "").replace(/\/+$/, "");
+      subs.forEach((sub) => {
+        const email = String(sub[0] || "").replace(/^'/, "").trim();
+        const token = String(sub[4] || "").replace(/^'/, "").trim();
+        if (!email) return;
+        const unsubUrl = `${scriptUrl}?action=unsubscribe&email=${encodeURIComponent(email)}&token=${encodeURIComponent(token)}`;
+        const inlineImages = {};
+        const htmlMail = buildWrappedNewsletterHtml(
+          rendered.innerHtml,
+          unsubUrl,
+          false,
+          {
+            scriptUrl: scriptUrl,
+            email: email,
+            token: token,
+            issue: cand.issue
+          },
+          activeAds,
+          inlineImages
+        );
+        const plainFallback = `${rendered.plainText}\n\n——\n線上閱讀：${siteBase}/#/letters\n取消訂閱：${unsubUrl}`;
+        const mailOpts = {
+          name: HUB_CONFIG.SENDER_NAME,
+          htmlBody: htmlMail
+        };
+        if (Object.keys(inlineImages).length > 0) mailOpts.inlineImages = inlineImages;
+        GmailApp.sendEmail(email, cand.subject, plainFallback, mailOpts);
+        sentCount++;
+      });
+    }
+
+    // 4. 寫入 NewsletterDrafts 紀錄
+    if (draftSheet) {
+      appendSafeTextRow(
+        draftSheet,
+        [cand.issue, cand.subject, cand.bodyText, "sent", now.toISOString(), now.toISOString(), "", String(sentCount), ""],
+        [12, 200, 45000, 20, 40, 40, 40, 12, 10]
+      );
+    }
+
+    return {
+      ran: true,
+      issue: cand.issue,
+      slug: cand.slug,
+      subject: cand.subject,
+      essayCount: cand.essayCount,
+      noteCount: cand.noteCount,
+      sentCount: sentCount
+    };
   } finally {
     lock.releaseLock();
   }
