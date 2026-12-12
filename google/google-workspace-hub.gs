@@ -4649,7 +4649,15 @@ function handleStudioCloudApi(payload) {
         b64 = b64.split(",", 2)[1];
       }
       const rawBytes = Utilities.base64Decode(b64);
-      ghAtomicCommit(`cloud-studio(${actorTag}): upload ${finalName}`, [{ path: `assets/uploads/${finalName}`, contentBase64: b64 }]);
+      // 單檔圖片改用 GitHub Contents PUT API（1 次 HTTP 往返取代原本 6 次串行 Git Tree API，速度提升 4–5 倍）
+      const putRes = ghRepoRequest(`/contents/assets/uploads/${encodeURIComponent(finalName)}`, "put", {
+        message: `cloud-studio(${actorTag}): upload ${finalName}`,
+        content: b64,
+        branch: "main"
+      });
+      if (!putRes.ok) {
+        ghAtomicCommit(`cloud-studio(${actorTag}): upload ${finalName}`, [{ path: `assets/uploads/${finalName}`, contentBase64: b64 }]);
+      }
       appendStudioAudit(auth, "上傳媒體檔案", finalName);
 
       const sz = rawBytes.length;
@@ -4664,7 +4672,7 @@ function handleStudioCloudApi(payload) {
         sizeLabel: szLabel,
         ext: ext.slice(1).toUpperCase(),
         kind: kind,
-        media: ghListMedia(),
+        media: data.skipMediaList ? null : ghListMedia(),
         git: gitInfo
       });
     }

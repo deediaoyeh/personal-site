@@ -270,19 +270,28 @@
     let totalOriginal = 0;
     let totalSaved = 0;
 
-    for (const rawFile of files) {
+    // 先並行壓縮所有待上傳圖片，再依序送出（多圖時僅於最後一張重列媒體清單以減少網路往返）
+    const compressedList = await Promise.all(
+      Array.from(files).map(async (rawFile) => {
+        const res = await compressImageIfBeneficial(rawFile);
+        const base64 = await readFileAsBase64(res.file);
+        return { ...res, base64 };
+      })
+    );
+
+    for (let idx = 0; idx < compressedList.length; idx++) {
+      const { file, savedBytes, originalBytes, base64 } = compressedList[idx];
       try {
-        const { file, savedBytes, originalBytes } = await compressImageIfBeneficial(rawFile);
         totalOriginal += originalBytes;
         totalSaved += savedBytes;
-        const base64 = await readFileAsBase64(file);
         const res = await fetch("/api/studio/upload", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             filename: file.name,
             mimeType: file.type || "application/octet-stream",
-            dataBase64: base64
+            dataBase64: base64,
+            skipMediaList: idx < compressedList.length - 1
           })
         });
         const data = await res.json();
@@ -298,7 +307,9 @@
             window.__STUDIO_LOCAL_PREVIEW_MAP__[decodeURIComponent(normKey)] = window.__STUDIO_LOCAL_PREVIEW_MAP__[normKey];
           } catch (_) {}
         }
-        b.setMediaList(data.media || []);
+        if (Array.isArray(data.media)) {
+          b.setMediaList(data.media);
+        }
         b.updateGitBadge(data.git);
         b.insertAsset(targetScope, data);
         okCount++;

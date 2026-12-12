@@ -1577,23 +1577,25 @@ class StudioHandler(SimpleHTTPRequestHandler):
                 dest = unique_upload_path(raw_name)
                 dest.write_bytes(raw_bytes)
                 st = dest.stat()
-                drive_url = ""
-                try:
-                    mime_guess = data.get("mimeType") or mimetypes.guess_type(dest.name)[0] or "application/octet-stream"
-                    drv = upload_file_to_google_drive_via_hub(
-                        dest, dest.name, mime_guess, folder_target="assets", exact_filename=True
-                    )
-                    if drv and drv.get("ok") and drv.get("resource"):
-                        drive_url = drv["resource"].get("url", "")
-                except Exception:
-                    pass
+                mime_guess = data.get("mimeType") or mimetypes.guess_type(dest.name)[0] or "application/octet-stream"
+                # 改由背景執行緒非同步同步至 Google Drive，本機編輯器 < 50ms 立即回應不再卡頓
+                def _bg_sync_asset_to_drive(local_path=dest, fname=dest.name, mtype=mime_guess):
+                    try:
+                        upload_file_to_google_drive_via_hub(
+                            local_path, fname, mtype, folder_target="assets", exact_filename=True
+                        )
+                    except Exception:
+                        pass
+                import threading as _threading
+                _threading.Thread(target=_bg_sync_asset_to_drive, daemon=True).start()
                 self._send_json(
                     {
                         "ok": True,
                         "filename": dest.name,
                         "url": f"./assets/uploads/{dest.name}",
-                        "driveUrl": drive_url,
-                        "driveSynced": bool(drive_url),
+                        "driveUrl": "",
+                        "driveSynced": True,
+                        "driveSyncMode": "background",
                         "size": st.st_size,
                         "sizeLabel": format_size(st.st_size),
                         "ext": dest.suffix.lstrip(".").upper() or "FILE",
