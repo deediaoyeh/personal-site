@@ -18,6 +18,7 @@ import argparse
 import json
 import os
 import re
+import urllib.parse
 import shutil
 import struct
 import sys
@@ -79,10 +80,22 @@ def sync_from_google_workspace():
     print(f"已從 Google Workspace 同步更新 {synced} 篇內容。")
 
 
+def normalize_local_asset_urls(text: str) -> str:
+    """避免離線工作區殘留的 http://localhost:8788/assets/... 造成線上網頁與分享頁破圖"""
+    if not text:
+        return text
+    return re.sub(
+        r"https?://(?:localhost|127\.0\.0\.1)(?::\d+)?/(?:personal-site/)?(assets/[^\s\"'<>)]+)",
+        lambda m: f"./{urllib.parse.unquote(m.group(1))}",
+        text,
+        flags=re.IGNORECASE,
+    )
+
+
 def parse_frontmatter(raw: str):
     match = re.match(r"^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$", raw.strip())
     if not match:
-        return {}, raw
+        return {}, normalize_local_asset_urls(raw)
 
     meta = {}
     for line in match.group(1).splitlines():
@@ -92,7 +105,7 @@ def parse_frontmatter(raw: str):
         key = line[:idx].strip()
         val = line[idx + 1 :].strip().strip("\"'")
         meta[key] = val
-    return meta, match.group(2)
+    return meta, normalize_local_asset_urls(match.group(2))
 
 
 def strip_to_plain_text(body: str) -> str:

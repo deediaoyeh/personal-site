@@ -1325,7 +1325,18 @@
     }
 
     const rawMd = await loadMarkdown(item.path);
-    const { meta, body } = splitFrontmatter(rawMd);
+    const { meta, body: rawBody } = splitFrontmatter(rawMd);
+    // 兜底防護：將殘留的本機 localhost 資源網址還原為相對路徑，確保線上網頁不破圖
+    const body = String(rawBody || "").replace(
+      /https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?\/(?:personal-site\/)?(assets\/[^\s"'<>)]+)/gi,
+      (_, relPath) => {
+        try {
+          return `./${decodeURIComponent(relPath)}`;
+        } catch (_) {
+          return `./${relPath}`;
+        }
+      }
+    );
     const docFormat = (meta.format || item.format || "markdown").toLowerCase();
     const { html, headings } = docFormat === "html" ? parseHtmlContent(body) : parseMarkdown(body);
     const takeawayText = String(meta.takeaway || item.takeaway || "").trim();

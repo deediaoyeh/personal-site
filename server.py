@@ -708,7 +708,19 @@ def parse_markdown_file(md_path: Path):
     return meta, match.group(2)
 
 
+def normalize_local_asset_urls(text: str) -> str:
+    """將視覺化編輯器可能產生的 http://localhost:8788/assets/... 絕對網址還原為 ./assets/... 相對路徑"""
+    if not text:
+        return text
+    pattern = re.compile(
+        r"https?://(?:localhost|127\.0\.0\.1)(?::\d+)?/(?:personal-site/)?(assets/[^\s\"'<>)]+)",
+        flags=re.IGNORECASE,
+    )
+    return pattern.sub(lambda m: f"./{urllib.parse.unquote(m.group(1))}", text)
+
+
 def compose_markdown(meta: dict, body: str) -> str:
+    body = normalize_local_asset_urls(body)
     ordered_keys = [
         "title", "slug", "type", "format", "noteCode", "stage",
         "issue", "date", "readingTime", "tags", "links",

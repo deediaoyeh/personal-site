@@ -774,7 +774,18 @@
           }
         }
       } else if (tag === "IMG") {
-        const src = (node.getAttribute("src") || "").trim();
+        let src = (node.getAttribute("src") || "").trim();
+        // 自動將離線工作區瀏覽器補全的 http://localhost:8788/assets/... 還原為相對路徑
+        src = src.replace(
+          /^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?\/(?:personal-site\/)?(assets\/.+)$/i,
+          (_, relPath) => {
+            try {
+              return `./${decodeURIComponent(relPath)}`;
+            } catch (_) {
+              return `./${relPath}`;
+            }
+          }
+        );
         if (/^(https?:|data:image\/|\.?\/)/i.test(src)) {
           outEl.setAttribute("src", src);
           outEl.setAttribute("alt", node.getAttribute("alt") || "");
