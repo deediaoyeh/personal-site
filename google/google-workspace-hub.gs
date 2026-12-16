@@ -3908,7 +3908,106 @@ function ghListEditableWebFiles() {
   return out;
 }
 
+function ghBuildManifestEntryFromRaw(fullRel, raw, fallbackDocType) {
+  const fname = String(fullRel || "").split("/").pop() || "";
+  const parsed = parseMdFrontmatter(raw);
+  const meta = parsed.meta;
+  const body = parsed.body;
+  const slug = meta.slug || fname.replace(/\.md$/i, "");
+  const cleanChars = body.replace(/[#*>`_\-\[\]\(\)\s]/g, "").length;
+  const plainSearch = body
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/https?:\/\/\S+/g, " ")
+    .replace(/[#*>`~_\-\[\]\(\)|]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 5000);
+  const entry = {
+    title: meta.title || slug,
+    slug: slug,
+    type: meta.type || fallbackDocType || "essay",
+    format: meta.format || "markdown",
+    date: meta.date || new Date().toISOString().slice(0, 10),
+    readingTime: meta.readingTime || `${Math.max(1, Math.round(cleanChars / 380))} min`,
+    summary: meta.summary || plainSearch.slice(0, 78),
+    tags: String(meta.tags || "")
+      .split(/[,，、]+/)
+      .map((s) => s.trim())
+      .filter(Boolean),
+    links: String(meta.links || "")
+      .split(/[,，、]+/)
+      .map((s) => s.trim())
+      .filter(Boolean),
+    path: `./${fullRel}`,
+    searchText: plainSearch
+  };
+  if (meta.stage) entry.stage = meta.stage;
+  if (meta.noteCode) entry.noteCode = meta.noteCode;
+  if (meta.issue) entry.issue = Number(meta.issue) || meta.issue;
+  if (meta.resourceUrl) {
+    entry.resourceUrl = meta.resourceUrl;
+    entry.resourceLabel = meta.resourceLabel || "開啟本篇附屬教材／資料庫";
+  }
+  if (meta.resources) {
+    try {
+      const parsedRes = JSON.parse(meta.resources);
+      if (Array.isArray(parsedRes) && parsedRes.length > 0) {
+        entry.resources = parsedRes;
+      }
+    } catch (_) {}
+  }
+  if (meta.takeaway) {
+    entry.takeaway = String(meta.takeaway).trim();
+  }
+  if (meta.faqs) {
+    try {
+      const parsedFaqs = JSON.parse(meta.faqs);
+      if (Array.isArray(parsedFaqs) && parsedFaqs.length > 0) {
+        entry.faqs = parsedFaqs;
+      }
+    } catch (_) {}
+  }
+  return entry;
+}
+
 function ghBuildUpdatedManifest(overrideItem, deletedPath) {
+  // 快速增量路徑：只讀 1 次既有 content/manifest.json 並更新異動篇目，取代全站 50+ 篇逐一請求（加速約 40–50 倍）
+  try {
+    const manifestRaw = ghReadTextFile("content/manifest.json");
+    if (manifestRaw) {
+      const existing = JSON.parse(manifestRaw);
+      if (existing && Array.isArray(existing.items) && existing.items.length > 0) {
+        const normPath = (p) => String(p || "").replace(/^\.?\//, "");
+        const delNorm = deletedPath ? normPath(deletedPath) : "";
+        const ovNorm = overrideItem && overrideItem.path ? normPath(overrideItem.path) : "";
+        const filtered = existing.items.filter((it) => {
+          const p = normPath(it && it.path);
+          if (!p) return false;
+          if (delNorm && p === delNorm) return false;
+          if (ovNorm && p === ovNorm) return false;
+          return true;
+        });
+        if (overrideItem && overrideItem.path && overrideItem.rawMd !== undefined) {
+          const fallbackType =
+            ovNorm.indexOf("content/notes/") === 0
+              ? "note"
+              : ovNorm.indexOf("content/letters/") === 0
+                ? "letter"
+                : "essay";
+          filtered.push(ghBuildManifestEntryFromRaw(ovNorm, overrideItem.rawMd, fallbackType));
+        }
+        filtered.sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+        return {
+          updatedAt: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
+          count: filtered.length,
+          items: filtered
+        };
+      }
+    }
+  } catch (_) {}
+
   const folders = [
     ["essay", "content/essays"],
     ["note", "content/notes"],
@@ -3934,68 +4033,8 @@ function ghBuildUpdatedManifest(overrideItem, deletedPath) {
     }
 
     Object.keys(fileMap).forEach((fullRel) => {
-      const fname = fileMap[fullRel];
       const raw = overrideItem && overrideItem.path === fullRel ? overrideItem.rawMd : ghReadTextFile(fullRel);
-      const parsed = parseMdFrontmatter(raw);
-      const meta = parsed.meta;
-      const body = parsed.body;
-      const slug = meta.slug || fname.replace(/\.md$/i, "");
-      const cleanChars = body.replace(/[#*>`_\-\[\]\(\)\s]/g, "").length;
-      const plainSearch = body
-        .replace(/<script[\s\S]*?<\/script>/gi, " ")
-        .replace(/<style[\s\S]*?<\/style>/gi, " ")
-        .replace(/<[^>]+>/g, " ")
-        .replace(/https?:\/\/\S+/g, " ")
-        .replace(/[#*>`~_\-\[\]\(\)|]/g, " ")
-        .replace(/\s+/g, " ")
-        .trim()
-        .slice(0, 5000);
-      const entry = {
-        title: meta.title || slug,
-        slug: slug,
-        type: meta.type || docType,
-        format: meta.format || "markdown",
-        date: meta.date || new Date().toISOString().slice(0, 10),
-        readingTime: meta.readingTime || `${Math.max(1, Math.round(cleanChars / 380))} min`,
-        summary: meta.summary || plainSearch.slice(0, 78),
-        tags: String(meta.tags || "")
-          .split(/[,，、]+/)
-          .map((s) => s.trim())
-          .filter(Boolean),
-        links: String(meta.links || "")
-          .split(/[,，、]+/)
-          .map((s) => s.trim())
-          .filter(Boolean),
-        path: `./${fullRel}`,
-        searchText: plainSearch
-      };
-      if (meta.stage) entry.stage = meta.stage;
-      if (meta.noteCode) entry.noteCode = meta.noteCode;
-      if (meta.issue) entry.issue = Number(meta.issue) || meta.issue;
-      if (meta.resourceUrl) {
-        entry.resourceUrl = meta.resourceUrl;
-        entry.resourceLabel = meta.resourceLabel || "開啟本篇附屬教材／資料庫";
-      }
-      if (meta.resources) {
-        try {
-          const parsedRes = JSON.parse(meta.resources);
-          if (Array.isArray(parsedRes) && parsedRes.length > 0) {
-            entry.resources = parsedRes;
-          }
-        } catch (_) {}
-      }
-      if (meta.takeaway) {
-        entry.takeaway = String(meta.takeaway).trim();
-      }
-      if (meta.faqs) {
-        try {
-          const parsedFaqs = JSON.parse(meta.faqs);
-          if (Array.isArray(parsedFaqs) && parsedFaqs.length > 0) {
-            entry.faqs = parsedFaqs;
-          }
-        } catch (_) {}
-      }
-      items.push(entry);
+      items.push(ghBuildManifestEntryFromRaw(fullRel, raw, docType));
     });
   });
 

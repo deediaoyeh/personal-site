@@ -273,10 +273,12 @@ def _sync_git_and_netlify_locked(logs: list, env: dict):
                     text=True,
                 )
                 if merge.returncode == 0:
+                    merge_env = env.copy()
+                    merge_env["SKIP_WORKSPACE_SYNC"] = "1"
                     subprocess.run(
                         [sys.executable, str(ROOT_DIR / "scripts" / "build_content.py")],
                         cwd=str(ROOT_DIR),
-                        env=env,
+                        env=merge_env,
                         check=True,
                     )
                     subprocess.run(["git", "add", "-A"], cwd=str(ROOT_DIR), env=env, check=True)
