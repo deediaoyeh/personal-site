@@ -75,7 +75,7 @@ def sync_to_gdrive_cli(logs: list):
             if script_url and sync_token:
                 ctx = ssl.create_default_context()
                 up_cnt = 0
-                for sub in ("essays", "notes", "letters"):
+                for sub in ("essays", "notes", "workshops", "letters"):
                     for md_file in sorted((CONTENT_DIR / sub).glob("*.md")):
                         body = json.dumps({
                             "action": "drive_upsert_text",
@@ -101,7 +101,7 @@ def sync_to_gdrive_cli(logs: list):
     synced_count = 0
     removed_count = 0
 
-    for sub in ("essays", "notes", "letters"):
+    for sub in ("essays", "notes", "workshops", "letters"):
         folder_id = DRIVE_FOLDERS[sub]
         local_dir = CONTENT_DIR / sub
         local_dir.mkdir(parents=True, exist_ok=True)

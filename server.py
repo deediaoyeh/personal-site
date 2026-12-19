@@ -65,6 +65,7 @@ HTTPS_SSL_CONTEXT = build_ssl_context()
 TYPE_TO_FOLDER = {
     "essay": CONTENT_DIR / "essays",
     "note": CONTENT_DIR / "notes",
+    "workshop": CONTENT_DIR / "workshops",
     "letter": CONTENT_DIR / "letters",
 }
 

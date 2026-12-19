@@ -36,6 +36,8 @@
     liveThemeBlobUrl: null,
     essayTag: "全部",
     essaySort: localStorage.getItem("warmcraft_sort_essay") || "date-desc",
+    workshopTag: "全部",
+    workshopSort: localStorage.getItem("warmcraft_sort_workshop") || "date-desc",
     noteStage: "全部",
     noteTag: "全部",
     noteSort: localStorage.getItem("warmcraft_sort_note") || "date-desc",
@@ -56,6 +58,13 @@
       { value: "date-asc", label: "最早張貼（由舊到新）" },
       { value: "stage-desc", label: "成熟度優先（常青 → 整理中 → 萌芽）" },
       { value: "read-desc", label: "內容深度（閱讀時間由長到短）" },
+      { value: "title-asc", label: "標題排序（A → Z / 筆畫）" }
+    ],
+    workshop: [
+      { value: "date-desc", label: "最新張貼（由新到舊）" },
+      { value: "date-asc", label: "最早張貼（由舊到新）" },
+      { value: "read-desc", label: "課程深度（閱讀時間由長到短）" },
+      { value: "read-asc", label: "快速瀏覽（閱讀時間由短到長）" },
       { value: "title-asc", label: "標題排序（A → Z / 筆畫）" }
     ],
     letter: [
@@ -543,6 +552,10 @@
       renderNotesList(mainEl);
     } else if (route === "notes" && slug) {
       await renderDetail(mainEl, "note", slug);
+    } else if (route === "workshops" && !slug) {
+      renderWorkshopsList(mainEl);
+    } else if (route === "workshops" && slug) {
+      await renderDetail(mainEl, "workshop", slug);
     } else if (route === "letters" && !slug) {
       renderLettersList(mainEl);
     } else if (route === "letters" && slug) {
@@ -697,12 +710,15 @@
     if (route === "about") return { title: "關於與近況 (/about)", pageType: "關於" };
     if (route === "essays" && !slug) return { title: "深度長文列表", pageType: "列表" };
     if (route === "notes" && !slug) return { title: "知識筆記列表", pageType: "列表" };
+    if (route === "workshops" && !slug) return { title: "低調上課中 · 研習內容", pageType: "列表" };
     if (route === "letters" && !slug) return { title: "每週電子報歸檔", pageType: "列表" };
 
     if (slug && state.manifest?.items) {
-      const targetType = route === "essays" ? "essay" : route === "notes" ? "note" : "letter";
+      const targetMap = { essays: "essay", notes: "note", workshops: "workshop", letters: "letter" };
+      const labelMap = { essay: "長文", note: "筆記", workshop: "低調上課中", letter: "電子報" };
+      const targetType = targetMap[route] || "letter";
       const found = state.manifest.items.find((i) => i.type === targetType && i.slug === slug);
-      const typeLabel = targetType === "essay" ? "長文" : targetType === "note" ? "筆記" : "電子報";
+      const typeLabel = labelMap[targetType] || "頁面";
       if (found) return { title: found.title, pageType: typeLabel };
     }
     return { title: window.location.hash || "#/", pageType: "頁面" };
@@ -798,7 +814,7 @@
           const allSorted = sortItems(state.manifest.items || [], "date-desc");
           const picked = [];
           const usedSlugs = new Set();
-          for (const t of ["essay", "note", "letter"]) {
+          for (const t of ["essay", "note", "workshop", "letter"]) {
             const found = allSorted.find((p) => p.type === t);
             if (found) {
               picked.push(found);
@@ -806,7 +822,7 @@
             }
           }
           for (const p of allSorted) {
-            if (picked.length >= 3) break;
+            if (picked.length >= 4) break;
             if (!usedSlugs.has(p.slug)) {
               picked.push(p);
               usedSlugs.add(p.slug);
@@ -814,13 +830,13 @@
           }
           const latestPosts = sortItems(picked, "date-desc");
           if (!latestPosts.length) return "";
-          const routeMap = { essay: "essays", note: "notes", letter: "letters" };
-          const typeLabelMap = { essay: "長文", note: "筆記", letter: "電子報" };
+          const routeMap = { essay: "essays", note: "notes", workshop: "workshops", letter: "letters" };
+          const typeLabelMap = { essay: "長文", note: "筆記", workshop: "上課中", letter: "電子報" };
           return `
       <section class="home-section home-latest-section" aria-label="最新文章">
         <div class="section-header-row">
           <div>
-            <span class="section-kicker mono-label">長文、筆記與電子報</span>
+            <span class="section-kicker mono-label">長文、筆記、低調上課中與電子報</span>
             <h2 class="section-heading">最新文章</h2>
           </div>
         </div>
@@ -929,9 +945,9 @@
     });
   }
 
-  function renderEssayRowHtml(item) {
+  function renderEssayRowHtml(item, routePrefix = "essays") {
     return `
-      <a href="#/essays/${encodeURIComponent(item.slug)}" class="essay-row">
+      <a href="#/${routePrefix}/${encodeURIComponent(item.slug)}" class="essay-row">
         <span class="meta-date">${escapeHtml(formatDateDot(item.date))}</span>
         <div class="essay-row-main">
           <h3 class="essay-row-title">${escapeHtml(item.title)}</h3>
@@ -940,6 +956,59 @@
         <span class="essay-row-meta mono-label">${escapeHtml(item.readingTime || "6 min")}</span>
       </a>
     `;
+  }
+
+  // =========================================================================
+  // 低調上課中 (Workshops / 研習內容)
+  // =========================================================================
+  function renderWorkshopsList(container) {
+    const workshops = state.manifest.items.filter((i) => i.type === "workshop");
+    const allTags = ["全部", ...new Set(workshops.flatMap((w) => w.tags || []))];
+    const filtered = sortItems(
+      state.workshopTag === "全部"
+        ? workshops
+        : workshops.filter((w) => (w.tags || []).includes(state.workshopTag)),
+      state.workshopSort
+    );
+
+    container.innerHTML = `
+      <header class="page-header">
+        <span class="section-kicker mono-label">低調上課中 · 研習內容</span>
+        <h1 class="page-title">低調上課中</h1>
+        <p class="page-desc">收錄各場次研習講義、工作坊實作脈絡、課堂學習單與教學共備紀錄。</p>
+      </header>
+
+      <div class="filter-bar" role="tablist" aria-label="研習主題篩選">
+        ${allTags
+          .map(
+            (tag) => `
+          <button type="button" class="filter-chip ${state.workshopTag === tag ? "is-active" : ""}" data-workshop-tag="${escapeHtml(tag)}">
+            ${escapeHtml(tag)}
+          </button>
+        `
+          )
+          .join("")}
+      </div>
+
+      ${renderSortBarHtml("workshop", state.workshopSort, filtered.length)}
+
+      <div class="essay-list">
+        ${filtered.length ? filtered.map((it) => renderEssayRowHtml(it, "workshops")).join("") : '<p style="color:var(--ink-muted); padding:24px 0;">目前尚無「低調上課中」研習內容，歡迎從工作台新增第一篇研習紀錄。</p>'}
+      </div>
+    `;
+
+    container.querySelectorAll("[data-workshop-tag]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.workshopTag = btn.dataset.workshopTag;
+        renderWorkshopsList(container);
+      });
+    });
+
+    container.querySelector('[data-sort-kind="workshop"]')?.addEventListener("change", (e) => {
+      state.workshopSort = e.target.value;
+      localStorage.setItem("warmcraft_sort_workshop", state.workshopSort);
+      renderWorkshopsList(container);
+    });
   }
 
   // =========================================================================
@@ -1353,8 +1422,15 @@
     // 計算雙向連結：找出所有引用到此 slug，或此篇引用到的館藏項目
     const relatedItems = findConnections(item, body);
 
-    const backRoute = type === "essay" ? "#/essays" : type === "note" ? "#/notes" : "#/letters";
-    const backLabel = type === "essay" ? "← 返回長文列表" : type === "note" ? "← 返回知識筆記" : "← 返回電子報歸檔";
+    const backRouteMap = { essay: "#/essays", note: "#/notes", workshop: "#/workshops", letter: "#/letters" };
+    const backLabelMap = {
+      essay: "← 返回長文列表",
+      note: "← 返回知識筆記",
+      workshop: "← 返回低調上課中",
+      letter: "← 返回電子報歸檔"
+    };
+    const backRoute = backRouteMap[type] || "#/letters";
+    const backLabel = backLabelMap[type] || "← 返回列表";
 
     const showToc = headings.length >= 2 && type !== "note";
     const shareUrl = buildShareUrlForItem(item);
@@ -1463,7 +1539,7 @@
               <div class="backlinks-list">
                 ${relatedItems
                   .map((rel) => {
-                    const routePrefix = rel.type === "essay" ? "essays" : rel.type === "note" ? "notes" : "letters";
+                    const routePrefix = { essay: "essays", note: "notes", workshop: "workshops", letter: "letters" }[rel.type] || "notes";
                     const relBadge = rel._sharedTag ? ` · #${rel._sharedTag}` : "";
                     return `
                       <a href="#/${routePrefix}/${encodeURIComponent(rel.slug)}" class="backlink-card">
@@ -1538,6 +1614,9 @@
         if (jType === "essay") {
           state.essayTag = tag;
           window.location.hash = "#/essays";
+        } else if (jType === "workshop") {
+          state.workshopTag = tag;
+          window.location.hash = "#/workshops";
         } else {
           state.noteStage = "全部";
           state.noteTag = tag;
@@ -1868,7 +1947,7 @@
       if (submitBtn) submitBtn.disabled = true;
       if (statusEl) statusEl.textContent = "正在安全傳送至作者信箱匣⋯";
       try {
-        const routePrefix = item.type === "essay" ? "essays" : item.type === "note" ? "notes" : "letters";
+        const routePrefix = { essay: "essays", note: "notes", workshop: "workshops", letter: "letters" }[item.type] || "notes";
         const resp = await fetch(scriptUrl, {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -2179,13 +2258,8 @@
     processed = processed.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, targetSlug, customLabel) => {
       const cleanSlug = targetSlug.trim();
       const found = state.manifest ? state.manifest.items.find((i) => i.slug === cleanSlug) : null;
-      const routePrefix = found
-        ? found.type === "essay"
-          ? "essays"
-          : found.type === "note"
-          ? "notes"
-          : "letters"
-        : "notes";
+      const routeMap = { essay: "essays", note: "notes", workshop: "workshops", letter: "letters" };
+      const routePrefix = found ? (routeMap[found.type] || "notes") : "notes";
       const label = customLabel ? customLabel.trim() : found ? found.title : cleanSlug;
       return `<a href="#/${routePrefix}/${encodeURIComponent(cleanSlug)}" class="wikilink">${escapeHtml(label)}</a>`;
     });
@@ -2399,13 +2473,8 @@
       const found = state.manifest
         ? state.manifest.items.find((i) => i.slug === cleanSlug)
         : null;
-      const routePrefix = found
-        ? found.type === "essay"
-          ? "essays"
-          : found.type === "note"
-          ? "notes"
-          : "letters"
-        : "notes";
+      const routeMap = { essay: "essays", note: "notes", workshop: "workshops", letter: "letters" };
+      const routePrefix = found ? (routeMap[found.type] || "notes") : "notes";
       const label = customLabel ? customLabel.trim() : found ? found.title : cleanSlug;
       return `<a href="#/${routePrefix}/${encodeURIComponent(cleanSlug)}" class="wikilink">${label}</a>`;
     });
@@ -2430,7 +2499,7 @@
   // =========================================================================
   function prefetchArticleByHref(href) {
     if (!href || !state.manifest || !Array.isArray(state.manifest.items)) return;
-    const m = String(href).match(/^#\/(?:essays|notes|letters)\/([^/?#]+)/);
+    const m = String(href).match(/^#\/(?:essays|notes|workshops|letters)\/([^/?#]+)/);
     if (!m) return;
     let slug = m[1];
     try {
@@ -2627,7 +2696,7 @@
     resultsEl.innerHTML = matched
       .slice(0, 20)
       .map((item) => {
-        const prefix = item.type === "essay" ? "essays" : item.type === "note" ? "notes" : "letters";
+        const prefix = { essay: "essays", note: "notes", workshop: "workshops", letter: "letters" }[item.type] || "notes";
         const tagLine = (item.tags || []).length ? ` · #${(item.tags || []).join(" #")}` : "";
         return `
           <a href="#/${prefix}/${encodeURIComponent(item.slug)}" class="search-hit" data-search-hit>

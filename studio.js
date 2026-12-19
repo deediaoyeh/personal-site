@@ -404,7 +404,7 @@
       return true;
     });
 
-    const typeTag = { essay: "長文", note: "筆記", letter: "電子報" };
+    const typeTag = { essay: "長文", note: "筆記", workshop: "低調上課中", letter: "電子報" };
 
     listEl.innerHTML = filtered
       .map((item) => {
@@ -839,6 +839,7 @@
 
     document.getElementById("new-essay-btn").addEventListener("click", () => startNewDoc("essay"));
     document.getElementById("new-note-btn").addEventListener("click", () => startNewDoc("note"));
+    document.getElementById("new-workshop-btn")?.addEventListener("click", () => startNewDoc("workshop"));
     document.getElementById("new-letter-btn").addEventListener("click", () => startNewDoc("letter"));
     const autoLetterBtn = document.getElementById("auto-compile-letter-btn");
     if (autoLetterBtn) {
@@ -1288,6 +1289,7 @@
         <nav class="primary-nav">
           <a href="./#/essays" class="nav-link">長文</a>
           <a href="./#/notes" class="nav-link">筆記</a>
+          <a href="./#/workshops" class="nav-link">低調上課中</a>
           <a href="./#/letters" class="nav-link">電子報</a>
           <a href="./" class="nav-link">返回首頁 →</a>
         </nav>
@@ -1444,7 +1446,7 @@
     const raw = String(text || "");
     const patterns = [
       /\[\[([^\]|#]+)(?:\|[^\]]+)?\]\]/g,
-      /#\/(?:essays|notes|letters)\/([a-zA-Z0-9_-]+)/g,
+      /#\/(?:essays|notes|workshops|letters)\/([a-zA-Z0-9_-]+)/g,
       /\/s\/([a-zA-Z0-9_-]+)\.html/g
     ];
     patterns.forEach((re) => {
@@ -1557,9 +1559,9 @@
     const lastSentDate = hist.lastSentDate; // 上次發報日期 (YYYY-MM-DD)
     const cutoffDate = dateOffsetStr(-1);   // 發報前一天 (YYYY-MM-DD)
 
-    // 收錄「上次發報之後（且從未收錄於過往電子報）至發報前一天」之所有長文與筆記，不受篇幅限制
+    // 收錄「上次發報之後（且從未收錄於過往電子報）至發報前一天」之所有長文、筆記與低調上課中研習內容
     const inWindow = (it) => {
-      if (it.type !== "essay" && it.type !== "note") return false;
+      if (it.type !== "essay" && it.type !== "note" && it.type !== "workshop") return false;
       if (hist.sentSlugMap.has(it.slug)) return false;
       const d = String(it.date || "");
       if (!d) return false;
@@ -1569,13 +1571,17 @@
     };
 
     let periodEssays = items.filter((i) => i.type === "essay" && inWindow(i));
+    let periodWorkshops = items.filter((i) => i.type === "workshop" && inWindow(i));
     let periodNotes = items.filter((i) => i.type === "note" && inWindow(i));
     let usedFallback = false;
 
     // 若截至昨天都無新文章，檢查是否全為尚未收錄之最新文章（含今日剛完成）並明確提醒
-    if (periodEssays.length === 0 && periodNotes.length === 0) {
-      const unsentAll = items.filter((i) => (i.type === "essay" || i.type === "note") && !hist.sentSlugMap.has(i.slug));
+    if (periodEssays.length === 0 && periodWorkshops.length === 0 && periodNotes.length === 0) {
+      const unsentAll = items.filter(
+        (i) => (i.type === "essay" || i.type === "workshop" || i.type === "note") && !hist.sentSlugMap.has(i.slug)
+      );
       periodEssays = unsentAll.filter((i) => i.type === "essay");
+      periodWorkshops = unsentAll.filter((i) => i.type === "workshop");
       periodNotes = unsentAll.filter((i) => i.type === "note");
       usedFallback = true;
     }
@@ -1584,7 +1590,7 @@
     const issuePad = String(issueCount).padStart(2, "0");
     const nlTitle = state.config?.newsletter?.title || "《低調走過》每週電子報";
     const rangeLabel = lastSentDate ? `${lastSentDate} 後 ～ ${cutoffDate}` : `截至 ${cutoffDate}`;
-    const leadEssay = periodEssays[0];
+    const leadEssay = periodEssays[0] || periodWorkshops[0];
 
     document.getElementById("doc-issue").value = String(issueCount);
     document.getElementById("doc-title").value = leadEssay
@@ -1592,20 +1598,22 @@
       : `${nlTitle} № ${issuePad}：${rangeLabel} 全部新內容彙整`;
     document.getElementById("doc-tags").value = "每週電子報, 研究整理";
     document.getElementById("doc-summary").value =
-      periodEssays.length + periodNotes.length > 0
-        ? `完整彙整 ${rangeLabel} 期間所有新發佈內容（共 ${periodEssays.length} 篇深度長文、${periodNotes.length} 則知識筆記），不限篇幅、已排除過往重複內容。`
+      periodEssays.length + periodWorkshops.length + periodNotes.length > 0
+        ? `完整彙整 ${rangeLabel} 期間所有新發佈內容（長文 ${periodEssays.length} 篇、低調上課中 ${periodWorkshops.length} 篇、知識筆記 ${periodNotes.length} 則），已排除過往重複內容。`
         : `目前 ${rangeLabel} 期間尚無未發送過的新文章，可自行補充近況後發報。`;
 
+    const secLabels = ["一", "二", "三", "四"];
+    let secIdx = 0;
     const mdLines = [];
     mdLines.push("週六午安，");
     mdLines.push("");
     mdLines.push(
-      `這封信完整彙整了自上期電子報發報後至本期發報前一日（${rangeLabel}）之間的所有新文章與筆記，陪你安靜開啟新的一週。`
+      `這封信完整彙整了自上期電子報發報後至本期發報前一日（${rangeLabel}）之間的所有新文章、研習紀錄與筆記，陪你安靜開啟新的一週。`
     );
     mdLines.push("");
 
     if (periodEssays.length > 0) {
-      mdLines.push(`## 一、本期深度長文（共 ${periodEssays.length} 篇）`);
+      mdLines.push(`## ${secLabels[secIdx++]}、本期深度長文（共 ${periodEssays.length} 篇）`);
       mdLines.push("");
       periodEssays.forEach((es, idx) => {
         mdLines.push(`### ${idx + 1}. [[${es.slug}|${es.title}]]（${es.date || ""}）`);
@@ -1619,8 +1627,23 @@
       });
     }
 
+    if (periodWorkshops.length > 0) {
+      mdLines.push(`## ${secLabels[secIdx++]}、本期低調上課中・研習內容（共 ${periodWorkshops.length} 篇）`);
+      mdLines.push("");
+      periodWorkshops.forEach((ws, idx) => {
+        mdLines.push(`### ${idx + 1}. [[${ws.slug}|${ws.title}]]（${ws.date || ""}）`);
+        if (ws.takeaway || ws.summary) {
+          mdLines.push("");
+          mdLines.push(`> ${ws.takeaway || ws.summary}`);
+        }
+        mdLines.push("");
+        mdLines.push(`→ 點擊閱讀研習講義與紀錄：[[${ws.slug}|前往閱讀全文]]`);
+        mdLines.push("");
+      });
+    }
+
     if (periodNotes.length > 0) {
-      mdLines.push(`## 二、本期知識卡片與筆記（共 ${periodNotes.length} 則）`);
+      mdLines.push(`## ${secLabels[secIdx++]}、本期知識卡片與筆記（共 ${periodNotes.length} 則）`);
       mdLines.push("");
       periodNotes.forEach((n, idx) => {
         const summaryPart = n.takeaway || n.summary ? ` — ${n.takeaway || n.summary}` : "";
@@ -1629,12 +1652,12 @@
       mdLines.push("");
     }
 
-    if (periodEssays.length === 0 && periodNotes.length === 0) {
-      mdLines.push("> ⚠️ 系統檢查：所有已發佈的長文與筆記皆已於過往電子報寄送過，本期目前無未發送之新文章。");
+    if (periodEssays.length === 0 && periodWorkshops.length === 0 && periodNotes.length === 0) {
+      mdLines.push("> ⚠️ 系統檢查：所有已發佈的長文、研習內容與筆記皆已於過往電子報寄送過，本期目前無未發送之新文章。");
       mdLines.push("");
     }
 
-    mdLines.push("## 三、本週留給你反覆推敲的一個問題");
+    mdLines.push(`## ${secLabels[secIdx]}、本週留給你反覆推敲的一個問題`);
     mdLines.push("");
     mdLines.push("> 在你目前投入最多心力的課題裡，哪一個「理所當然的前提」如果其實不再成立，會讓你做出完全不同的決定？");
     mdLines.push("");
@@ -1649,10 +1672,10 @@
     state.docFormat = "markdown";
     markDirty("content");
     renderLiveContentPreview();
-    const totalPicked = periodEssays.length + periodNotes.length;
+    const totalPicked = periodEssays.length + periodWorkshops.length + periodNotes.length;
     setStatus(
       totalPicked > 0
-        ? `✨ 已彙整第 ${issuePad} 期（${rangeLabel}${usedFallback ? "，含未發送最新篇" : ""}）：長文 ${periodEssays.length} 篇＋筆記 ${periodNotes.length} 則，已排除過往重複內容 ${hist.sentSlugMap.size} 篇`
+        ? `✨ 已彙整第 ${issuePad} 期（${rangeLabel}${usedFallback ? "，含未發送最新篇" : ""}）：長文 ${periodEssays.length} ＋ 低調上課中 ${periodWorkshops.length} ＋ 筆記 ${periodNotes.length}，已排除重複 ${hist.sentSlugMap.size} 篇`
         : `⚠️ 截至 ${cutoffDate} 尚無未發送過的新內容（已排除過往電子報收錄之 ${hist.sentSlugMap.size} 篇）`,
       totalPicked > 0 ? "is-saved" : "is-dirty"
     );
@@ -2636,32 +2659,35 @@
   function buildNewsletterDraftFromItems(selectedItems, rangeLabel) {
     const items = state.manifest?.items || [];
     const periodEssays = selectedItems.filter((i) => i.type === "essay");
+    const periodWorkshops = selectedItems.filter((i) => i.type === "workshop");
     const periodNotes = selectedItems.filter((i) => i.type === "note");
     const issueCount = items.filter((i) => i.type === "letter").length + 1;
     const issuePad = String(issueCount).padStart(2, "0");
     const nlTitle = state.config?.newsletter?.title || "《低調走過》每週電子報";
-    const leadEssay = periodEssays[0] || periodNotes[0];
+    const leadEssay = periodEssays[0] || periodWorkshops[0] || periodNotes[0];
 
     const title = leadEssay
       ? `${nlTitle} № ${issuePad}：${leadEssay.title}`
       : `${nlTitle} № ${issuePad}：${rangeLabel || "近期"}新內容彙整`;
     const summary =
       selectedItems.length > 0
-        ? `精選彙整 ${selectedItems.length} 篇最新內容（深度長文 ${periodEssays.length} 篇、知識筆記 ${periodNotes.length} 則）。`
+        ? `精選彙整 ${selectedItems.length} 篇最新內容（深度長文 ${periodEssays.length} 篇、低調上課中 ${periodWorkshops.length} 篇、知識筆記 ${periodNotes.length} 則）。`
         : "近期研究與讀書筆記整理。";
 
+    const secLabels = ["一", "二", "三", "四"];
+    let secIdx = 0;
     const mdLines = [];
     mdLines.push("週六午安，");
     mdLines.push("");
     mdLines.push(
       rangeLabel
-        ? `這封信完整彙整了 ${rangeLabel} 之間的新文章與筆記，陪你安靜開啟新的一週。`
-        : "這封信彙整了近期尚未寄送過的新文章與知識筆記，陪你安靜開啟新的一週。"
+        ? `這封信完整彙整了 ${rangeLabel} 之間的新文章、研習紀錄與筆記，陪你安靜開啟新的一週。`
+        : "這封信彙整了近期尚未寄送過的新文章、研習紀錄與知識筆記，陪你安靜開啟新的一週。"
     );
     mdLines.push("");
 
     if (periodEssays.length > 0) {
-      mdLines.push(`## 一、本期深度長文（共 ${periodEssays.length} 篇）`);
+      mdLines.push(`## ${secLabels[secIdx++]}、本期深度長文（共 ${periodEssays.length} 篇）`);
       mdLines.push("");
       periodEssays.forEach((es, idx) => {
         mdLines.push(`### ${idx + 1}. [[${es.slug}|${es.title}]]（${es.date || ""}）`);
@@ -2675,8 +2701,23 @@
       });
     }
 
+    if (periodWorkshops.length > 0) {
+      mdLines.push(`## ${secLabels[secIdx++]}、本期低調上課中・研習內容（共 ${periodWorkshops.length} 篇）`);
+      mdLines.push("");
+      periodWorkshops.forEach((ws, idx) => {
+        mdLines.push(`### ${idx + 1}. [[${ws.slug}|${ws.title}]]（${ws.date || ""}）`);
+        if (ws.takeaway || ws.summary) {
+          mdLines.push("");
+          mdLines.push(`> ${ws.takeaway || ws.summary}`);
+        }
+        mdLines.push("");
+        mdLines.push(`→ 點擊閱讀研習講義與紀錄：[[${ws.slug}|前往閱讀全文]]`);
+        mdLines.push("");
+      });
+    }
+
     if (periodNotes.length > 0) {
-      mdLines.push(`## 二、本期知識卡片與筆記（共 ${periodNotes.length} 則）`);
+      mdLines.push(`## ${secLabels[secIdx++]}、本期知識卡片與筆記（共 ${periodNotes.length} 則）`);
       mdLines.push("");
       periodNotes.forEach((n, idx) => {
         const summaryPart = n.takeaway || n.summary ? ` — ${n.takeaway || n.summary}` : "";
@@ -2685,7 +2726,7 @@
       mdLines.push("");
     }
 
-    mdLines.push("## 三、本週留給你反覆推敲的一個問題");
+    mdLines.push(`## ${secLabels[secIdx]}、本週留給你反覆推敲的一個問題`);
     mdLines.push("");
     mdLines.push("> 在你目前投入最多心力的課題裡，哪一個「理所當然的前提」如果其實不再成立，會讓你做出完全不同的決定？");
     mdLines.push("");
@@ -2701,6 +2742,7 @@
       summary,
       markdown: mdLines.join("\n"),
       essayCount: periodEssays.length,
+      workshopCount: periodWorkshops.length,
       noteCount: periodNotes.length
     };
   }
@@ -2711,8 +2753,9 @@
     if (!listEl || !countEl) return;
     const checks = [...listEl.querySelectorAll(".nl-picker-chk:checked")];
     const eCnt = checks.filter((c) => c.dataset.docType === "essay").length;
+    const wCnt = checks.filter((c) => c.dataset.docType === "workshop").length;
     const nCnt = checks.filter((c) => c.dataset.docType === "note").length;
-    countEl.textContent = `已勾選 ${checks.length} 篇（長文 ${eCnt} ＋ 筆記 ${nCnt}）`;
+    countEl.textContent = `已勾選 ${checks.length} 篇（長文 ${eCnt} ＋ 上課中 ${wCnt} ＋ 筆記 ${nCnt}）`;
   }
 
   async function renderUnsentArticlePicker() {
@@ -2721,18 +2764,21 @@
     listEl.innerHTML = `<div style="color:var(--ink-muted); padding:16px; text-align:center;">正在比對歷期電子報並自動勾選尚未發送的文章⋯</div>`;
 
     const hist = await collectPreviouslySentNewsletterHistory("");
-    const allDocs = (state.manifest?.items || []).filter((i) => i.type === "essay" || i.type === "note");
+    const allDocs = (state.manifest?.items || []).filter(
+      (i) => i.type === "essay" || i.type === "workshop" || i.type === "note"
+    );
     if (!allDocs.length) {
-      listEl.innerHTML = `<div style="color:var(--ink-muted); padding:16px; text-align:center;">目前尚無可發送的長文或筆記。</div>`;
+      listEl.innerHTML = `<div style="color:var(--ink-muted); padding:16px; text-align:center;">目前尚無可發送的長文、研習內容或筆記。</div>`;
       updateNlPickerCount();
       return;
     }
 
+    const pickerTypeLabel = { essay: "長文", workshop: "低調上課中", note: "筆記" };
     listEl.innerHTML = allDocs
       .map((it) => {
         const sentIn = hist.sentSlugMap.get(it.slug) || "";
         const isUnsent = !sentIn;
-        const typeTag = it.type === "essay" ? "長文" : "筆記";
+        const typeTag = pickerTypeLabel[it.type] || "文章";
         return `
           <label class="nl-picker-row ${isUnsent ? "" : "is-sent"}">
             <input type="checkbox" class="nl-picker-chk" value="${escapeAttr(it.slug)}" data-doc-type="${escapeAttr(it.type)}" data-unsent="${isUnsent ? "1" : "0"}" ${isUnsent ? "checked" : ""} />
@@ -2754,7 +2800,9 @@
     const listEl = document.getElementById("nl-unsent-picker-list");
     if (!listEl) return [];
     const slugs = new Set([...listEl.querySelectorAll(".nl-picker-chk:checked")].map((c) => c.value));
-    return (state.manifest?.items || []).filter((i) => (i.type === "essay" || i.type === "note") && slugs.has(i.slug));
+    return (state.manifest?.items || []).filter(
+      (i) => (i.type === "essay" || i.type === "workshop" || i.type === "note") && slugs.has(i.slug)
+    );
   }
 
   function bindNewsletterScheduleEvents() {
@@ -3620,10 +3668,10 @@
   function htmlToMarkdown(html) {
     let s = restoreCanonicalAssetUrlsInHtml(html);
     // 還原雙向連結 <a href="#/.../slug" class="wikilink">label</a> -> [[slug|label]]
-    s = s.replace(/<a[^>]*href=["']#\/(?:essays|notes|letters)\/([^"']+)["'][^>]*class=["'][^"']*wikilink[^"']*["'][^>]*>([\s\S]*?)<\/a>/gi, (_, slug, label) => {
+    s = s.replace(/<a[^>]*href=["']#\/(?:essays|notes|workshops|letters)\/([^"']+)["'][^>]*class=["'][^"']*wikilink[^"']*["'][^>]*>([\s\S]*?)<\/a>/gi, (_, slug, label) => {
       return `[[${decodeURIComponent(slug)}|${label.replace(/<[^>]+>/g, "").trim()}]]`;
     });
-    s = s.replace(/<a[^>]*class=["'][^"']*wikilink[^"']*["'][^>]*href=["']#\/(?:essays|notes|letters)\/([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi, (_, slug, label) => {
+    s = s.replace(/<a[^>]*class=["'][^"']*wikilink[^"']*["'][^>]*href=["']#\/(?:essays|notes|workshops|letters)\/([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi, (_, slug, label) => {
       return `[[${decodeURIComponent(slug)}|${label.replace(/<[^>]+>/g, "").trim()}]]`;
     });
     // 一般超連結 <a href="url">label</a> -> [label](url)

@@ -36,6 +36,7 @@ SHARE_DIR = ROOT_DIR / "s"
 TYPE_DIRS = {
     "essay": CONTENT_DIR / "essays",
     "note": CONTENT_DIR / "notes",
+    "workshop": CONTENT_DIR / "workshops",
     "letter": CONTENT_DIR / "letters",
 }
 
@@ -334,6 +335,7 @@ def build_llms_files(items: list, raw_bodies: dict, site_url: str, brand_name: s
     groups = [
         ("essay", "深度長文 (Essays)"),
         ("note", "知識筆記 (Notes)"),
+        ("workshop", "低調上課中 (Workshops)"),
         ("letter", "每週電子報 (Letters)"),
     ]
     lines = [
@@ -434,8 +436,8 @@ def build_share_pages_and_sitemap(
     SHARE_DIR.mkdir(parents=True, exist_ok=True)
 
     og_img_url = f"{site_url}/assets/og-card.png"
-    type_routes = {"essay": "essays", "note": "notes", "letter": "letters"}
-    type_labels = {"essay": "深度長文", "note": "知識筆記", "letter": "每週電子報"}
+    type_routes = {"essay": "essays", "note": "notes", "workshop": "workshops", "letter": "letters"}
+    type_labels = {"essay": "深度長文", "note": "知識筆記", "workshop": "低調上課中", "letter": "每週電子報"}
     slug_titles = {it["slug"]: it["title"] for it in items}
 
     sitemap_urls = [

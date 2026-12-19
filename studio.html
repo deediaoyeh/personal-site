@@ -8,16 +8,16 @@
     content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' blob: https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; frame-src 'self' blob: https://www.youtube.com https://www.youtube-nocookie.com; connect-src 'self' https://raw.githubusercontent.com https://www.googleapis.com https://www.youtube.com https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'self'; form-action 'self'"
   />
   <title>書齋離線工作台 · Offline Website & HTML Studio</title>
-  <link rel="stylesheet" href="./styles.css?v=20261216211932" />
-  <link rel="stylesheet" href="./theme.custom.css?v=20261216211932" />
-  <link rel="stylesheet" href="./studio.css?v=20261216211932" />
+  <link rel="stylesheet" href="./styles.css?v=20261219194012" />
+  <link rel="stylesheet" href="./theme.custom.css?v=20261219194012" />
+  <link rel="stylesheet" href="./studio.css?v=20261219194012" />
 </head>
 <body class="studio-body">
   <!-- 頂部工作台工具列 -->
   <header class="studio-topbar">
     <div class="studio-brand">
       <span class="studio-badge mono-label">OFFLINE STUDIO</span>
-      <span id="studio-version-badge" class="studio-version-pill mono-label" title="目前站台版本編號（每次更動前皆自動打包備份，可隨時一鍵回溯）">v1.24.9</span>
+      <span id="studio-version-badge" class="studio-version-pill mono-label" title="目前站台版本編號（每次更動前皆自動打包備份，可隨時一鍵回溯）">v1.25.0</span>
       <strong class="studio-title">書齋離線編輯工作台</strong>
       <span id="studio-status" class="studio-status">本機直寫模式 · 斷網可用</span>
     </div>
@@ -53,11 +53,13 @@
               <button type="button" class="mini-filter is-active" data-filter-type="all">全部</button>
               <button type="button" class="mini-filter" data-filter-type="essay">長文</button>
               <button type="button" class="mini-filter" data-filter-type="note">筆記</button>
+              <button type="button" class="mini-filter" data-filter-type="workshop">低調上課中</button>
               <button type="button" class="mini-filter" data-filter-type="letter">電子報</button>
             </div>
             <div class="new-item-actions">
               <button type="button" class="studio-btn studio-btn-outline full-w" id="new-essay-btn">＋ 長文</button>
               <button type="button" class="studio-btn studio-btn-outline full-w" id="new-note-btn">＋ 筆記</button>
+              <button type="button" class="studio-btn studio-btn-outline full-w" id="new-workshop-btn">＋ 低調上課中</button>
               <button type="button" class="studio-btn studio-btn-outline full-w" id="new-letter-btn">＋ 電子報</button>
               <button type="button" class="studio-btn studio-btn-primary full-w span-all-cols" id="auto-compile-letter-btn" title="自動抓取上次發報後至昨日全部未發內容生成本期每週電子報草稿">✨ 自動彙整本期電子報</button>
             </div>
@@ -86,6 +88,7 @@
               <select id="doc-type" class="studio-field-input">
                 <option value="essay">深度長文 (Essay)</option>
                 <option value="note">知識筆記 (Note)</option>
+                <option value="workshop">低調上課中 (Workshop)</option>
                 <option value="letter">電子報期數 (Letter)</option>
               </select>
             </label>
@@ -653,7 +656,7 @@
           </p>
 
           <div class="cloud-endpoints-box mono-label">
-            <div>目前站台版本: <strong id="display-site-version">v1.24.9</strong>（變更前自動備份於 <code>backups/personal-site/</code>）</div>
+            <div>目前站台版本: <strong id="display-site-version">v1.25.0</strong>（變更前自動備份於 <code>backups/personal-site/</code>）</div>
             <div>GitHub 倉庫網址: <strong id="display-github-repo">https://github.com/deediaoyeh/personal-site</strong></div>
             <div>GitHub Pages 主站: <strong id="display-github-pages">https://deediaoyeh.github.io/personal-site/</strong></div>
             <div>Google Drive Vault ID: <strong>1n_ZQELr2H9f1Zre0rmntedtvyrohcGxS</strong></div>
@@ -1252,12 +1255,12 @@
     </div>
   </div>
 
-  <script src="./site.config.js?v=20261216211932"></script>
-  <script src="./qrcode.js?v=1.24.9"></script>
-  <script src="./studio-cloud-client.js?v=20261216211932"></script>
-  <script src="./studio.js?v=20261216211932"></script>
-  <script src="./studio-media.js?v=20261216211932"></script>
-  <script src="./studio-analytics.js?v=20261216211932"></script>
-  <script src="./studio-staff.js?v=1.24.9"></script>
+  <script src="./site.config.js?v=20261219194012"></script>
+  <script src="./qrcode.js?v=1.25.0"></script>
+  <script src="./studio-cloud-client.js?v=20261219194012"></script>
+  <script src="./studio.js?v=20261219194012"></script>
+  <script src="./studio-media.js?v=20261219194012"></script>
+  <script src="./studio-analytics.js?v=20261219194012"></script>
+  <script src="./studio-staff.js?v=1.25.0"></script>
 </body>
 </html>

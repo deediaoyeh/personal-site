@@ -702,7 +702,7 @@ function autoCompileBiweeklyDraft() {
     const sentAt = String(existingRows[r][4] || "").replace(/^'/, "").slice(0, 10);
     const bodyTxt = String(existingRows[r][2] || "");
     if (st === "sent" && sentAt && sentAt > lastSentDate) lastSentDate = sentAt;
-    const re = /\[\[([^\]|#]+)(?:\|[^\]]+)?\]\]|#\/(?:essays|notes)\/([a-zA-Z0-9_-]+)|\/s\/([a-zA-Z0-9_-]+)\.html/g;
+    const re = /\[\[([^\]|#]+)(?:\|[^\]]+)?\]\]|#\/(?:essays|notes|workshops)\/([a-zA-Z0-9_-]+)|\/s\/([a-zA-Z0-9_-]+)\.html/g;
     let m;
     while ((m = re.exec(bodyTxt)) !== null) {
       const s = (m[1] || m[2] || m[3] || "").trim();
@@ -714,13 +714,16 @@ function autoCompileBiweeklyDraft() {
   const periodEssays = items.filter(
     (i) => i.type === "essay" && !sentSlugs[i.slug] && (!lastSentDate || i.date >= lastSentDate) && i.date <= cutoffDate
   );
+  const periodWorkshops = items.filter(
+    (i) => i.type === "workshop" && !sentSlugs[i.slug] && (!lastSentDate || i.date >= lastSentDate) && i.date <= cutoffDate
+  );
   const periodNotes = items.filter(
     (i) => i.type === "note" && !sentSlugs[i.slug] && (!lastSentDate || i.date >= lastSentDate) && i.date <= cutoffDate
   );
 
   const nextIssueNum = String(existingRows.length).padStart(2, "0");
   const rangeLabel = lastSentDate ? `${lastSentDate} 後 ～ ${cutoffDate}` : `截至 ${cutoffDate}`;
-  const leadEssay = periodEssays[0];
+  const leadEssay = periodEssays[0] || periodWorkshops[0];
 
   const subject = leadEssay
     ? `${HUB_CONFIG.NEWSLETTER_TITLE} № ${nextIssueNum}：${leadEssay.title}`
@@ -729,7 +732,7 @@ function autoCompileBiweeklyDraft() {
   const lines = [];
   lines.push("週六午安，");
   lines.push("");
-  lines.push(`這封信完整彙整了上期發報後至本期發報前一日（${rangeLabel}）的所有新長文與筆記，與你分享：`);
+  lines.push(`這封信完整彙整了上期發報後至本期發報前一日（${rangeLabel}）的所有新長文、研習紀錄與筆記，與你分享：`);
   lines.push("");
 
   if (periodEssays.length > 0) {
@@ -738,6 +741,16 @@ function autoCompileBiweeklyDraft() {
       lines.push(`${idx + 1}. ▸ ${es.title}（${es.date || ""}）`);
       if (es.summary) lines.push(`   ${es.summary}`);
       lines.push(`   閱讀全文：${HUB_CONFIG.SITE_URL}/s/${es.slug}.html`);
+      lines.push("");
+    });
+  }
+
+  if (periodWorkshops.length > 0) {
+    lines.push(`【低調上課中・研習內容（共 ${periodWorkshops.length} 篇）】`);
+    periodWorkshops.forEach((ws, idx) => {
+      lines.push(`${idx + 1}. ▸ ${ws.title}（${ws.date || ""}）`);
+      if (ws.summary) lines.push(`   ${ws.summary}`);
+      lines.push(`   閱讀研習講義：${HUB_CONFIG.SITE_URL}/s/${ws.slug}.html`);
       lines.push("");
     });
   }
@@ -752,7 +765,7 @@ function autoCompileBiweeklyDraft() {
     lines.push("");
   }
 
-  if (periodEssays.length === 0 && periodNotes.length === 0) {
+  if (periodEssays.length === 0 && periodWorkshops.length === 0 && periodNotes.length === 0) {
     lines.push("（系統檢查：本期時間區間內尚無未發送過的新文章。）");
     lines.push("");
   }
@@ -1708,7 +1721,7 @@ function buildAutoWeeklyNewsletterCandidate() {
     if (st === "sent") {
       if (sentAtRaw === todayStr) alreadySentToday = true;
       if (sentAtRaw && sentAtRaw > lastSentDate) lastSentDate = sentAtRaw;
-      const re = /\[\[([^\]|#]+)(?:\|[^\]]+)?\]\]|#\/(?:essays|notes)\/([a-zA-Z0-9_-]+)|\/s\/([a-zA-Z0-9_-]+)\.html/g;
+      const re = /\[\[([^\]|#]+)(?:\|[^\]]+)?\]\]|#\/(?:essays|notes|workshops)\/([a-zA-Z0-9_-]+)|\/s\/([a-zA-Z0-9_-]+)\.html/g;
       let m;
       while ((m = re.exec(bodyTxt)) !== null) {
         const s = (m[1] || m[2] || m[3] || "").trim();
@@ -1724,6 +1737,9 @@ function buildAutoWeeklyNewsletterCandidate() {
   const unsentEssays = items.filter(
     (i) => i.type === "essay" && i.slug && !sentSlugs[i.slug] && (!lastSentDate || String(i.date || "") >= lastSentDate) && String(i.date || "") <= todayStr
   );
+  const unsentWorkshops = items.filter(
+    (i) => i.type === "workshop" && i.slug && !sentSlugs[i.slug] && (!lastSentDate || String(i.date || "") >= lastSentDate) && String(i.date || "") <= todayStr
+  );
   const unsentNotes = items.filter(
     (i) => i.type === "note" && i.slug && !sentSlugs[i.slug] && (!lastSentDate || String(i.date || "") >= lastSentDate) && String(i.date || "") <= todayStr
   );
@@ -1731,7 +1747,7 @@ function buildAutoWeeklyNewsletterCandidate() {
   const nextIssueInt = maxIssueNo + 1;
   const nextIssueNum = String(nextIssueInt).padStart(2, "0");
   const rangeLabel = lastSentDate ? `${lastSentDate} ～ ${todayStr}` : `截至 ${todayStr}`;
-  const leadItem = unsentEssays[0] || unsentNotes[0];
+  const leadItem = unsentEssays[0] || unsentWorkshops[0] || unsentNotes[0];
   const subject = leadItem
     ? `${HUB_CONFIG.NEWSLETTER_TITLE} № ${nextIssueNum}：${leadItem.title}`
     : `${HUB_CONFIG.NEWSLETTER_TITLE} № ${nextIssueNum}：${rangeLabel} 新內容彙整`;
@@ -1760,17 +1776,20 @@ function buildAutoWeeklyNewsletterCandidate() {
 
   const countParts = [];
   if (unsentEssays.length > 0) countParts.push(`${unsentEssays.length} 篇深度長文`);
+  if (unsentWorkshops.length > 0) countParts.push(`${unsentWorkshops.length} 篇低調上課中`);
   if (unsentNotes.length > 0) countParts.push(`${unsentNotes.length} 則知識筆記`);
-  const countDesc = countParts.join("與") || "近期精選內容";
+  const countDesc = countParts.join("、") || "近期精選內容";
 
+  const secLabels = ["一", "二", "三", "四"];
+  let secIdx = 0;
   const lines = [];
   lines.push(`你好，這是《低調走過》第 ${nextIssueInt} 期每週電子報。`);
   lines.push("");
-  lines.push(`本期彙整了 ${rangeLabel} 期間尚未寄發的 ${countDesc}，與你分享這段時間在數位書齋裡沉澱下來的思考與實作記錄：`);
+  lines.push(`本期彙整了 ${rangeLabel} 期間尚未寄發的 ${countDesc}，與你分享這段時間在數位書齋裡沉澱下來的思考、研習與實作記錄：`);
   lines.push("");
 
   if (unsentEssays.length > 0) {
-    lines.push(`## 一、本期深度長文（共 ${unsentEssays.length} 篇）`);
+    lines.push(`## ${secLabels[secIdx++]}、本期深度長文（共 ${unsentEssays.length} 篇）`);
     lines.push("");
     unsentEssays.forEach((es, idx) => {
       lines.push(`### ${idx + 1}. [[${es.slug}|${es.title}]]（${es.date || ""}）`);
@@ -1782,9 +1801,21 @@ function buildAutoWeeklyNewsletterCandidate() {
     });
   }
 
+  if (unsentWorkshops.length > 0) {
+    lines.push(`## ${secLabels[secIdx++]}、本期低調上課中・研習內容（共 ${unsentWorkshops.length} 篇）`);
+    lines.push("");
+    unsentWorkshops.forEach((ws, idx) => {
+      lines.push(`### ${idx + 1}. [[${ws.slug}|${ws.title}]]（${ws.date || ""}）`);
+      const shortSum = trimSummary(ws.summary, 120);
+      if (shortSum) lines.push(`> ${shortSum}`);
+      lines.push("");
+      lines.push(`→ 點擊閱讀研習講義與紀錄：[[${ws.slug}|前往閱讀全文]]`);
+      lines.push("");
+    });
+  }
+
   if (unsentNotes.length > 0) {
-    const secNum = unsentEssays.length > 0 ? "二" : "一";
-    lines.push(`## ${secNum}、本期知識卡片與筆記（共 ${unsentNotes.length} 則）`);
+    lines.push(`## ${secLabels[secIdx++]}、本期知識卡片與筆記（共 ${unsentNotes.length} 則）`);
     lines.push("");
     // 筆記清單保持連續單行（中間不插空行），確保網站與信件 HTML <ol> 編號連續遞增
     unsentNotes.forEach((n, idx) => {
@@ -1795,8 +1826,7 @@ function buildAutoWeeklyNewsletterCandidate() {
     lines.push("");
   }
 
-  const qSecNum = unsentEssays.length > 0 && unsentNotes.length > 0 ? "三" : unsentEssays.length > 0 || unsentNotes.length > 0 ? "二" : "一";
-  lines.push(`## ${qSecNum}、本週留給你反覆推敲的一個問題`);
+  lines.push(`## ${secLabels[secIdx]}、本週留給你反覆推敲的一個問題`);
   lines.push("");
   lines.push(`> 「${weeklyQuestion}」`);
   lines.push("");
@@ -1841,10 +1871,12 @@ function buildAutoWeeklyNewsletterCandidate() {
     subject: subject,
     summary: summaryText,
     essayCount: unsentEssays.length,
+    workshopCount: unsentWorkshops.length,
     noteCount: unsentNotes.length,
-    totalUnsent: unsentEssays.length + unsentNotes.length,
+    totalUnsent: unsentEssays.length + unsentWorkshops.length + unsentNotes.length,
     activeSubscribers: activeSubCount,
     essays: unsentEssays.map((x) => ({ slug: x.slug, title: x.title, date: x.date })),
+    workshops: unsentWorkshops.map((x) => ({ slug: x.slug, title: x.title, date: x.date })),
     notes: unsentNotes.map((x) => ({ slug: x.slug, title: x.title, date: x.date })),
     bodyText: bodyText,
     rawMd: rawMd
@@ -2224,7 +2256,7 @@ function exportDriveContentAsJson() {
   }
 
   const rootFolder = DriveApp.getFolderById(HUB_CONFIG.DRIVE_CONTENT_FOLDER_ID);
-  const folderMap = { essays: "essay", notes: "note", letters: "letter" };
+  const folderMap = { essays: "essay", notes: "note", workshops: "workshop", letters: "letter" };
   const documents = [];
 
   const subFolders = rootFolder.getFolders();
@@ -3993,9 +4025,11 @@ function ghBuildUpdatedManifest(overrideItem, deletedPath) {
           const fallbackType =
             ovNorm.indexOf("content/notes/") === 0
               ? "note"
-              : ovNorm.indexOf("content/letters/") === 0
-                ? "letter"
-                : "essay";
+              : ovNorm.indexOf("content/workshops/") === 0
+                ? "workshop"
+                : ovNorm.indexOf("content/letters/") === 0
+                  ? "letter"
+                  : "essay";
           filtered.push(ghBuildManifestEntryFromRaw(ovNorm, overrideItem.rawMd, fallbackType));
         }
         filtered.sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
@@ -4011,6 +4045,7 @@ function ghBuildUpdatedManifest(overrideItem, deletedPath) {
   const folders = [
     ["essay", "content/essays"],
     ["note", "content/notes"],
+    ["workshop", "content/workshops"],
     ["letter", "content/letters"]
   ];
   const items = [];
@@ -4063,6 +4098,7 @@ function getOrCreateMaterialsFolderId(folderTarget) {
     backups: "SystemBackups",
     essays: "essays",
     notes: "notes",
+    workshops: "workshops",
     letters: "letters"
   };
   const key = String(folderTarget || "materials").trim().toLowerCase();
@@ -4519,7 +4555,7 @@ function handleStudioCloudApi(payload) {
       }
       const docType = query.type || "essay";
       const slug = query.slug || "";
-      const folder = docType === "essay" ? "essays" : docType === "note" ? "notes" : "letters";
+      const folder = { essay: "essays", note: "notes", workshop: "workshops", letter: "letters" }[docType] || "letters";
       const raw = ghReadTextFile(`content/${folder}/${slug}.md`);
       const parsed = parseMdFrontmatter(raw);
       return jsonResponse({ ok: true, meta: parsed.meta, body: parsed.body });
@@ -4544,7 +4580,7 @@ function handleStudioCloudApi(payload) {
 
       meta.slug = slug;
       meta.type = docType;
-      const folder = docType === "essay" ? "essays" : docType === "note" ? "notes" : "letters";
+      const folder = { essay: "essays", note: "notes", workshop: "workshops", letter: "letters" }[docType] || "letters";
       const targetPath = `content/${folder}/${slug}.md`;
       const rawMd = composeMdWithFrontmatter(meta, body);
 
@@ -4552,7 +4588,7 @@ function handleStudioCloudApi(payload) {
       const oldSlug = String(data.originalSlug || "").trim();
       const oldType = String(data.originalType || docType).trim();
       if (oldSlug && (oldSlug !== slug || oldType !== docType)) {
-        const oldFolder = oldType === "essay" ? "essays" : oldType === "note" ? "notes" : "letters";
+        const oldFolder = { essay: "essays", note: "notes", workshop: "workshops", letter: "letters" }[oldType] || "letters";
         deleteOld = `content/${oldFolder}/${oldSlug}.md`;
       }
 
@@ -4575,7 +4611,7 @@ function handleStudioCloudApi(payload) {
       }
       const docType = query.type || "essay";
       const slug = query.slug || "";
-      const folder = docType === "essay" ? "essays" : docType === "note" ? "notes" : "letters";
+      const folder = { essay: "essays", note: "notes", workshop: "workshops", letter: "letters" }[docType] || "letters";
       const delPath = `content/${folder}/${slug}.md`;
       const manifest = ghBuildUpdatedManifest(undefined, delPath);
       ghAtomicCommit(
