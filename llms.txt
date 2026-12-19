@@ -33,8 +33,6 @@
 - [持續不斷引導與思考](https://deediaoyeh.github.io/personal-site/s/essay-20261125-1.html) (2026-11-25) [自主學習, 思維模型]: 在工作坊中怎麼引導老師做自主學習
 
 ## 知識筆記 (Notes)
-- [20221222中正高中用投資換回人生選擇權](https://deediaoyeh.github.io/personal-site/s/note-20261219-34.html) (2026-12-19) [AI, 研習, 工具應用]: 研習簡報 &nbsp;：從教師的角度思考怎麼進行理財，讓退休生活擁有比較充裕的財務支持，也能擁有更多選擇 互動網頁 &nbsp;：透過互動的方式，掌握研習內⋯
-- [新的自主學習方式啟動中-20261230小港高中](https://deediaoyeh.github.io/personal-site/s/note-20261219-33.html) (2026-12-19) [AI, AI協作, 自主學習, 研習]: 心智圖 (一種AI時代新的學習方法) 學習單 互動網站 試著處理 AI時代的學習 既善用AI也要掌握核心能力 看心智圖 在AI學習歷程中繼續掌握專注力，還有⋯
 - [從 Vibe Coding 到 AI Builder 這是一個重要的轉換](https://deediaoyeh.github.io/personal-site/s/note-20261215-32.html) (2026-12-15) [AI, 工具應用, Antigravity]: 我今天看到一個影片裡面提到從 Vibe Coding 到 AI Builder 的歷程，其中一個非常重要的分野在於說，Vibe Coding 可能是給自己用⋯
 - [不會安裝Github應用？交給AI吧！](https://deediaoyeh.github.io/personal-site/s/note-20261210-31.html) (2026-12-10) [AI, 工具應用]: 有時候有很多 GitHub 的應用並不是直接下載軟體安裝就可以完成，那這個對新手來講會有一點困擾，後來我發現其實你只要把連結丟給 AI，AI 自己就會去幫你⋯
 - [把Notion變成AI第二大腦？為什麼我沒有挑選Obsidian](https://deediaoyeh.github.io/personal-site/s/note-20261210-30.html) (2026-12-10) [AI, 工具應用]: 換一台電腦，AI 就不認識你了？每次重新介紹自己、匯入設定，真的有點累。  前陣子，我寫過到公共圖書館使用 AI 的困擾：現場雖然提供訂閱服務，個人設定與工作脈絡卻得自己帶著走。  今天看到一支影片，讓解法更具體了！作者實際示範如何把個人記憶放進 Notion，透過官方 MCP，讓支援的 AI 工具讀取資料，接續原本的工作。  我推薦這支影片，因為它不只談概念，連操作步驟與注意事項都示範出來，看完就能嘗試。  未來到公圖使用 AI，只要工具支援、現場允許連接，就有機會減少反覆設定的麻煩。  讓記憶跟著自己走，讓 AI 更快進入狀況。值得收藏！
@@ -67,6 +65,10 @@
 - [銀齡的族群需要哪些法律相關知識呢？](https://deediaoyeh.github.io/personal-site/s/note-20261125-3.html) (2026-11-25) [銀齡, 法律, 思維]: 思考銀齡法律需求
 - [Antigravity深度應用-網站設計](https://deediaoyeh.github.io/personal-site/s/note-20261125-2.html) (2026-11-25) [工具應用, 思維, AI, Antigravity]: 深度掌握 AntiGravity 這個工具，然後開始去思考各種應用的可能性，邁向 AI 協作的一小步
 - [這次我把AI當作SA來協作](https://deediaoyeh.github.io/personal-site/s/note-20261125-1.html) (2026-11-25) [AI, 想法, 工具應用, Antigravity]: 開始動手思考跟AI協作各種可能
+
+## 低調上課中 (Workshops)
+- [新的自主學習方式啟動中-20261230小港高中](https://deediaoyeh.github.io/personal-site/s/workshop-20261219-2.html) (2026-12-19) [AI, AI協作, 自主學習, 研習]: 心智圖 (一種AI時代新的學習方法) 學習單 互動網站 試著處理 AI時代的學習 既善用AI也要掌握核心能力 看心智圖 在AI學習歷程中繼續掌握專注力，還有⋯
+- [20221222中正高中用投資換回人生選擇權](https://deediaoyeh.github.io/personal-site/s/workshop-20261219-1.html) (2026-12-19) [AI, 研習, 工具應用]: 研習簡報 &nbsp;：從教師的角度思考怎麼進行理財，讓退休生活擁有比較充裕的財務支持，也能擁有更多選擇 互動網頁 &nbsp;：透過互動的方式，掌握研習內⋯
 
 ## 每週電子報 (Letters)
 - [《低調走過》每週電子報 № 06：今天終於完成 AI 時代的學習課題-學習如何學習](https://deediaoyeh.github.io/personal-site/s/letter-20261219-06.html) (2026-12-19) [每週電子報, 研究整理]: 第 6 期每週電子報，收錄本週深度長文、知識卡片筆記與週末思考提問。
