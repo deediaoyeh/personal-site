@@ -142,6 +142,7 @@
   const TYPE_LABELS = {
     essay: "長文 · Essay",
     note: "筆記 · Note",
+    workshop: "低調上課中 · Workshop",
     letter: "電子報 · Letter"
   };
 
@@ -181,8 +182,8 @@
     return data?.object?.sha || null;
   }
 
-  async function fetchLiveDataFromGitHub(signal) {
-    const sha = await fetchLatestShaFromGitHub(signal);
+  async function fetchLiveDataFromGitHub(signal, knownSha) {
+    const sha = knownSha || (await fetchLatestShaFromGitHub(signal));
     if (!sha) return null;
     const rawBase = `https://raw.githubusercontent.com/${GITHUB_REPO}/${sha}`;
     const [cfgRes, themeRes, manifestRes] = await Promise.all([
@@ -202,13 +203,13 @@
     return { ok: true, sha, rawBase, config, themeCss, manifest };
   }
 
-  async function fetchLiveDataSnapshot() {
+  async function fetchLiveDataSnapshot(knownSha) {
     if (IS_LOCAL_HOST) return null;
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 5000);
     try {
       // 直接透過 GitHub 最新 Commit SHA + 不可變 raw URL 拉取（0 秒快取延遲）
-      const ghSnap = await fetchLiveDataFromGitHub(ctrl.signal);
+      const ghSnap = await fetchLiveDataFromGitHub(ctrl.signal, knownSha);
       if (ghSnap && ghSnap.manifest) return ghSnap;
       return null;
     } catch (_) {
@@ -218,13 +219,16 @@
     }
   }
 
+  let liveCheckInFlight = false;
   async function checkLiveUpdatesSilently() {
-    if (IS_LOCAL_HOST || document.hidden) return;
+    if (IS_LOCAL_HOST || document.hidden || liveCheckInFlight) return;
+    liveCheckInFlight = true;
     try {
       const sha = await fetchLatestShaFromGitHub();
       if (!sha || (state.liveSha && sha === state.liveSha)) return;
 
-      const snap = await fetchLiveDataSnapshot();
+      // 直接複用已取得的 sha，省去重複請求 GitHub ref API
+      const snap = await fetchLiveDataSnapshot(sha);
       if (!snap) return;
       state.liveSha = snap.sha;
       state.liveRawBase = snap.rawBase || null;
@@ -238,11 +242,14 @@
       if (snap.manifest) {
         state.manifest = snap.manifest;
         state.contentCache.clear();
+        writeManifestCache(snap.manifest, snap.config || CONFIG, state.liveSha, state.liveRawBase);
       }
       renderShellChrome();
       await handleRoute(false);
     } catch (_) {
       // 離線或暫時無回應時靜默忽略
+    } finally {
+      liveCheckInFlight = false;
     }
   }
 
@@ -367,8 +374,8 @@
         }
         await handleRoute(true);
       } else {
-        // 已有快取畫面：背景順手檢查同源 manifest 是否有新 build（不阻塞首屏）
-        fetch("./content/manifest.json", { cache: "default" })
+        // 已有快取畫面：背景順手檢查同源 manifest 是否有新 build（不阻塞首屏，略過 CDN 舊快取）
+        fetch(`./content/manifest.json?t=${Date.now()}`, { cache: "no-store" })
           .then((r) => (r.ok ? r.json() : null))
           .then((fresh) => {
             if (fresh && fresh.updatedAt && fresh.updatedAt !== state.manifest?.updatedAt) {
@@ -381,13 +388,16 @@
           .catch(() => {});
       }
 
-      // 2. 公開站點：完全在背景非同步向 GitHub API 檢查最新 Commit，有新文章才無縫更新
+      // 2. 公開站點：背景向 GitHub API 檢查最新 Commit，切回分頁／視窗立即同步、每 15 秒輕量輪詢
       if (!IS_LOCAL_HOST) {
         syncLiveSnapshotInBackground();
         document.addEventListener("visibilitychange", () => {
           if (!document.hidden) checkLiveUpdatesSilently();
         });
-        setInterval(checkLiveUpdatesSilently, 60000);
+        window.addEventListener("focus", () => {
+          if (!document.hidden) checkLiveUpdatesSilently();
+        });
+        setInterval(checkLiveUpdatesSilently, 15000);
       }
     } catch (err) {
       if (renderedFromCache) return;
