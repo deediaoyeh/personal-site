@@ -214,21 +214,23 @@
 }
 
 .sidebar-filter-row {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
 }
 
 .mini-filter {
   appearance: none;
+  flex: 1 1 auto;
   background: transparent;
   border: 1px solid var(--rule);
-  padding: 4px 0;
+  padding: 5px 8px;
   font-family: inherit;
   font-size: 0.76rem;
   color: var(--ink-secondary);
   cursor: pointer;
   border-radius: 2px;
+  white-space: nowrap;
 }
 
 .mini-filter.is-active {
@@ -239,13 +241,14 @@
 
 .new-item-actions {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 5px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
 }
 
 .new-item-actions .studio-btn {
-  padding: 6px 4px;
-  font-size: 0.76rem;
+  padding: 6px 8px;
+  font-size: 0.78rem;
+  white-space: nowrap;
   min-width: 0;
 }
 
@@ -2597,12 +2600,11 @@ a.rank-title:hover {
 }
 
 .new-item-actions .studio-btn {
-  padding: 6px 3px;
-  font-size: 0.74rem;
-  gap: 2px;
+  padding: 6px 8px;
+  font-size: 0.78rem;
+  gap: 3px;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .mode-seg-group {

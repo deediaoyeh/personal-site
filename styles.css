@@ -334,6 +334,7 @@ a.site-marquee-item:hover {
   color: var(--ink-secondary);
   padding: 4px 0;
   position: relative;
+  white-space: nowrap;
   transition: color 0.15s ease;
 }
 
