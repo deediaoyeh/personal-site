@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-20T08:59:10Z",
+  "updatedAt": "2026-12-20T19:36:07+08:00",
   "count": 62,
   "items": [
     {
@@ -27,7 +27,7 @@
       "type": "essay",
       "format": "html",
       "date": "2026-12-20",
-      "readingTime": "6 min",
+      "readingTime": "7 min",
       "summary": "AI 寫好了，我用得順嗎？談談我與 AI 協作開發程式的經驗 一、先讓 AI 透過提問，協助釐清需求 剛開始與 AI 協作開發程式時，我會建議讓 AI 透過⋯",
       "tags": [
         "AI",
