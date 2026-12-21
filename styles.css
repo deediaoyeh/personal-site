@@ -338,6 +338,20 @@ a.site-marquee-item:hover {
   transition: color 0.15s ease;
 }
 
+.pin-badge {
+  display: inline-block;
+  margin-right: 7px;
+  padding: 1px 6px;
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--accent-bronze, #7a5c3e);
+  border: 1px solid var(--accent-bronze, #7a5c3e);
+  border-radius: 2px;
+  vertical-align: middle;
+  line-height: 1.4;
+}
+
 .nav-link:hover,
 .nav-link.is-active {
   color: var(--ink-primary);

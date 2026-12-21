@@ -86,10 +86,14 @@
     return String(b?.slug || "").localeCompare(String(a?.slug || ""), undefined, { numeric: true });
   }
 
-  function sortItems(list, mode) {
+  function sortItems(list, mode, respectPinned = true) {
     const arr = [...(list || [])];
     const stageRank = { evergreen: 3, budding: 2, seedling: 1 };
     arr.sort((a, b) => {
+      if (respectPinned) {
+        const pinDiff = (b?.pinned ? 1 : 0) - (a?.pinned ? 1 : 0);
+        if (pinDiff !== 0) return pinDiff;
+      }
       switch (mode) {
         case "date-asc":
           return -compareDateDesc(a, b);
@@ -821,7 +825,7 @@
 
       ${
         (() => {
-          const allSorted = sortItems(state.manifest.items || [], "date-desc");
+          const allSorted = sortItems(state.manifest.items || [], "date-desc", false);
           const picked = [];
           const usedSlugs = new Set();
           for (const t of ["essay", "note", "workshop", "letter"]) {
@@ -838,7 +842,7 @@
               usedSlugs.add(p.slug);
             }
           }
-          const latestPosts = sortItems(picked, "date-desc");
+          const latestPosts = sortItems(picked, "date-desc", false);
           if (!latestPosts.length) return "";
           const routeMap = { essay: "essays", note: "notes", workshop: "workshops", letter: "letters" };
           const typeLabelMap = { essay: "長文", note: "筆記", workshop: "上課中", letter: "電子報" };
@@ -955,12 +959,16 @@
     });
   }
 
+  function renderPinBadgeHtml(item) {
+    return item && item.pinned ? `<span class="pin-badge mono-label">置頂</span>` : "";
+  }
+
   function renderEssayRowHtml(item, routePrefix = "essays") {
     return `
-      <a href="#/${routePrefix}/${encodeURIComponent(item.slug)}" class="essay-row">
+      <a href="#/${routePrefix}/${encodeURIComponent(item.slug)}" class="essay-row${item.pinned ? " is-pinned" : ""}">
         <span class="meta-date">${escapeHtml(formatDateDot(item.date))}</span>
         <div class="essay-row-main">
-          <h3 class="essay-row-title">${escapeHtml(item.title)}</h3>
+          <h3 class="essay-row-title">${renderPinBadgeHtml(item)}${escapeHtml(item.title)}</h3>
           <p class="essay-row-summary">${escapeHtml(item.summary)}</p>
         </div>
         <span class="essay-row-meta mono-label">${escapeHtml(item.readingTime || "6 min")}</span>
@@ -1118,10 +1126,10 @@
   function renderNoteCardHtml(note) {
     const stageText = STAGE_LABELS[note.stage] || STAGE_LABELS.seedling;
     return `
-      <a href="#/notes/${encodeURIComponent(note.slug)}" class="note-card">
+      <a href="#/notes/${encodeURIComponent(note.slug)}" class="note-card${note.pinned ? " is-pinned" : ""}">
         <div>
           <div class="note-card-top">
-            <span class="note-id mono-label">${escapeHtml(note.noteCode || "NOTE")}</span>
+            <span class="note-id mono-label">${renderPinBadgeHtml(note)}${escapeHtml(note.noteCode || "NOTE")}</span>
             <span class="note-stage" data-stage="${escapeHtml(note.stage || "seedling")}">${escapeHtml(stageText)}</span>
           </div>
           <h3 class="note-card-title">${escapeHtml(note.title)}</h3>
@@ -1172,10 +1180,10 @@
               : letters
                   .map(
                     (item) => `
-            <a href="#/letters/${encodeURIComponent(item.slug)}" class="issue-row">
+            <a href="#/letters/${encodeURIComponent(item.slug)}" class="issue-row${item.pinned ? " is-pinned" : ""}">
               <span class="issue-num">ISSUE № ${escapeHtml(String(item.issue || "01").padStart(2, "0"))}</span>
               <div class="essay-row-main">
-                <h3 class="essay-row-title">${escapeHtml(item.title)}</h3>
+                <h3 class="essay-row-title">${renderPinBadgeHtml(item)}${escapeHtml(item.title)}</h3>
                 <p class="essay-row-summary">${escapeHtml(item.summary)}</p>
               </div>
               <span class="meta-date" style="text-align:right;">${escapeHtml(formatDateDot(item.date))}</span>

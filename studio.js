@@ -177,6 +177,7 @@
       editorMode: state.editorMode || "markdown",
       title: document.getElementById("doc-title")?.value || "",
       type: document.getElementById("doc-type")?.value || "essay",
+      pinned: Boolean(document.getElementById("doc-pinned")?.checked),
       slug: document.getElementById("doc-slug")?.value || "",
       date: document.getElementById("doc-date")?.value || todayStr(),
       tags: document.getElementById("doc-tags")?.value || "",
@@ -262,6 +263,12 @@
         state.docFormat = snap.docFormat || "markdown";
         document.getElementById("doc-title").value = snap.title || "";
         document.getElementById("doc-type").value = snap.type || "essay";
+        const pinnedEl = document.getElementById("doc-pinned");
+        if (pinnedEl) {
+          pinnedEl.checked = Boolean(snap.pinned);
+          const pinLbl = document.getElementById("doc-pinned-label");
+          if (pinLbl) pinLbl.textContent = pinnedEl.checked ? "已置頂" : "置頂";
+        }
         document.getElementById("doc-slug").value = snap.slug || "";
         document.getElementById("doc-date").value = snap.date || todayStr();
         document.getElementById("doc-tags").value = snap.tags || "";
@@ -406,14 +413,22 @@
 
     const typeTag = { essay: "長文", note: "筆記", workshop: "低調上課中", letter: "電子報" };
 
+    // 置頂文章自動排在側邊欄最上方，同為置頂或未置頂則維持日期新到舊
+    filtered.sort((a, b) => {
+      const pinDiff = (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0);
+      if (pinDiff !== 0) return pinDiff;
+      return String(b.date || "").localeCompare(String(a.date || ""));
+    });
+
     listEl.innerHTML = filtered
       .map((item) => {
         const selected =
           item.slug === state.currentDoc.originalSlug && item.type === state.currentDoc.originalType;
         const fmtBadge = item.format === "html" ? " · HTML" : "";
+        const pinBadge = item.pinned ? `<span class="sidebar-pin-badge">置頂</span>` : "";
         return `
           <button type="button" class="sidebar-item ${selected ? "is-selected" : ""}" data-doc-type="${escapeAttr(item.type)}" data-doc-slug="${escapeAttr(item.slug)}">
-            <div class="sidebar-item-meta mono-label">${typeTag[item.type] || item.type} · ${escapeHtml(item.date)}${fmtBadge}</div>
+            <div class="sidebar-item-meta mono-label">${typeTag[item.type] || item.type} · ${escapeHtml(item.date)}${fmtBadge}${pinBadge}</div>
             <div class="sidebar-item-title">${escapeHtml(item.title)}</div>
           </button>
         `;
@@ -542,6 +557,12 @@
     renderAttachedResourcesList();
 
     document.getElementById("doc-summary").value = meta.summary || "";
+    const pinnedEl = document.getElementById("doc-pinned");
+    if (pinnedEl) {
+      pinnedEl.checked = String(meta.pinned || "").trim().toLowerCase() === "true" || meta.pinned === true;
+      const pinLbl = document.getElementById("doc-pinned-label");
+      if (pinLbl) pinLbl.textContent = pinnedEl.checked ? "已置頂" : "置頂";
+    }
     const takeawayEl = document.getElementById("doc-takeaway");
     if (takeawayEl) takeawayEl.value = meta.takeaway || "";
     let loadedFaqs = [];
@@ -595,6 +616,12 @@
     state.attachedResources = [];
     renderAttachedResourcesList();
     document.getElementById("doc-summary").value = "";
+    const pinnedEl = document.getElementById("doc-pinned");
+    if (pinnedEl) {
+      pinnedEl.checked = false;
+      const pinLbl = document.getElementById("doc-pinned-label");
+      if (pinLbl) pinLbl.textContent = "置頂";
+    }
     const takeawayEl = document.getElementById("doc-takeaway");
     if (takeawayEl) takeawayEl.value = "";
     state.docFaqs = [];
@@ -845,6 +872,12 @@
     if (autoLetterBtn) {
       autoLetterBtn.addEventListener("click", autoCompileNewsletterIssue);
     }
+
+    document.getElementById("doc-pinned")?.addEventListener("change", (e) => {
+      const pinLbl = document.getElementById("doc-pinned-label");
+      if (pinLbl) pinLbl.textContent = e.target.checked ? "已置頂" : "置頂";
+      markDirty("content");
+    });
 
     document.getElementById("doc-type").addEventListener("change", (e) => {
       const nextType = e.target.value;
@@ -3500,6 +3533,9 @@
         };
         if (takeawayVal) {
           meta.takeaway = takeawayVal;
+        }
+        if (document.getElementById("doc-pinned")?.checked) {
+          meta.pinned = "true";
         }
         if (cleanedFaqs.length > 0) {
           meta.faqs = JSON.stringify(cleanedFaqs);

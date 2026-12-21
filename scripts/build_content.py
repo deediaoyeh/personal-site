@@ -859,6 +859,8 @@ def build_manifest_and_rss():
                 entry["stage"] = meta["stage"]
             if "noteCode" in meta:
                 entry["noteCode"] = meta["noteCode"]
+            if str(meta.get("pinned", "")).strip().lower() in ("true", "1", "yes"):
+                entry["pinned"] = True
             if meta.get("takeaway", "").strip():
                 entry["takeaway"] = meta["takeaway"].strip()
             parsed_faqs = parse_faqs_meta(meta.get("faqs", ""))

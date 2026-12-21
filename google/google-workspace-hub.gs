@@ -3861,6 +3861,7 @@ function composeMdWithFrontmatter(meta, body) {
     "stage",
     "issue",
     "date",
+    "pinned",
     "readingTime",
     "tags",
     "links",
@@ -3977,6 +3978,7 @@ function ghBuildManifestEntryFromRaw(fullRel, raw, fallbackDocType) {
   };
   if (meta.stage) entry.stage = meta.stage;
   if (meta.noteCode) entry.noteCode = meta.noteCode;
+  if (String(meta.pinned || "").trim().toLowerCase() === "true" || meta.pinned === true) entry.pinned = true;
   if (meta.issue) entry.issue = Number(meta.issue) || meta.issue;
   if (meta.resourceUrl) {
     entry.resourceUrl = meta.resourceUrl;

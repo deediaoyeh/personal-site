@@ -10,6 +10,7 @@
 - 若需引用本站觀點，請標註作者「低調走過」並附上對應文章之原始網址。
 
 ## 深度長文 (Essays)
+- [Antigravity備課思考001-做就對了，記錄下來慢慢修](https://deediaoyeh.github.io/personal-site/s/essay-20261220-22.html) (2026-12-20) [AI, Antigravity, AI協作, 研習]: AI 幫你把程式寫好了，但你真的用得順嗎？  最近我嘗試與 AI 協作開發資產管理程式，先讓它透過提問釐清需求，再製作 HTML 雛形，搭配模擬資料進行測試。  我發現，程式做好之後，最好先用一陣子。把自己的工作流程跑個兩三遍，才會慢慢發現，程式設計與實際需求之間的落差。  遇到陌生的技術就另外請教，碰到權限問題，就打開瀏覽器和 AI 一起做。  不過，當程式越改越多，另一個問題出現了。  我還記得自己改過什麼嗎？萬一改錯了，回得去嗎？  下一次，來談談與 AI 協作時的工作紀錄與版本管理。
 - [今天終於完成 AI 時代的學習課題-學習如何學習](https://deediaoyeh.github.io/personal-site/s/essay-20261216-21.html) (2026-12-16) [AI, AI協作, 思維模型]: 當 AI 越來越強大，我們該如何在協作的過程中，保有自己的核心能力與學習主體性？  我嘗試從「框架、流程、脈絡、範例」八個字切入，結合問題思維、知識思維、系統思維、程序思維與批判思維五項核心能力，重新設計自主學習課程。  透過模組化課程、手寫學習單與互動式網頁，讓學生在真實情境中與 AI 協作，同時保留動手、動腦、自我檢視與反思的機會。  我希望學生在學會使用 AI 的同時，也能學會如何學習，讓 AI 成為提升自身能力的助力，並始終掌握學習的主導權。
 - [讓 AI 走進教學日常：讓學生看見流程，也留下思考](https://deediaoyeh.github.io/personal-site/s/essay-20261212-20.html) (2026-12-12) [AI, 工具應用, 想法, 自主學習, AI協作]: 有了 AI，學生作業更快完成，但我們看得見他的思考嗎？  最近我嘗試把教學串成一條清楚的路：先給學習地圖，再用短段講解搭配立即練習，依學生表現提供支援。卡關時可以問 AI，但任務仍須讓學生動腦。  學習單先手寫，讓思考慢下來；再透過互動網頁重新整理，匯出 PDF 留下成果。最後回到地圖勾選任務，搭配 Exit Ticket 回顧反思。  我想讓學生帶走的，是對自己學習過程的掌握：知道走到哪裡，也看見自己如何思考。
 - [AI 做得太好了，我卻不一定需要](https://deediaoyeh.github.io/personal-site/s/essay-20261212-19.html) (2026-12-12) [AI, 工具應用, 想法]: ChatGPT 幫我設計了一份理財表格，專業到讓我嚇了一跳！但看完之後，我開始懷念自己原來那張簡單的表格。  AI 考慮得鉅細靡遺，光是輸入資料、理解各項數據的變化，就得花上不少時間，還增加了我的認知負荷。  我只是想掌握現金流與投資概況，真的需要這麼精細嗎？  這件事讓我想到，使用 AI 其實也需要自己的「品味」。清楚自己想做什麼，知道什麼值得保留，什麼可以放棄。  AI 越來越厲害，我們反而更需要慢一點。  懂得取捨，才能讓 AI 用起來更輕鬆。
@@ -33,6 +34,7 @@
 - [持續不斷引導與思考](https://deediaoyeh.github.io/personal-site/s/essay-20261125-1.html) (2026-11-25) [自主學習, 思維模型]: 在工作坊中怎麼引導老師做自主學習
 
 ## 知識筆記 (Notes)
+- [標準的程式撰寫方法做出來的內容似乎不是很理想](https://deediaoyeh.github.io/personal-site/s/note-20261220-31.html) (2026-12-20) [AI, Antigravity, 想法]: 昨天依據這篇文章寫出來的五個步驟照著做做看，結果沒想到 實際做出來的內容並不如想像中來的精準。 而且在那過程中會有很多如果沒有一些程式基礎的人可能答不出來的⋯
 - [從 Vibe Coding 到 AI Builder 這是一個重要的轉換](https://deediaoyeh.github.io/personal-site/s/note-20261215-32.html) (2026-12-15) [AI, 工具應用, Antigravity]: 我今天看到一個影片裡面提到從 Vibe Coding 到 AI Builder 的歷程，其中一個非常重要的分野在於說，Vibe Coding 可能是給自己用⋯
 - [不會安裝Github應用？交給AI吧！](https://deediaoyeh.github.io/personal-site/s/note-20261210-31.html) (2026-12-10) [AI, 工具應用]: 有時候有很多 GitHub 的應用並不是直接下載軟體安裝就可以完成，那這個對新手來講會有一點困擾，後來我發現其實你只要把連結丟給 AI，AI 自己就會去幫你⋯
 - [把Notion變成AI第二大腦？為什麼我沒有挑選Obsidian](https://deediaoyeh.github.io/personal-site/s/note-20261210-30.html) (2026-12-10) [AI, 工具應用]: 換一台電腦，AI 就不認識你了？每次重新介紹自己、匯入設定，真的有點累。  前陣子，我寫過到公共圖書館使用 AI 的困擾：現場雖然提供訂閱服務，個人設定與工作脈絡卻得自己帶著走。  今天看到一支影片，讓解法更具體了！作者實際示範如何把個人記憶放進 Notion，透過官方 MCP，讓支援的 AI 工具讀取資料，接續原本的工作。  我推薦這支影片，因為它不只談概念，連操作步驟與注意事項都示範出來，看完就能嘗試。  未來到公圖使用 AI，只要工具支援、現場允許連接，就有機會減少反覆設定的麻煩。  讓記憶跟著自己走，讓 AI 更快進入狀況。值得收藏！
@@ -45,7 +47,6 @@
 - [看來要隨時把 AI 使用的設定帶著走了（包含解決方案PDF）](https://deediaoyeh.github.io/personal-site/s/note-20261205-23.html) (2026-12-05) [AI, Antigravity]: 早上看到一則新聞 出處 Google AI Pro 的家庭方案有重大異動，即日其「家庭成員」依然可以共用 Gemini 網站的 AI 額度，但是不再共享 A⋯
 - [Antigravity和Codex的小比較以及一些教新手寫程式的規劃](https://deediaoyeh.github.io/personal-site/s/note-20261204-22.html) (2026-12-04) [Antigravity, AI, 工具應用]: 我試著用這兩個工具去寫網頁，在網頁的精美程度還有跟其他網站的認證部分，到底有什麼樣的差異
 - [Antigravity 學習資源](https://deediaoyeh.github.io/personal-site/s/note-20261204-21.html) (2026-12-04) [AI, Antigravity]: 有人私訊問我，Antigravity 有什麼學習資源，我跟他說可以看看書或是 YouTube，或者可以看看下面的相關資源
-- [20261202中山大學師培-AI輔助教學設計](https://deediaoyeh.github.io/personal-site/s/note-20261203-20.html) (2026-12-03) [AI, 工具應用, 研習, AI協作]: 這是第四次上這個課程，每次上完之後都會有一些調整，對AI輔助教學設計有興趣的人可以參考一下
 - [Antigravity研習簡報（附贈PDF檔案）](https://deediaoyeh.github.io/personal-site/s/note-20261203-19.html) (2026-12-03) [Antigravity, 專題]: 讓老師實際操作 Antigravity 完成一個作品之後，慢慢地從回溯整個歷程，瞭解設計程式需要注意的相關事項
 - [Google應用整合，現在我說了算](https://deediaoyeh.github.io/personal-site/s/note-20261203-18.html) (2026-12-03) [想法, 研究整理, Antigravity]: 最近對於 Google 應用的整合，越來越能夠得心應手，而且寫程式的時候，整合度也變得特別高
 - [根據我的實測，Antigravity 寫一些小程式不用太大算力](https://deediaoyeh.github.io/personal-site/s/note-20261203-17.html) (2026-12-03) [AI, 工具應用, Antigravity]: 用Hydrogen cover大部分應用
@@ -66,8 +67,9 @@
 - [這次我把AI當作SA來協作](https://deediaoyeh.github.io/personal-site/s/note-20261125-1.html) (2026-11-25) [AI, 想法, 工具應用, Antigravity]: 開始動手思考跟AI協作各種可能
 
 ## 低調上課中 (Workshops)
-- [新的自主學習方式啟動中-20261230小港高中](https://deediaoyeh.github.io/personal-site/s/workshop-20261219-2.html) (2026-12-19) [AI, AI協作, 自主學習, 研習]: 心智圖 (一種AI時代新的學習方法) 學習單 互動網站 試著處理 AI時代的學習 既善用AI也要掌握核心能力 看心智圖 在AI學習歷程中繼續掌握專注力，還有⋯
+- [20261230小港高中-新的自主學習方式啟動中](https://deediaoyeh.github.io/personal-site/s/workshop-20261219-2.html) (2026-12-19) [AI, AI協作, 自主學習, 研習]: 心智圖 (一種AI時代新的學習方法) 學習單 互動網站 試著處理 AI時代的學習 既善用AI也要掌握核心能力 看心智圖 在AI學習歷程中繼續掌握專注力，還有⋯
 - [20221222中正高中用投資換回人生選擇權](https://deediaoyeh.github.io/personal-site/s/workshop-20261219-1.html) (2026-12-19) [AI, 研習, 工具應用]: 研習簡報 &nbsp;：從教師的角度思考怎麼進行理財，讓退休生活擁有比較充裕的財務支持，也能擁有更多選擇 互動網頁 &nbsp;：透過互動的方式，掌握研習內⋯
+- [20261202中山大學師培-AI輔助教學設計](https://deediaoyeh.github.io/personal-site/s/workshop-20261203-4.html) (2026-12-03) [AI, 工具應用, 研習, AI協作]: 這是第四次上這個課程，每次上完之後都會有一些調整，對AI輔助教學設計有興趣的人可以參考一下
 - [2027研習規劃-這次我們來寫程式](https://deediaoyeh.github.io/personal-site/s/workshop-20261202-3.html) (2026-12-02) [AI, 研究整理, 研習, Antigravity]: Antigravity實作，帶小白打怪
 
 ## 每週電子報 (Letters)

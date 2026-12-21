@@ -2607,6 +2607,62 @@ a.rank-title:hover {
   white-space: nowrap;
 }
 
+.type-and-pin-row {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.type-and-pin-row .studio-field-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.pin-toggle-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 11px;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background: var(--bg-paper);
+  color: var(--ink-secondary);
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.pin-toggle-pill:hover {
+  border-color: var(--ink-primary);
+  color: var(--ink-primary);
+}
+
+.pin-toggle-pill input[type="checkbox"] {
+  accent-color: var(--ink-primary);
+  margin: 0;
+  cursor: pointer;
+}
+
+.pin-toggle-pill:has(input:checked) {
+  background: var(--ink-primary);
+  border-color: var(--ink-primary);
+  color: var(--bg-paper);
+}
+
+.sidebar-pin-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 5px;
+  font-size: 0.66rem;
+  border: 1px solid var(--accent-bronze, #8a6d4b);
+  color: var(--accent-bronze, #8a6d4b);
+  border-radius: 2px;
+  vertical-align: middle;
+}
+
 .mode-seg-group {
   flex-wrap: wrap;
   max-width: 100%;

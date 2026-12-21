@@ -724,7 +724,7 @@ def compose_markdown(meta: dict, body: str) -> str:
     body = normalize_local_asset_urls(body)
     ordered_keys = [
         "title", "slug", "type", "format", "noteCode", "stage",
-        "issue", "date", "readingTime", "tags", "links",
+        "issue", "date", "pinned", "readingTime", "tags", "links",
         "resourceLabel", "resourceUrl", "resources", "summary",
         "takeaway", "faqs",
     ]
