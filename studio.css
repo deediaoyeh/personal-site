@@ -2663,6 +2663,51 @@ a.rank-title:hover {
   vertical-align: middle;
 }
 
+.sidebar-item-wrap {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  border-bottom: 1px solid var(--rule);
+}
+
+.sidebar-item-wrap .sidebar-item {
+  flex: 1 1 auto;
+  min-width: 0;
+  border-bottom: none;
+}
+
+.sidebar-quick-pin {
+  appearance: none;
+  flex: 0 0 auto;
+  width: 34px;
+  border: none;
+  border-left: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 0.72rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.45;
+  transition: opacity 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.sidebar-item-wrap:hover .sidebar-quick-pin,
+.sidebar-quick-pin.is-pinned {
+  opacity: 1;
+}
+
+.sidebar-quick-pin:hover {
+  background: var(--bg-soft, #f0ebe1);
+  color: var(--ink-primary);
+}
+
+.sidebar-quick-pin.is-pinned {
+  color: var(--accent-bronze, #7a5c3e);
+  font-weight: 600;
+}
+
 .mode-seg-group {
   flex-wrap: wrap;
   max-width: 100%;

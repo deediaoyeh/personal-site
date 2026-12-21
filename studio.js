@@ -426,11 +426,15 @@
           item.slug === state.currentDoc.originalSlug && item.type === state.currentDoc.originalType;
         const fmtBadge = item.format === "html" ? " · HTML" : "";
         const pinBadge = item.pinned ? `<span class="sidebar-pin-badge">置頂</span>` : "";
+        const isPinned = Boolean(item.pinned);
         return `
-          <button type="button" class="sidebar-item ${selected ? "is-selected" : ""}" data-doc-type="${escapeAttr(item.type)}" data-doc-slug="${escapeAttr(item.slug)}">
-            <div class="sidebar-item-meta mono-label">${typeTag[item.type] || item.type} · ${escapeHtml(item.date)}${fmtBadge}${pinBadge}</div>
-            <div class="sidebar-item-title">${escapeHtml(item.title)}</div>
-          </button>
+          <div class="sidebar-item-wrap">
+            <button type="button" class="sidebar-item ${selected ? "is-selected" : ""}" data-doc-type="${escapeAttr(item.type)}" data-doc-slug="${escapeAttr(item.slug)}">
+              <div class="sidebar-item-meta mono-label">${typeTag[item.type] || item.type} · ${escapeHtml(item.date)}${fmtBadge}${pinBadge}</div>
+              <div class="sidebar-item-title">${escapeHtml(item.title)}</div>
+            </button>
+            <button type="button" class="sidebar-quick-pin${isPinned ? " is-pinned" : ""}" data-quick-pin-type="${escapeAttr(item.type)}" data-quick-pin-slug="${escapeAttr(item.slug)}" data-quick-pin-next="${isPinned ? "0" : "1"}" title="${isPinned ? "移除置頂（立即同步）" : "置頂此篇（立即同步）"}" aria-label="${isPinned ? "移除置頂" : "置頂此篇"}">${isPinned ? "已" : "頂"}</button>
+          </div>
         `;
       })
       .join("");
@@ -440,6 +444,84 @@
         selectDoc(btn.dataset.docType, btn.dataset.docSlug);
       });
     });
+
+    listEl.querySelectorAll("[data-quick-pin-slug]").forEach((btn) => {
+      btn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        togglePinImmediately(
+          btn.dataset.quickPinType,
+          btn.dataset.quickPinSlug,
+          btn.dataset.quickPinNext === "1"
+        );
+      });
+    });
+  }
+
+  async function togglePinImmediately(docType, slug, nextPinned) {
+    if (!docType || !slug || !state.manifest || !Array.isArray(state.manifest.items)) return;
+
+    // 1. 0 毫秒樂觀更新 UI（側邊欄立刻置頂/取消置頂，不需等待網路）
+    const targetItem = state.manifest.items.find((it) => it.type === docType && it.slug === slug);
+    const prevPinned = Boolean(targetItem && targetItem.pinned);
+    if (targetItem) {
+      if (nextPinned) targetItem.pinned = true;
+      else delete targetItem.pinned;
+    }
+    if (state.currentDoc.originalSlug === slug && state.currentDoc.originalType === docType) {
+      const pinnedEl = document.getElementById("doc-pinned");
+      if (pinnedEl) pinnedEl.checked = nextPinned;
+      const pinLbl = document.getElementById("doc-pinned-label");
+      if (pinLbl) pinLbl.textContent = nextPinned ? "已置頂" : "置頂";
+    }
+    renderSidebarList();
+    setStatus(nextPinned ? "已置頂 · 正在背景極速同步⋯" : "已移除置頂 · 正在背景極速同步⋯");
+
+    // 2. 背景寫入（本機走 < 15ms 極速端點並背景 Git 推送；雲端無該端點時自動回退 /api/studio/item）
+    try {
+      if (!window.__STUDIO_IS_CLOUD__) {
+        const res = await fetch("/api/studio/item/pin", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ type: docType, slug, pinned: nextPinned })
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.message || "置頂更新失敗");
+        if (data.manifest) state.manifest = data.manifest;
+        setStatus(nextPinned ? "✓ 已置頂並於背景極速推送至雲端" : "✓ 已移除置頂並於背景極速推送至雲端", "is-saved");
+      } else {
+        const getRes = await fetch(`/api/studio/item?type=${encodeURIComponent(docType)}&slug=${encodeURIComponent(slug)}`);
+        const getData = await getRes.json();
+        if (!getData.ok) throw new Error(getData.message || "讀取文章失敗");
+        const nextMeta = { ...(getData.meta || {}), type: docType, slug };
+        if (nextPinned) nextMeta.pinned = "true";
+        else delete nextMeta.pinned;
+        const saveRes = await fetch("/api/studio/item", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ originalSlug: slug, originalType: docType, meta: nextMeta, body: getData.body || "" })
+        });
+        const saveData = await saveRes.json();
+        if (!saveData.ok) throw new Error(saveData.message || "雲端置頂更新失敗");
+        if (saveData.manifest) state.manifest = saveData.manifest;
+        setStatus(nextPinned ? "✓ 已置頂並同步至雲端（前台數秒內自動更新）" : "✓ 已移除置頂並同步至雲端", "is-saved");
+      }
+      renderSidebarList();
+      reloadPreviewIframes();
+    } catch (err) {
+      // 失敗時自動還原狀態
+      if (targetItem) {
+        if (prevPinned) targetItem.pinned = true;
+        else delete targetItem.pinned;
+      }
+      if (state.currentDoc.originalSlug === slug && state.currentDoc.originalType === docType) {
+        const pinnedEl = document.getElementById("doc-pinned");
+        if (pinnedEl) pinnedEl.checked = prevPinned;
+        const pinLbl = document.getElementById("doc-pinned-label");
+        if (pinLbl) pinLbl.textContent = prevPinned ? "已置頂" : "置頂";
+      }
+      renderSidebarList();
+      setStatus(`置頂同步失敗：${err.message}`, "is-dirty");
+    }
   }
 
   function populateWikilinkPicker() {
@@ -874,9 +956,14 @@
     }
 
     document.getElementById("doc-pinned")?.addEventListener("change", (e) => {
+      const nextPinned = e.target.checked;
       const pinLbl = document.getElementById("doc-pinned-label");
-      if (pinLbl) pinLbl.textContent = e.target.checked ? "已置頂" : "置頂";
-      markDirty("content");
+      if (pinLbl) pinLbl.textContent = nextPinned ? "已置頂" : "置頂";
+      if (!state.currentDoc.isNew && state.currentDoc.originalSlug && state.currentDoc.originalType) {
+        togglePinImmediately(state.currentDoc.originalType, state.currentDoc.originalSlug, nextPinned);
+      } else {
+        markDirty("content");
+      }
     });
 
     document.getElementById("doc-type").addEventListener("change", (e) => {

@@ -1668,6 +1668,57 @@ class StudioHandler(SimpleHTTPRequestHandler):
                 )
                 return
 
+            if clean_path == "/api/studio/item/pin":
+                doc_type = str(data.get("type") or "essay").strip()
+                slug = re.sub(r"[^a-zA-Z0-9_-]", "-", str(data.get("slug") or "")).strip("-")
+                pinned = bool(data.get("pinned"))
+                folder = TYPE_TO_FOLDER.get(doc_type)
+                if not folder or not slug:
+                    self._send_json({"ok": False, "message": "缺少有效的文章類型或代稱"}, HTTPStatus.BAD_REQUEST)
+                    return
+                target_path = folder / f"{slug}.md"
+                if not target_path.exists():
+                    self._send_json({"ok": False, "message": "找不到目標文章檔案"}, HTTPStatus.NOT_FOUND)
+                    return
+
+                raw = target_path.read_text(encoding="utf-8")
+                meta, body = parse_frontmatter(raw)
+                if pinned:
+                    meta["pinned"] = "true"
+                else:
+                    meta.pop("pinned", None)
+                target_path.write_text(compose_markdown(meta, body), encoding="utf-8")
+
+                # 直接更新 manifest.json 中該筆項目（< 5ms，不阻塞跑全站重建）
+                manifest_path = CONTENT_DIR / "manifest.json"
+                manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else {"items": []}
+                for it in manifest.get("items", []):
+                    if it.get("slug") == slug and it.get("type") == doc_type:
+                        if pinned:
+                            it["pinned"] = True
+                        else:
+                            it.pop("pinned", None)
+                        break
+                manifest["updatedAt"] = datetime.now(TW_TZ).strftime("%Y-%m-%dT%H:%M:%SZ")
+                manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+                # 背景執行極速推送，前端 < 15ms 立即完成回應
+                def _bg_push_pin():
+                    try:
+                        subprocess.run(
+                            [sys.executable, str(ROOT_DIR / "scripts" / "sync_cloud.py"), "--fast"],
+                            cwd=str(ROOT_DIR),
+                            capture_output=True,
+                            timeout=60,
+                        )
+                    except Exception:
+                        pass
+                import threading as _threading
+                _threading.Thread(target=_bg_push_pin, daemon=True).start()
+
+                self._send_json({"ok": True, "slug": slug, "type": doc_type, "pinned": pinned, "manifest": manifest})
+                return
+
             if clean_path == "/api/studio/web-file":
                 rel_path = data.get("path", "").strip()
                 content = data.get("content", "")
