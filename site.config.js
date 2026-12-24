@@ -47,17 +47,15 @@ window.SITE_CONFIG = {
   },
   "about": {
     "headline": "每年，我都想找些不同的議題來研究",
-    "paragraphs": [],
+    "paragraphs": [
+      "退休教師、學習科技學習者"
+    ],
     "principles": [],
     "nowUpdated": "2026 年 11 月",
     "nowItems": [
       {
         "label": "正在研究",
-        "text": "關於銀齡族群的法律問題"
-      },
-      {
-        "label": "正在閱讀",
-        "text": "銀齡心理學"
+        "text": "學習如何學習、Antigravity"
       },
       {
         "label": "零碎工作",
