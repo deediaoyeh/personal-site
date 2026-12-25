@@ -113,6 +113,7 @@ def strip_to_plain_text(body: str) -> str:
     txt = re.sub(r"<script[\s\S]*?</script>", " ", body, flags=re.I)
     txt = re.sub(r"<style[\s\S]*?</style>", " ", txt, flags=re.I)
     txt = re.sub(r"<[^>]+>", " ", txt)
+    txt = txt.replace("&nbsp;", " ").replace("&#160;", " ")
     txt = re.sub(r"!\[([^\]]*)\]\([^)]+\)", r" \1 ", txt)
     txt = re.sub(r"\[([^\]]+)\]\([^)]+\)", r" \1 ", txt)
     txt = re.sub(r"\[\[([^\]|]+)(?:\|([^\]]+))?\]\]", lambda m: f" {m.group(2) or m.group(1)} ", txt)

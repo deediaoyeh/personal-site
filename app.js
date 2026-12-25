@@ -884,7 +884,7 @@
           <a href="#/essays" class="section-all-link">瀏覽全部 ${essays.length} 篇 →</a>
         </div>
         <div class="essay-list">
-          ${featuredEssays.map(renderEssayRowHtml).join("")}
+          ${featuredEssays.map((it) => renderEssayRowHtml(it, "essays")).join("")}
         </div>
       </section>
 
@@ -941,7 +941,7 @@
       ${renderSortBarHtml("essay", state.essaySort, filtered.length)}
 
       <div class="essay-list">
-        ${filtered.map(renderEssayRowHtml).join("")}
+        ${filtered.map((it) => renderEssayRowHtml(it, "essays")).join("")}
       </div>
     `;
 
@@ -964,12 +964,14 @@
   }
 
   function renderEssayRowHtml(item, routePrefix = "essays") {
+    const safePrefix = typeof routePrefix === "string" && routePrefix ? routePrefix : "essays";
+    const cleanSummary = String(item.summary || "").replace(/&nbsp;/gi, " ").trim();
     return `
-      <a href="#/${routePrefix}/${encodeURIComponent(item.slug)}" class="essay-row${item.pinned ? " is-pinned" : ""}">
+      <a href="#/${safePrefix}/${encodeURIComponent(item.slug)}" class="essay-row${item.pinned ? " is-pinned" : ""}">
         <span class="meta-date">${escapeHtml(formatDateDot(item.date))}</span>
         <div class="essay-row-main">
           <h3 class="essay-row-title">${renderPinBadgeHtml(item)}${escapeHtml(item.title)}</h3>
-          <p class="essay-row-summary">${escapeHtml(item.summary)}</p>
+          <p class="essay-row-summary">${escapeHtml(cleanSummary)}</p>
         </div>
         <span class="essay-row-meta mono-label">${escapeHtml(item.readingTime || "6 min")}</span>
       </a>

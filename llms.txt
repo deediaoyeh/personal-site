@@ -35,6 +35,7 @@
 - [持續不斷引導與思考](https://deediaoyeh.github.io/personal-site/s/essay-20261125-1.html) (2026-11-25) [自主學習, 思維模型]: 在工作坊中怎麼引導老師做自主學習
 
 ## 知識筆記 (Notes)
+- [AI 很適合拿來當作引導學生系統學習的工具](https://deediaoyeh.github.io/personal-site/s/note-20261225-33.html) (2026-12-25) [AI, 自主學習, 工具應用]: 受到台大李宏毅教授公開作業檢核標準，讓學生繳交前自行檢驗成果的啟發，我想，這樣的做法也能運用在自主學習上。  對於已具備自主學習能力的學生，可以透過 AI 協助檢核 SMART 目標、盤點學習起點、檢視知識架構、完善 OGSM 計畫、釐清執行困境與引導學習省思。  讓學生先自主思考，再透過 AI 提供系統性的建議，發現思考盲點，同時保有學習的主導權。
 - [Antigravity備課思考002-不會寫程式的人如何透過工具寫出APP](https://deediaoyeh.github.io/personal-site/s/note-20261222-32.html) (2026-12-22) [AI, Antigravity, 工具應用, 想法]: 這篇雖然是短文卻相當重要。因為我要介紹的影片，將探討一個完全不會寫程式的人，是如何完成寫程式這項任務的。他從一般人的角度去思考，但是他的工作方法裡面又有貼近⋯
 - [標準的程式撰寫方法做出來的內容似乎不是很理想](https://deediaoyeh.github.io/personal-site/s/note-20261220-31.html) (2026-12-20) [AI, Antigravity, 想法]: 昨天依據這篇文章寫出來的五個步驟照著做做看，結果沒想到 實際做出來的內容並不如想像中來的精準。 而且在那過程中會有很多如果沒有一些程式基礎的人可能答不出來的⋯
 - [從 Vibe Coding 到 AI Builder 這是一個重要的轉換](https://deediaoyeh.github.io/personal-site/s/note-20261215-32.html) (2026-12-15) [AI, 工具應用, Antigravity]: 我今天看到一個影片裡面提到從 Vibe Coding 到 AI Builder 的歷程，其中一個非常重要的分野在於說，Vibe Coding 可能是給自己用⋯
