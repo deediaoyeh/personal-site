@@ -1141,7 +1141,7 @@
       });
     });
 
-    // 雙向連結插入器（同時支援 Markdown 與 HTML 模式）
+    // 真正雙向連結插入器：在目前文章 A 插入 [[B|B標題]] 的同時，自動背景回寫反向連結 [[A|A標題]] 至文章 B
     document.getElementById("insert-wikilink-select").addEventListener("change", (e) => {
       const val = e.target.value;
       if (!val) return;
@@ -1154,9 +1154,98 @@
         insertAtCursor(document.getElementById("doc-body"), val);
       }
       e.target.value = "";
-      markDirty();
+      markDirty("content");
       renderLiveContentPreview();
+
+      const m = val.match(/^\[\[([^\]|]+)(?:\|([^\]]+))?\]\]$/);
+      if (m) {
+        const targetSlug = m[1].trim();
+        const targetTitle = (m[2] || targetSlug).trim();
+        ensureReverseWikilink(targetSlug, targetTitle);
+      }
     });
+
+    async function ensureReverseWikilink(targetSlug, targetTitle) {
+      const currentSlug = (document.getElementById("doc-slug")?.value || state.currentDoc.originalSlug || "").trim();
+      const currentTitle = (document.getElementById("doc-title")?.value || currentSlug).trim();
+      if (!currentSlug || !targetSlug || currentSlug === targetSlug) return;
+
+      const targetItem = (state.manifest?.items || []).find((i) => i.slug === targetSlug);
+      if (!targetItem || !targetItem.type) return;
+
+      setStatus(`已插入連結 · 正在自動於〈${targetTitle}〉建立反向連結⋯`);
+      try {
+        const getRes = await fetch(
+          `/api/studio/item?type=${encodeURIComponent(targetItem.type)}&slug=${encodeURIComponent(targetSlug)}`
+        );
+        const getData = await getRes.json();
+        if (!getData.ok) throw new Error(getData.message || "無法讀取目標文章");
+
+        const meta = { ...(getData.meta || {}), type: targetItem.type, slug: targetSlug };
+        let body = String(getData.body || "");
+        const backToken = `[[${currentSlug}|${currentTitle}]]`;
+
+        // 1. 補齊目標文章 frontmatter links（去重）
+        const existingLinks = String(meta.links || "")
+          .split(/[,，、]+/)
+          .map((s) => s.trim())
+          .filter(Boolean);
+        let metaChanged = false;
+        if (!existingLinks.includes(currentSlug)) {
+          existingLinks.push(currentSlug);
+          meta.links = existingLinks.join(", ");
+          metaChanged = true;
+        }
+
+        // 2. 若目標文章內文尚未包含指向 currentSlug 的雙向連結，於文末優雅補上
+        const escapedSlug = currentSlug.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const hasBacklink = new RegExp(`\\[\\[${escapedSlug}(?:\\||\\]\\])`).test(body);
+        let bodyChanged = false;
+        if (!hasBacklink) {
+          const isHtmlDoc = String(meta.format || targetItem.format || "markdown").toLowerCase() === "html";
+          if (isHtmlDoc) {
+            if (/<p[^>]*class=["'][^"']*auto-backlink[^"']*["'][^>]*>[\s\S]*?<\/p>/i.test(body)) {
+              body = body.replace(
+                /(<p[^>]*class=["'][^"']*auto-backlink[^"']*["'][^>]*>[\s\S]*?)(<\/p>)/i,
+                `$1、${backToken}$2`
+              );
+            } else {
+              body = `${body.trimEnd()}\n<p class="auto-backlink">雙向關聯：${backToken}</p>\n`;
+            }
+          } else {
+            if (/^雙向關聯：.+$/m.test(body)) {
+              body = body.replace(/^(雙向關聯：.+)$/m, `$1、${backToken}`);
+            } else {
+              body = `${body.trimEnd()}\n\n雙向關聯：${backToken}\n`;
+            }
+          }
+          bodyChanged = true;
+        }
+
+        if (!metaChanged && !bodyChanged) {
+          setStatus(`✓ 〈${targetTitle}〉原本已存在指向本篇的反向連結`, "is-saved");
+          return;
+        }
+
+        const saveRes = await fetch("/api/studio/item", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            originalSlug: targetSlug,
+            originalType: targetItem.type,
+            meta,
+            body
+          })
+        });
+        const saveData = await saveRes.json();
+        if (!saveData.ok) throw new Error(saveData.message || "寫入反向連結失敗");
+
+        if (saveData.manifest) state.manifest = saveData.manifest;
+        setStatus(`✓ 已一次建立雙向連結：本篇 ↔ 〈${targetTitle}〉（請記得按 ⌘S 儲存本篇）`, "is-saved");
+      } catch (err) {
+        setStatus(`已插入單向連結，但回寫〈${targetTitle}〉失敗：${err.message}`, "is-dirty");
+      }
+    }
 
     document.getElementById("delete-doc-btn").addEventListener("click", async () => {
       if (!state.currentDoc.originalSlug) {
