@@ -640,7 +640,7 @@ function handleConfirmSubscribe(email, token) {
   return HtmlService.createHtmlOutput(
     '<div style="font-family:Georgia,serif;max-width:500px;margin:80px auto;padding:36px;background:#f5f2eb;border:1px solid #d6d1c7;color:#1d1c19;line-height:1.85;">' +
       '<h2 style="font-weight:500;margin-top:0;color:#485643;">✓ 訂閱確認成功！</h2>' +
-      `<p>謝謝你正式訂閱${HUB_CONFIG.NEWSLETTER_TITLE}。我們每週六中午 12:00 信箱見。</p>` +
+      `<p>謝謝你正式訂閱${HUB_CONFIG.NEWSLETTER_TITLE}。我們每兩週週六中午 12:00 信箱見。</p>` +
       `<p><a href="${HUB_CONFIG.SITE_URL}" style="color:#6e5039;">← 返回《低調走過》個人網站</a></p>` +
       "</div>"
   );
@@ -1902,6 +1902,15 @@ function processAutoWeeklySaturdayNewsletter() {
   }
 
   const props = PropertiesService.getScriptProperties();
+  // 每兩週一次（雙週制）：距上次自動發報未滿 11 天（週五預覽未滿 10 天）時自動略過輪空週
+  const lastAutoSentStr = props.getProperty("AUTO_WEEKLY_LAST_SENT_DATE") || "";
+  if (lastAutoSentStr) {
+    const daysSinceLast = (Date.parse(`${todayStr}T00:00:00Z`) - Date.parse(`${lastAutoSentStr}T00:00:00Z`)) / 86400000;
+    const minGapDays = isFridayPreviewWindow ? 10 : 11;
+    if (!isNaN(daysSinceLast) && daysSinceLast >= 0 && daysSinceLast < minGapDays) {
+      return { ran: false, reason: "biweekly_off_week", daysSinceLast: daysSinceLast };
+    }
+  }
   if (isFridayPreviewWindow && props.getProperty("AUTO_WEEKLY_PREVIEW_DATE") === todayStr) {
     return { ran: false, reason: "already_previewed_today" };
   }

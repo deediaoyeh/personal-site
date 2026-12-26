@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-target-route="../#/essays/essay-20261226-26">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; object-src 'none'; base-uri 'self'" />
+  <title>Antigravity備課思考005-加入4步需求探索法與PRD.md範例 · 低調走過</title>
+  <meta name="description" content="當老師面對一個不熟悉的主題，連自己想做什麼都還說不清楚時，該如何請 AI 協助開發互動式網頁？  這次在規劃數位健康網頁實作課程時，跟 AI 討論出一個「4 步需求探索法」：從教學痛點出發、參考兩個標竿工具、透過 AI 補充領域知識與選擇題訪談，最後進行三題自我檢核。  第一次課程的重點，就是希望老師能透過這個框架，將需求整理成一份 PRD.md 文件，釐清使用對象、操作流程、功能範圍、隱私與驗收標準。  我希望老師能改變以往想到哪裡、做到哪裡的習慣，先把整體架構說清楚，再逐步填入細節，養成系統化思考的能力。（深度長文 · 15 min）" />
+  <meta name="author" content="低調走過" />
+  <link rel="canonical" href="https://deediaoyeh.github.io/personal-site/s/essay-20261226-26.html" />
+  <link rel="alternate" type="application/rss+xml" title="RSS Feed" href="../rss.xml" />
+  <link rel="alternate" type="text/plain" title="LLMs.txt" href="../llms.txt" />
+  <meta property="og:locale" content="zh_TW" />
+  <meta property="og:site_name" content="低調走過 · Field Notes &amp; Essays" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Antigravity備課思考005-加入4步需求探索法與PRD.md範例" />
+  <meta property="og:description" content="當老師面對一個不熟悉的主題，連自己想做什麼都還說不清楚時，該如何請 AI 協助開發互動式網頁？  這次在規劃數位健康網頁實作課程時，跟 AI 討論出一個「4 步需求探索法」：從教學痛點出發、參考兩個標竿工具、透過 AI 補充領域知識與選擇題訪談，最後進行三題自我檢核。  第一次課程的重點，就是希望老師能透過這個框架，將需求整理成一份 PRD.md 文件，釐清使用對象、操作流程、功能範圍、隱私與驗收標準。  我希望老師能改變以往想到哪裡、做到哪裡的習慣，先把整體架構說清楚，再逐步填入細節，養成系統化思考的能力。（深度長文 · 15 min）" />
+  <meta property="og:url" content="https://deediaoyeh.github.io/personal-site/s/essay-20261226-26.html" />
+  <meta property="og:image" content="https://deediaoyeh.github.io/personal-site/assets/uploads/screenshot-20261226090654-090657.webp" />
+  <meta property="og:image:secure_url" content="https://deediaoyeh.github.io/personal-site/assets/uploads/screenshot-20261226090654-090657.webp" />
+  <meta property="og:image:type" content="image/webp" />
+  <meta property="og:image:alt" content="Antigravity備課思考005-加入4步需求探索法與PRD.md範例" />
+  <meta property="article:published_time" content="2026-12-26" />
+  <meta property="article:author" content="低調走過" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Antigravity備課思考005-加入4步需求探索法與PRD.md範例" />
+  <meta name="twitter:description" content="當老師面對一個不熟悉的主題，連自己想做什麼都還說不清楚時，該如何請 AI 協助開發互動式網頁？  這次在規劃數位健康網頁實作課程時，跟 AI 討論出一個「4 步需求探索法」：從教學痛點出發、參考兩個標竿工具、透過 AI 補充領域知識與選擇題訪談，最後進行三題自我檢核。  第一次課程的重點，就是希望老師能透過這個框架，將需求整理成一份 PRD.md 文件，釐清使用對象、操作流程、功能範圍、隱私與驗收標準。  我希望老師能改變以往想到哪裡、做到哪裡的習慣，先把整體架構說清楚，再逐步填入細節，養成系統化思考的能力。（深度長文 · 15 min）" />
+  <meta name="twitter:image" content="https://deediaoyeh.github.io/personal-site/assets/uploads/screenshot-20261226090654-090657.webp" />
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BlogPosting",
+      "@id": "https://deediaoyeh.github.io/personal-site/s/essay-20261226-26.html#article",
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://deediaoyeh.github.io/personal-site/s/essay-20261226-26.html"
+      },
+      "headline": "Antigravity備課思考005-加入4步需求探索法與PRD.md範例",
+      "description": "當老師面對一個不熟悉的主題，連自己想做什麼都還說不清楚時，該如何請 AI 協助開發互動式網頁？  這次在規劃數位健康網頁實作課程時，跟 AI 討論出一個「4 步需求探索法」：從教學痛點出發、參考兩個標竿工具、透過 AI 補充領域知識與選擇題訪談，最後進行三題自我檢核。  第一次課程的重點，就是希望老師能透過這個框架，將需求整理成一份 PRD.md 文件，釐清使用對象、操作流程、功能範圍、隱私與驗收標準。  我希望老師能改變以往想到哪裡、做到哪裡的習慣，先把整體架構說清楚，再逐步填入細節，養成系統化思考的能力。",
+      "url": "https://deediaoyeh.github.io/personal-site/s/essay-20261226-26.html",
+      "datePublished": "2026-12-26",
+      "dateModified": "2026-12-26",
+      "inLanguage": "zh-Hant",
+      "wordCount": 3149,
+      "articleSection": "深度長文",
+      "keywords": "AI, Antigravity, 研習, 研究整理",
+      "image": "https://deediaoyeh.github.io/personal-site/assets/og-card.png",
+      "author": {
+        "@type": "Person",
+        "name": "低調走過",
+        "alternateName": "Deediao",
+        "jobTitle": "獨立研究者・數位應用思考者",
+        "url": "https://deediaoyeh.github.io/personal-site/"
+      },
+      "publisher": {
+        "@type": "Person",
+        "name": "低調走過",
+        "url": "https://deediaoyeh.github.io/personal-site/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "低調走過",
+          "item": "https://deediaoyeh.github.io/personal-site/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "深度長文",
+          "item": "https://deediaoyeh.github.io/personal-site/#/essays"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Antigravity備課思考005-加入4步需求探索法與PRD.md範例",
+          "item": "https://deediaoyeh.github.io/personal-site/s/essay-20261226-26.html"
+        }
+      ]
+    }
+  ]
+}
+</script>
+  <style>
+    body { font-family: "Noto Serif TC", Georgia, serif; background: #f5f2eb; color: #1d1c19; margin: 0; line-height: 1.9; }
+    .wrap { max-width: 740px; margin: 0 auto; padding: 28px 22px 64px; }
+    .topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid rgba(29,28,25,0.12); margin-bottom: 28px; font-size: 0.88rem; }
+    .topbar a { color: #6e5039; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; }
+    .topbar .brand-logo { height: 51px; width: auto; display: block; object-fit: contain; }
+    .topbar .cta { background: #1d1c19; color: #f5f2eb; padding: 6px 14px; border-radius: 2px; }
+    .crumb { font-size: 0.82rem; color: #6e6a61; margin-bottom: 10px; }
+    .crumb a { color: #6e5039; text-decoration: none; }
+    h1 { font-weight: 500; font-size: 1.9rem; line-height: 1.38; margin: 8px 0 14px; }
+    .subtitle { color: #534f46; font-size: 1.02rem; margin: 0 0 14px; }
+    .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+    .tags span { font-size: 0.8rem; color: #6e5039; background: #ece7dd; padding: 2px 10px; border-radius: 2px; }
+    .aeo-takeaway { background: #fbf9f4; border: 1px solid rgba(110,80,57,0.28); border-left: 4px solid #6e5039; padding: 16px 20px; margin: 22px 0 28px; }
+    .aeo-kicker { font-family: ui-monospace, Menlo, monospace; font-size: 0.74rem; letter-spacing: 0.08em; color: #6e5039; margin-bottom: 8px; }
+    .aeo-takeaway p { margin: 0; font-size: 1.02rem; }
+    .prose h2 { font-size: 1.35rem; margin: 32px 0 12px; font-weight: 500; }
+    .prose h3 { font-size: 1.15rem; margin: 24px 0 10px; font-weight: 500; }
+    .prose blockquote { border-left: 3px solid #6e5039; margin: 18px 0; padding: 4px 16px; color: #534f46; background: rgba(110,80,57,0.04); }
+    .prose pre { background: #ece7dd; padding: 14px; overflow-x: auto; font-size: 0.88rem; }
+    .prose a { color: #6e5039; }
+    .aeo-faq, .static-box { margin-top: 32px; padding: 18px 20px; background: #fbf9f4; border: 1px solid rgba(29,28,25,0.12); }
+    .aeo-faq details { border-top: 1px solid rgba(29,28,25,0.08); padding: 10px 0; }
+    .aeo-faq details:first-of-type { border-top: none; }
+    .aeo-faq summary { cursor: pointer; font-weight: 600; color: #1d1c19; }
+    .aeo-faq p { margin: 8px 0 0; color: #3d3a33; }
+    .static-box ul { margin: 8px 0 0; padding-left: 20px; }
+    .static-box li { margin: 6px 0; }
+    .static-box a { color: #6e5039; }
+    .dl-badge { display: inline-block; margin-left: 8px; padding: 2px 8px; font-size: 0.76rem; color: #534f46; background: #ece7dd; border: 1px solid rgba(29,28,25,0.14); border-radius: 999px; vertical-align: middle; }
+    .muted { color: #6e6a61; font-size: 0.84rem; }
+    footer { margin-top: 44px; padding-top: 18px; border-top: 1px solid rgba(29,28,25,0.12); font-size: 0.84rem; color: #6e6a61; }
+    footer a { color: #6e5039; }
+    .prose img, .prose video, .prose iframe { max-width: 100%; height: auto; }
+    .prose table { display: block; width: 100%; overflow-x: auto; }
+    @media (max-width: 640px) {
+      body { font-size: 16.5px; line-height: 1.88; }
+      .wrap { padding: 18px 16px 56px; }
+      .topbar { flex-direction: column; align-items: flex-start; gap: 10px; }
+      .topbar .cta { width: 100%; text-align: center; box-sizing: border-box; padding: 9px 12px; }
+      h1 { font-size: 1.5rem; }
+      .prose { overflow-wrap: anywhere; word-break: break-word; }
+      .static-box li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+      .dl-badge { margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a href="../"><span><strong>低調走過</strong> · Deediao</span><img src="../assets/brand-logo.png" alt="低調走過標誌" class="brand-logo" /></a>
+      <a class="cta" href="../#/essays/essay-20261226-26">在互動書齋版閱讀（目錄／夜讀／悄悄話）→</a>
+    </header>
+    <article>
+      <div class="crumb"><a href="../">首頁</a> / <a href="../#/essays">深度長文</a> · 2026-12-26 · 15 min</div>
+      <h1>Antigravity備課思考005-加入4步需求探索法與PRD.md範例</h1>
+      <p class="subtitle">在設計課程時，我們強調應運用系統化方法來思考整體課程的規劃。所以如果老師對於一個不熟悉的事件，例如說這一次我們要做的數位健康網頁，這個主題它不是那麼清楚、沒⋯</p>
+      <div class="tags"><span>#AI</span><span>#Antigravity</span><span>#研習</span><span>#研究整理</span></div>
+      
+    <aside class="aeo-takeaway" aria-label="核心結論快覽">
+      <div class="aeo-kicker">KEY TAKEAWAY · 核心結論快覽</div>
+      <p>當老師面對一個不熟悉的主題，連自己想做什麼都還說不清楚時，該如何請 AI 協助開發互動式網頁？  這次在規劃數位健康網頁實作課程時，跟 AI 討論出一個「4 步需求探索法」：從教學痛點出發、參考兩個標竿工具、透過 AI 補充領域知識與選擇題訪談，最後進行三題自我檢核。  第一次課程的重點，就是希望老師能透過這個框架，將需求整理成一份 PRD.md 文件，釐清使用對象、操作流程、功能範圍、隱私與驗收標準。  我希望老師能改變以往想到哪裡、做到哪裡的習慣，先把整體架構說清楚，再逐步填入細節，養成系統化思考的能力。</p>
+    </aside>
+      
+      <div class="prose">
+<p>在設計課程時，我們強調應運用系統化方法來思考整體課程的規劃。所以如果老師對於一個不熟悉的事件，例如說這一次我們要做的數位健康網頁，這個主題它不是那麼清楚、沒有辦法去列出需求的時候，它該怎麼做，我也想找到一個適當的框架來引導老師去執行。</p>
+<span style="font-size: 16.48px;">後來跟 AI 討論了一下之後，它建議我可以使用4步需求探索法，所謂的4步需求指的是</span>
+<span style="font-size: 16.48px;">痛點場景 → 看 2 個標竿工具 → AI 領域掃盲與選擇題訪談 → 3 題自檢</span>
+<span style="font-size: 16.48px;">單純看這段文字，很難想像裡面到底要填哪些內容</span>
+<span style="font-size: 16.48px;">這時候可以請AI舉例</span>
+<div>
+<blockquote>第 1 步：痛點場景（從真實教學困擾出發，不先想功能）<ul>
+<li>
+<strong>具體情境</strong>：高一、高二學生在段考前常抱怨「書讀不完、每天都很累」，但一問之下才發現，很多人其實是讀書時手機放旁邊、通知一響就秒回，或是睡前滑短影音到凌晨一兩點。</li>
+</ul>
+<ul>
+<li>
+<strong>傳統做法的無力感</strong>：如果在班會或健康課直接用簡報講大道理（例如「睡前不要滑手機」），高中生很容易覺得說教、無感，下課就忘。</li>
+</ul>
+<ul>
+<li>
+<strong>教學切入點</strong>：希望做一個讓高中生用手機掃碼就能玩的「自我診斷小工具」，透過貼近日常的選擇題測出自己的分心類型，並帶走一張有儀式感的「考前數位排毒處方箋」。</li>
+</ul>-----<br>第 2 步：看 2 個標竿工具（找出「值得學、該砍掉、還缺什麼」）<br>在請 AI 寫程式前，先找兩個現成的網頁或小測驗來參考（例如：<strong>① 心理測驗型網頁如「你是哪種動物／人格」</strong>、<strong>② 番茄鐘／專注力倒數計時器網站</strong>）：<ul>
+<li>
+<strong>值得學的優點</strong>：心理測驗型網頁「一頁一題、點選項自動跳下一題、最後產生一張可長按存圖的結果卡」，非常符合高中生習慣，分享意願高。</li>
+</ul>
+<ul>
+<li>
+<strong>該砍掉的複雜功能</strong>：番茄鐘網站常有「註冊帳號、雲端同步每日專注曲線圖、排行榜」，這些對一節課（45–50 分鐘）的教學活動來說太重，零基礎老師做不出來，學生也懶得註冊。</li>
+</ul>
+<ul>
+<li>
+<strong>自家教室還缺什麼</strong>：一般心理測驗只給趣味標籤，但教學上需要把結果連回「具體可執行的微行動挑戰」（例如：晚自習開勿擾模式），讓學生當場做出選擇。</li>
+</ul>-----<br>第 3 步：AI 領域掃盲與選擇題訪談（讓 AI 當顧問反問老師）<br>老師把前兩步的想法丟給 Antigravity（搭配 &lt;code&gt;/grill-me&lt;/code&gt; 指令），請 AI 用<strong>白話選擇題</strong>幫自己補齊沒想到的細節，例如：<ul>
+<li>
+<strong>AI 提問 1（題目與計分邏輯）</strong>：「這 6 題您希望採用哪種算分方式？(A) 每題計分加總，依總分分成高中低風險三級 (B) 每題對應不同類型（如社群焦慮、熬夜滑手機、多工切換），統計哪一類選最多？」→ <em>老師選 (B)，因為高中生更喜歡看「分心人格類型」。</em>
+</li>
+</ul>
+<ul>
+<li>
+<strong>AI 提問 2（結果卡存圖方式）</strong>：「學生最後要保存『數位處方箋』時，您希望：(A) 單純把結果設計成剛好符合手機一屏的精緻卡片，請學生直接用手機截圖 (B) 額外寫程式做『一鍵下載 PNG 圖片』按鈕？」→ <em>老師選 (A)，純版面設計最穩定，不會因為不同手機瀏覽器權限問題導致下載失敗。</em>
+</li>
+</ul>
+<ul>
+<li>
+<strong>AI 提問 3（課堂防呆）</strong>：「如果學生點太快或想重測，需要提供『上一題』或『重新測試』按鈕嗎？」→ <em>老師確認要加上這兩個按鈕。</em>
+</li>
+</ul>-----<br>第 4 步：3 題自檢（動工前最後把關，確認能做、敢用、不越界）<br>在正式定案寫入 &lt;code&gt;PRD.md&lt;/code&gt; 前，用這 3 個問題快速自我檢查：<ol>
+<li>
+<strong>範圍夠小嗎？（1 節課用得完嗎？）</strong>
+</li>
+</ol>
+<ul>
+<li>只有「首頁 → 6 題單選 → 類型結果與挑選挑戰 → 處方箋結果卡」共 4 個畫面，沒有登入、沒有後台，純前端就能完成，零基礎老師絕對做得出來。</li>
+</ul>
+<ol>
+<li>
+<strong>學生一看就會用嗎？</strong>
+</li>
+</ol>
+<ul>
+<li>手機直式大按鈕操作，不需要老師在台上一步一步教介面怎麼點，掃碼 5 秒內就能開始作答。</li>
+</ul>
+<ol>
+<li>
+<strong>放上公開網路安全嗎？</strong>
+</li>
+</ol>
+<ul>
+<li>結果卡只讓學生輸入「暱稱或代號」，完全不蒐集真實姓名、班級座號或 Email，且關閉網頁不留存資料，放上公開的 GitHub Pages 零個資風險。</li>
+</ul>
+</blockquote>
+<div>
+<br>
+</div>
+<div>這樣就清楚多了 另外我們在規劃這個課程的時候，特別是第一次課程，就希望老師不是在照著以往想到哪裡做到哪裡，而是可以先一次講清楚一個大概，再慢慢的去填入內容。所以我們會寫一個 MD 檔讓AI去讀這個 MD 檔叫做 PRD.MD。原本 AI 給的範例也沒有貼切這個主題，所以我剛在看文件的時候就請 AI 按照這個主題去調整範例出來，這次我們再來看這個範例看起來就蠻清楚的</div>
+</div>
+<div>
+<br>
+</div>
+<div>
+<blockquote>
+<span style="letter-spacing: 0.012em;">第一輪（前 15 分鐘：老師 A 當駕駛員打字，老師 B 當領航員把關範圍）<br>
+</span>
+<span style="font-size: 16.48px;">1. 誰用（目標對象與學習目標）<br>
+</span>
+<span style="font-size: 16.48px;">範例：高一、高二學生（使用個人手機操作），目標是讓學生自我評估「社群焦慮（FOMO）、睡前滑手機與讀書分心」的程度，並生成一份專屬的「考前數位排毒處方箋」。<br>
+</span>
+<span style="font-size: 16.48px;">2. 怎麼用（像說故事一樣寫出使用流程）<br>
+</span>
+<span style="font-size: 16.48px;">範例：<br>
+</span>
+<span style="font-size: 16.48px;">學生掃描 QR Code 進入網頁，看到簡潔的「高中生數位疲勞度檢測」主視覺與「開始測試」按鈕。<br>
+</span>
+<span style="font-size: 16.48px;">系統依序呈現 6 題貼近高中生日常的情境題（例如：「讀書時手機通知一響，你平均幾分鐘內會忍不住點開？」、「凌晨 1 點後還在滑短影音或限動的頻率？」）。<br>
+</span>
+<span style="font-size: 16.48px;">作答完成後，系統分析出學生的「數位分心類型」（如：社群焦慮型、熬夜滑手機型、多工切換型），並提供 2 項具體可行的調整策略。<br>
+</span>
+<span style="font-size: 16.48px;">學生可自選 1 項「本週實驗挑戰」（例如：晚自習期間開啟勿擾模式），輸入暱稱後生成一張可存圖分享的「數位處方箋結果卡」。<br>
+</span>
+<span style="font-size: 16.48px;">3. 做與不做（防失控守門員）<br>
+</span>
+<span style="font-size: 16.48px;">範例：<br>
+</span>
+<span style="font-size: 16.48px;">這次一定要做（MVP 核心，最多 3 項）：① 6 題情境單選題與類型判定邏輯；② 顯示對應的分心類型解析與改善建議；③ 產生可截圖保存的「數位處方箋」結果頁。<br>
+</span>
+<span style="font-size: 16.48px;">這次先不做：不做帳號登入系統、不串接手機螢幕使用時間後台、不做全班匿名留言板（避免網路霸凌與管理風險）。<br>
+</span>
+<span style="font-size: 16.48px;">-----</span>
+<span style="font-size: 16.48px;">
+<br>
+</span>
+<span style="font-size: 16.48px;">輪換交接（2 分鐘口頭確認後，換老師 B 當駕駛員打字，老師 A 當領航員檢查安全與課堂情境）<br>
+</span>
+<span style="font-size: 16.48px;">4. 資料保存（資料與隱私確認）<br>
+</span>
+<span style="font-size: 16.48px;">範例：純前端即時運算，關閉網頁後不將測驗結果上傳至任何資料庫；結果卡上的名字欄位僅限填寫「代號或暱稱」，不蒐集班級、座號、真實姓名或 Email（確保放上公開 GitHub Pages 零個資外洩風險）。<br>
+</span>
+<span style="font-size: 16.48px;">5. 介面限制（裝置與視覺要求）<br>
+</span>
+<span style="font-size: 16.48px;">範例：以 手機直式螢幕 為主（高中生習慣用手機直接掃碼操作）；視覺風格避免過於幼稚的卡通感，採用高質感、低飽和的深色模式或莫蘭迪護眼配色，按鈕間距足夠、單手拇指好點擊。<br>
+</span>
+<span style="font-size: 16.48px;">6. 驗收標準（怎麼算成功？）<br>
+</span>
+<span style="font-size: 16.48px;">範例：<br>
+</span>
+<span style="font-size: 16.48px;">高中生掃碼後無需老師講解，5 秒內就能直接開始作答，整體流程在 2 分鐘內可完成。<br>
+</span>
+<span style="font-size: 16.48px;">題目未作答或未輸入暱稱就點擊下一步時，有清楚的白話提示（例如：「請先輸入一個代號再產生處方箋喔！」），不會出現空白卡片或程式報錯。<br>
+</span>
+<span style="font-size: 16.48px;">最後生成的「數位處方箋」在常見手機尺寸（如 iPhone 與 Android 直式畫面）都能完整呈現在單一畫面內，方便學生直接截圖留存</span>
+</blockquote>
+</div>
+<div>
+<span style="font-size: 16.48px;">第一次上課只要能夠順利依據</span>我們剛剛講的4步驟需求探索法<span style="font-size: 16.48px;">把這個 PRD.MD 檔案完整規劃清楚，那這樣子也就算達成我們當時系統程式設計的目標了。</span>
+</div>
+<div>
+<span style="font-size: 16.48px;">
+<br>
+</span>
+</div>
+<div>
+<span style="font-size: 16.48px;">達成規劃之後接下來要做的包括</span>
+</div>
+<div>
+<span style="font-size: 16.48px;">1.準備真實的素材，因為我們要把放進文頁的文字內容稍微整理進專案資料夾裡面，這個部分要確定你找的資料是沒有侵權的</span>
+</div>
+<div>
+<span style="font-size: 16.48px;">2.如果可以的話，幫你的 PRD.MD 再瘦身一次，讓它更簡潔一點</span>
+</div>
+<div>
+<span style="font-size: 16.48px;">3.在上第二次課之前，請參加研習老師把 GitHub 帳號設定好，並且開啟雙重驗證(2FA)，下一次我們就可以一邊寫程式一邊建立備份，並且陸續把我們的網頁上線。</span>
+</div>
+<div>
+<span style="font-size: 16.48px;">
+<br>
+</span>
+</div>
+<div>
+<figure class="craft-figure">
+  <img src="../assets/uploads/screenshot-20261226090654-090657.webp" alt="screenshot-20261226090654-090657" loading="lazy">
+  <figcaption>screenshot-20261226090654-090657</figcaption>
+<figcaption>
+<figure class="craft-figure">
+  <img src="../assets/uploads/screenshot-20261226090735-090736.webp" alt="screenshot-20261226090735-090736" loading="lazy">
+  <figcaption>screenshot-20261226090735-090736</figcaption>
+</figure>
+</figcaption>
+</figure>
+</div>
+      </div>
+      
+      
+    <nav class="static-box" aria-label="同主題延伸閱讀">
+      <div class="aeo-kicker">RELATED · 同主題延伸閱讀</div>
+      <ul><li><a href="./essay-20261225-24.html">Antigravity備課思考003-記錄與備份很重要</a> <span class="muted">(2026-12-25)</span></li><li><a href="./workshop-20261202-3.html">2027研習規劃-這次我們來寫程式</a> <span class="muted">(2026-12-02)</span></li><li><a href="./essay-20261225-25.html">Antigravity備課思考004-用Antigravity直接幫我規劃-1-第一次授課內容思考</a> <span class="muted">(2026-12-25)</span></li><li><a href="./essay-20261220-22.html">Antigravity備課思考001-做就對了，記錄下來慢慢修</a> <span class="muted">(2026-12-20)</span></li></ul>
+    </nav>
+    </article>
+    <footer>
+      作者：低調走過（低調走過 · Field Notes &amp; Essays）｜原始出處：<a href="https://deediaoyeh.github.io/personal-site/s/essay-20261226-26.html">https://deediaoyeh.github.io/personal-site/s/essay-20261226-26.html</a>｜<a href="../llms.txt">AI 知識索引 (llms.txt)</a>
+    </footer>
+  </div>
+  
+</body>
+</html>
