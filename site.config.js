@@ -24,7 +24,7 @@ window.SITE_CONFIG = {
   "newsletter": {
     "title": "《低調走過》雙週電子報",
     "frequency": "每兩週週六中午 12:00 寄出",
-    "promise": "每次一封，包含這週更新內容與一個值得反覆推敲的問題。不發廣告，隨時可一鍵退訂。",
+    "promise": "每次一封，包含這兩週更新內容與一個值得反覆推敲的問題。不發廣告，隨時可一鍵退訂。",
     "inputPlaceholder": "輸入你的常用 Email 信箱",
     "buttonText": "訂閱電子報",
     "googleScriptUrl": "https://script.google.com/macros/s/AKfycbwqcOL2pWm9SN0eZB3w8hmg4tKJq929q-6cH4TcwhRppWOWREZYyXmex1FpaZFdiwWS/exec",
