@@ -725,7 +725,7 @@
     if (route === "essays" && !slug) return { title: "深度長文列表", pageType: "列表" };
     if (route === "notes" && !slug) return { title: "知識筆記列表", pageType: "列表" };
     if (route === "workshops" && !slug) return { title: "低調上課中 · 研習內容", pageType: "列表" };
-    if (route === "letters" && !slug) return { title: "每週電子報歸檔", pageType: "列表" };
+    if (route === "letters" && !slug) return { title: "雙週電子報歸檔", pageType: "列表" };
 
     if (slug && state.manifest?.items) {
       const targetMap = { essays: "essay", notes: "note", workshops: "workshop", letters: "letter" };
@@ -1178,7 +1178,7 @@
         <div>
           ${
             letters.length === 0
-              ? `<p style="color:var(--ink-muted); padding:20px 0;">首期每週電子報正在彙整撰寫中。歡迎先於上方留下常用信箱，每週六中午 12:00 出刊將第一時間寄送給你。</p>`
+              ? `<p style="color:var(--ink-muted); padding:20px 0;">首期雙週電子報正在彙整撰寫中。歡迎先於上方留下常用信箱，每兩週週六中午 12:00 出刊將第一時間寄送給你。</p>`
               : letters
                   .map(
                     (item) => `

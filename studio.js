@@ -1797,7 +1797,7 @@
 
     const issueCount = items.filter((i) => i.type === "letter").length + 1;
     const issuePad = String(issueCount).padStart(2, "0");
-    const nlTitle = state.config?.newsletter?.title || "《低調走過》每週電子報";
+    const nlTitle = state.config?.newsletter?.title || "《低調走過》雙週電子報";
     const rangeLabel = lastSentDate ? `${lastSentDate} 後 ～ ${cutoffDate}` : `截至 ${cutoffDate}`;
     const leadEssay = periodEssays[0] || periodWorkshops[0];
 
@@ -1805,7 +1805,7 @@
     document.getElementById("doc-title").value = leadEssay
       ? `${nlTitle} № ${issuePad}：${leadEssay.title}`
       : `${nlTitle} № ${issuePad}：${rangeLabel} 全部新內容彙整`;
-    document.getElementById("doc-tags").value = "每週電子報, 研究整理";
+    document.getElementById("doc-tags").value = "雙週電子報, 研究整理";
     document.getElementById("doc-summary").value =
       periodEssays.length + periodWorkshops.length + periodNotes.length > 0
         ? `完整彙整 ${rangeLabel} 期間所有新發佈內容（長文 ${periodEssays.length} 篇、低調上課中 ${periodWorkshops.length} 篇、知識筆記 ${periodNotes.length} 則），已排除過往重複內容。`
@@ -1967,7 +1967,7 @@
             const itemData = await itemRes.json();
             if (itemRes.ok && itemData.ok && itemData.body) {
               docType = "letter";
-              title = itemData.meta?.title || latest.title || `每週電子報 第 ${latest.issue || "01"} 期`;
+              title = itemData.meta?.title || latest.title || `雙週電子報 第 ${latest.issue || "01"} 期`;
               body = String(itemData.body || "").trim();
               issue = String(itemData.meta?.issue || latest.issue || "01");
             }
@@ -1975,7 +1975,7 @@
         }
         if (docType !== "letter" || !body) {
           docType = "letter";
-          title = `${state.config?.newsletter?.title || "《低調走過》每週電子報"} 試閱測試信`;
+          title = `${state.config?.newsletter?.title || "《低調走過》雙週電子報"} 試閱測試信`;
           issue = "01";
           body = "週六午安，\n\n## 一、電子報排版與廣告試閱\n\n這是一封由工作台自動產生的試閱預覽信，用來檢視信紙排版與已啟用之廣告推薦卡。\n\n## 二、近期文章精選\n\n正式寄出時會自動帶入本期電子報完整內容。\n\n祝你有個安靜而充實的週末，";
         }
@@ -2872,7 +2872,7 @@
     const periodNotes = selectedItems.filter((i) => i.type === "note");
     const issueCount = items.filter((i) => i.type === "letter").length + 1;
     const issuePad = String(issueCount).padStart(2, "0");
-    const nlTitle = state.config?.newsletter?.title || "《低調走過》每週電子報";
+    const nlTitle = state.config?.newsletter?.title || "《低調走過》雙週電子報";
     const leadEssay = periodEssays[0] || periodWorkshops[0] || periodNotes[0];
 
     const title = leadEssay
@@ -3096,7 +3096,7 @@
     startNewDoc("letter");
     document.getElementById("doc-issue").value = draft.issue;
     document.getElementById("doc-title").value = draft.title;
-    document.getElementById("doc-tags").value = "每週電子報, 研究整理";
+    document.getElementById("doc-tags").value = "雙週電子報, 研究整理";
     document.getElementById("doc-summary").value = draft.summary;
     applyEditorModeUI("markdown", false);
     document.getElementById("doc-body").value = draft.markdown;
@@ -3143,7 +3143,7 @@
             format: "markdown",
             issue: draft.issue,
             date: todayStr(),
-            tags: "每週電子報, 研究整理",
+            tags: "雙週電子報, 研究整理",
             links: picked.map((p) => p.slug).join(", "),
             summary: draft.summary
           },
@@ -3211,7 +3211,7 @@
           return;
         }
         issue = document.getElementById("doc-issue").value.trim() || "01";
-        subject = document.getElementById("doc-title").value.trim() || `每週電子報 第 ${issue} 期`;
+        subject = document.getElementById("doc-title").value.trim() || `雙週電子報 第 ${issue} 期`;
         slug = document.getElementById("doc-slug").value.trim() || `letter-${todayStr().replace(/-/g, "")}-${issue}`;
         content =
           state.editorMode === "wysiwyg"
@@ -3226,7 +3226,7 @@
           `format: ${state.docFormat || "markdown"}`,
           `issue: ${issue}`,
           `date: ${dtVal.slice(0, 10)}`,
-          "tags: 每週電子報",
+          "tags: 雙週電子報",
           `summary: ${summary}`,
           "---",
           "",
@@ -3252,7 +3252,7 @@
           `format: ${itemData.meta?.format || "markdown"}`,
           `issue: ${issue}`,
           `date: ${itemData.meta?.date || dtVal.slice(0, 10)}`,
-          `tags: ${itemData.meta?.tags || "每週電子報"}`,
+          `tags: ${itemData.meta?.tags || "雙週電子報"}`,
           `summary: ${itemData.meta?.summary || subject}`,
           "---",
           "",
