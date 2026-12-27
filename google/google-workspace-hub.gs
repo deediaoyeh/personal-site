@@ -4673,7 +4673,7 @@ function handleStudioCloudApi(payload) {
     if (method === "POST" && subPath === "/theme") {
       if (!isOwner) return forbid("僅限主管理者可修改全站視覺主題與字級");
       const t = data.theme || {};
-      const css = `/* 由雲端工作台產生 */\n:root,\n[data-theme="paper"] {\n  --bg-paper: ${t.bgPaper};\n  --bg-subtle: ${t.bgSubtle};\n  --bg-elevated: ${t.bgElevated || "#faf8f4"};\n  --ink-primary: ${t.inkPrimary};\n  --ink-secondary: ${t.inkSecondary};\n  --ink-muted: ${t.inkMuted || "#857f73"};\n  --accent: ${t.accent};\n  --accent-hover: ${t.inkPrimary};\n  --accent-moss: ${t.accentMoss};\n}\nbody {\n  font-size: ${Number(t.fontSize) || 16}px;\n  line-height: ${Number(t.lineHeight) || 1.8};\n}\n.site-shell {\n  max-width: ${Number(t.maxWidth) || 980}px;\n}\n`;
+      const css = `/* 由雲端工作台產生 */\n:root:not([data-theme="night"]),\n[data-theme="paper"] {\n  --bg-paper: ${t.bgPaper};\n  --bg-subtle: ${t.bgSubtle};\n  --bg-elevated: ${t.bgElevated || "#faf8f4"};\n  --ink-primary: ${t.inkPrimary};\n  --ink-secondary: ${t.inkSecondary};\n  --ink-muted: ${t.inkMuted || "#857f73"};\n  --accent: ${t.accent};\n  --accent-hover: ${t.inkPrimary};\n  --accent-moss: ${t.accentMoss};\n}\nbody {\n  font-size: ${Number(t.fontSize) || 16}px;\n  line-height: ${Number(t.lineHeight) || 1.8};\n}\n.site-shell {\n  max-width: ${Number(t.maxWidth) || 980}px;\n}\n`;
       ghAtomicCommit("cloud-studio: update theme", [
         { path: "theme.config.json", contentUtf8: JSON.stringify(t, null, 2) + "\n" },
         { path: "theme.custom.css", contentUtf8: css }

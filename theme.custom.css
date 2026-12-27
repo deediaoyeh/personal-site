@@ -1,5 +1,5 @@
 /* 由雲端工作台產生 */
-:root,
+:root:not([data-theme="night"]),
 [data-theme="paper"] {
   --bg-paper: #f5f2eb;
   --bg-subtle: #ece7dd;

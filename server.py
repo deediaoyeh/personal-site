@@ -670,7 +670,7 @@ def write_theme_config(theme: dict):
         json.dumps(merged, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     css = f"""/* 由「書齋離線編輯工作台 (studio.html)」自動產生與管理 */
-:root,
+:root:not([data-theme="night"]),
 [data-theme="paper"] {{
   --bg-paper: {merged['bgPaper']};
   --bg-subtle: {merged['bgSubtle']};
