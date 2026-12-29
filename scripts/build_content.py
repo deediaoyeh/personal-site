@@ -1092,6 +1092,8 @@ def bundle_public_site(dest_name: str):
         "studio.js",
         "studio-media.js",
         "studio-analytics.js",
+        "_redirects",
+        "_headers",
     ):
         src = ROOT_DIR / static_name
         if src.exists():
