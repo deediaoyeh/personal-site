@@ -4,6 +4,11 @@
 
 ---
 
+## v1.27.0 — 2026-12-29 11:52
+- **變更摘要**：新增 Cloudflare Pages 獨立部署複本（personal-site-cwl.pages.dev）與 _redirects 301 轉址支援
+- **對應完整備份檔**：`backup-v1.27.0-20261229-115250-release.zip`
+- **Git 標籤 / Commit**：`v1.27.0` (`bc06fdf`)
+
 ## v1.26.7 — 2026-12-27 11:33
 - **變更摘要**：修復夜讀模式背景配色失效：提升 html[data-theme=night] 優先權並防止 theme.custom.css 的 :root 覆蓋深色變數
 - **對應完整備份檔**：`backup-v1.26.7-20261227-113321-release.zip`

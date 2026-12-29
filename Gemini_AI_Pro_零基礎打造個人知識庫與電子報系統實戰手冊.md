@@ -270,3 +270,22 @@ Gemini AI Pro 的 5 小時動態算力配額非常珍貴。如果每次對話 AI
 - [ ] 已設定雲端工作台 2FA 雙重驗證（`STUDIO_SALT_HEX`、`STUDIO_TOTP_SECRET` 等）
 - [ ] 已打開 GitHub Pages 公開網址測試手機排版、講堂 QR Code 與 LINE 分享預覽卡
 - [ ] 若有團隊夥伴，已在「👥 團隊權限」建好第一位小編並測試過分權登入
+
+---
+
+## 十二、進階部署：複製一份到 Cloudflare Pages（`v1.27.0` 新增）
+
+當你想把網站多一份全球 CDN 加速備援、或未來打算把 GitHub 儲存庫轉為私密（Private）時，可以先在不更動網域 DNS 的前提下，部署一份獨立的 Cloudflare Pages 測試複本（例如本專案已上線：`https://personal-site-cwl.pages.dev/`）。
+
+### 複製給 AI 的提示詞
+```text
+請幫我把這個靜態網站多部署一份到 Cloudflare Pages 測試網址（先不要綁定我的自訂網域，也不要動原本的 DNS 與 GitHub Pages）：
+1. 在專案根目錄新增 _redirects，內容為 `/personal-site/* /:splat 301`，保留舊網址轉址。
+2. 更新 scripts/build_content.py 的打包清單，把 `_redirects`（與 `_headers`）一併複製進 dist_public/。
+3. 在 Cloudflare Pages 連接我的 GitHub 儲存庫，使用以下設定：
+   - Production branch：`main`
+   - Framework preset：`None`
+   - Build command：`SKIP_WORKSPACE_SYNC=1 python3 scripts/build_content.py --bundle-public dist_public`
+   - Build output directory：`dist_public`
+4. 部署完成後幫我驗證首頁、content/manifest.json 與 /personal-site/ 301 轉址是否皆正常。
+```
